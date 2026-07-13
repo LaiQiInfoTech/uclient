@@ -1,0 +1,36 @@
+{
+  "name": "@w0fv1/uclient-js",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/auth.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/auth.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./auth.js": "./dist/auth.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node script/build.mjs",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit",
+    "verify": "pnpm build && pnpm type-check && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "esbuild": "^0.28.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.10"
+  },
+  "packageManager": "pnpm@10.33.4",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

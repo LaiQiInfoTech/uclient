@@ -1,0 +1,300 @@
+package dev.w0fv1.uclient;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.client.UserverApiClient;
+import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreatePayment;
+import dev.w0fv1.uclient.dto.CreateRefund;
+import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateUThreadSection;
+import dev.w0fv1.uclient.dto.CreateUThreadMessage;
+import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.dto.SaveMailbox;
+import dev.w0fv1.uclient.dto.UpdateUThread;
+import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.user.CreateUserverUser;
+import dev.w0fv1.uclient.operation.UserverCallbackOperation;
+import dev.w0fv1.uclient.operation.UserverContext;
+import dev.w0fv1.uclient.operation.UserverEventLogOperation;
+import dev.w0fv1.uclient.operation.UserverFileOperation;
+import dev.w0fv1.uclient.operation.UserverMailOperation;
+import dev.w0fv1.uclient.operation.UserverPaymentOperation;
+import dev.w0fv1.uclient.operation.UserverThreadOperation;
+import dev.w0fv1.uclient.operation.UserverUserOperation;
+import dev.w0fv1.uclient.value.LoginData;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UThreadAiteUserData;
+import dev.w0fv1.uclient.value.UThreadSectionData;
+import dev.w0fv1.uclient.value.UThreadSectionPage;
+import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessagePage;
+import dev.w0fv1.uclient.value.UThreadPage;
+import dev.w0fv1.uclient.value.UserverAuthorization;
+import dev.w0fv1.uclient.value.UserverFileUpload;
+import dev.w0fv1.uclient.value.UserverLoginData;
+import dev.w0fv1.uclient.value.UserverMailData;
+import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
+import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
+import dev.w0fv1.uclient.value.UserverMailboxData;
+import dev.w0fv1.uclient.value.UserverUploadFileUrl;
+import dev.w0fv1.uclient.value.UserverUserInfo;
+import dev.w0fv1.uclient.value.UserverWebsitePayment;
+import dev.w0fv1.uclient.value.eunm.AuthType;
+import dev.w0fv1.uclient.value.eunm.Status;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+public class Userver {
+    private final Cache<String, UserverUserInfo> userInfoCache = Caffeine.newBuilder()
+            .expireAfterWrite(10, TimeUnit.MINUTES)
+            .maximumSize(1000)
+            .build();
+
+    private final UserverCallbackOperation callbackOperation;
+    private final UserverFileOperation fileOperation;
+    private final UserverUserOperation userOperation;
+    private final UserverMailOperation mailOperation;
+    private final UserverPaymentOperation paymentOperation;
+    private final UserverThreadOperation threadOperation;
+    private final UserverEventLogOperation eventLogOperation;
+
+    public Userver(UserverConfig userverConfig) {
+        this(userverConfig, new UserverApiClient(userverConfig));
+    }
+
+    public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
+        UserverContext context = new UserverContext(userverConfig, userverApiClient);
+        this.callbackOperation = new UserverCallbackOperation(context);
+        this.fileOperation = new UserverFileOperation(context);
+        this.userOperation = new UserverUserOperation(context, userInfoCache);
+        this.mailOperation = new UserverMailOperation(context);
+        this.paymentOperation = new UserverPaymentOperation(context);
+        this.threadOperation = new UserverThreadOperation(context);
+        this.eventLogOperation = new UserverEventLogOperation(context);
+    }
+
+    public Result<Void> authenticateCallback(String uuid, String secret) {
+        return callbackOperation.authenticateCallback(uuid, secret);
+    }
+
+    public Result<UserverUploadFileUrl> generateFileUploadUrl(AccessAuth auth, UserverFileUpload upload) {
+        return fileOperation.generateFileUploadUrl(auth, upload);
+    }
+
+    public Result<UserverUploadFileUrl> generateWebsiteFileUploadUrl(UserverFileUpload upload) {
+        return fileOperation.generateWebsiteFileUploadUrl(upload);
+    }
+
+    public Result<Void> deleteWebsiteFile(Long fileId, String downloadUrl) {
+        return fileOperation.deleteWebsiteFile(fileId, downloadUrl);
+    }
+
+    public Result<UserverUserInfo> getUserInfo(AccessAuth auth) {
+        return userOperation.getUserInfo(auth);
+    }
+
+    public void invalidateUserInfo(String accessId) {
+        if (accessId != null && !accessId.isBlank()) {
+            userInfoCache.invalidate(accessId);
+        }
+    }
+
+    public Result<UserverAuthorization> authorize(AccessAuth auth) {
+        return userOperation.authorize(auth);
+    }
+
+    public Result<Void> sendMail(PostEmailData emailData) {
+        return mailOperation.sendMail(emailData);
+    }
+
+    public Result<List<UserverMailboxData>> listMailbox() {
+        return mailOperation.listMailbox();
+    }
+
+    public Result<UserverMailboxData> saveMailbox(SaveMailbox saveMailbox) {
+        return mailOperation.saveMailbox(saveMailbox);
+    }
+
+    public Result<Integer> syncMailbox(Long mailboxId) {
+        return mailOperation.syncMailbox(mailboxId);
+    }
+
+    public Result<UserverLoginData> login(LoginData login) {
+        return userOperation.login(login);
+    }
+
+    public Result<UserverLoginData> loginByPassword(String account, String password) {
+        return login(new LoginData(account, password, AuthType.PASSWORD));
+    }
+
+    public Result<UserverLoginData> loginByBasicAuthorization(String authorization) {
+        Result<LoginData> login = LoginData.fromBasicAuthorization(authorization);
+        if (login.isFailed()) {
+            return Result.fail(login);
+        }
+        return login(login.getData());
+    }
+
+    public Result<UserverLoginData> loginByToken(String token) {
+        return login(new LoginData(token, AuthType.TOKEN));
+    }
+
+    public Result<UserverLoginData> loginByCode(String account, String code) {
+        LoginData login = new LoginData();
+        login.setAuthType(AuthType.CODE);
+        login.setAccount(account);
+        login.setCode(code);
+        return login(login);
+    }
+
+    public Result<UserverLoginData> loginById(Long userId) {
+        LoginData login = new LoginData();
+        login.setAuthType(AuthType.ID);
+        login.setUserId(userId);
+        return login(login);
+    }
+
+    public Result<UserverLoginData> loginByWechat(String code, String state) {
+        LoginData login = new LoginData();
+        login.setAuthType(AuthType.WECHAT);
+        login.setCode(code);
+        login.setState(state);
+        return login(login);
+    }
+
+    public Result<UserverLoginData> loginByQq(String code, String state) {
+        LoginData login = new LoginData();
+        login.setAuthType(AuthType.QQ);
+        login.setCode(code);
+        login.setState(state);
+        return login(login);
+    }
+
+    public Result<UserverLoginData> loginByWebsiteAccessToken(String accessToken) {
+        return login(new LoginData(accessToken, AuthType.WEBSITE_ACCESS_TOKEN));
+    }
+
+    public Result<UserverLoginData> createUser(CreateUserverUser create) {
+        return userOperation.createUser(create);
+    }
+
+    public Result<UserverUserInfo> getUserByUsername(String username) {
+        return userOperation.getUserByUsername(username);
+    }
+
+    public Result<Void> deleteMailbox(Long mailboxId) {
+        return mailOperation.deleteMailbox(mailboxId);
+    }
+
+    public Result<Void> testMailboxSmtp(Long mailboxId) {
+        return mailOperation.testMailboxSmtp(mailboxId);
+    }
+
+    public Result<Void> testMailboxImap(Long mailboxId) {
+        return mailOperation.testMailboxImap(mailboxId);
+    }
+
+    public Result<List<UserverMailData>> listMailboxMail(Long mailboxId, Integer limit) {
+        return mailOperation.listMailboxMail(mailboxId, limit);
+    }
+
+    public Result<UserverMailMicrosoftAuthorizationData> getMailboxMicrosoftAuthorization(Long mailboxId) {
+        return mailOperation.getMailboxMicrosoftAuthorization(mailboxId);
+    }
+
+    public Result<UserverMailMicrosoftAuthorizationStartData> startMailboxMicrosoftAuthorization(Long mailboxId) {
+        return mailOperation.startMailboxMicrosoftAuthorization(mailboxId);
+    }
+
+    public Result<Void> completeMailboxMicrosoftAuthorization(Long mailboxId) {
+        return mailOperation.completeMailboxMicrosoftAuthorization(mailboxId);
+    }
+
+    public Result<Void> clearMailboxMicrosoftAuthorization(Long mailboxId) {
+        return mailOperation.clearMailboxMicrosoftAuthorization(mailboxId);
+    }
+
+    public Result<UserverWebsitePayment> createPayment(CreatePayment createPayment) {
+        return paymentOperation.createPayment(createPayment);
+    }
+
+    public Result<UserverWebsitePayment> getPaymentResult(String paymentUuid) {
+        return paymentOperation.getPaymentResult(paymentUuid);
+    }
+
+    public Result<UserverWebsitePayment> refundPayment(CreateRefund createRefund) {
+        return paymentOperation.refundPayment(createRefund);
+    }
+
+    public Result<UserverWebsitePayment> createSystemPayment(CreatePayment createPayment) {
+        return paymentOperation.createSystemPayment(createPayment);
+    }
+
+    public Result<UThreadPage> listUThread(Integer page, Integer size) {
+        return threadOperation.listUThread(page, size);
+    }
+
+    public Result<UThreadPage> listUThread(String sectionUuid, Integer page, Integer size) {
+        return threadOperation.listUThread(sectionUuid, page, size);
+    }
+
+    public Result<UThreadPage> listUThreadByStatus(Status status, Integer page, Integer size) {
+        return threadOperation.listUThreadByStatus(status, page, size);
+    }
+
+    public Result<UThreadMessagePage> listUThreadMessageByStatus(Status status, Integer page, Integer size) {
+        return threadOperation.listUThreadMessageByStatus(status, page, size);
+    }
+
+    public Result<UThreadSectionPage> listUThreadSection(Integer page, Integer size) {
+        return threadOperation.listUThreadSection(page, size);
+    }
+
+    public Result<UThreadSectionData> createUThreadSection(CreateUThreadSection create) {
+        return threadOperation.createUThreadSection(create);
+    }
+
+    public Result<UThreadSectionData> updateUThreadSection(String sectionUuid, UpdateUThreadSection update) {
+        return threadOperation.updateUThreadSection(sectionUuid, update);
+    }
+
+    public Result<UThreadData> createUThread(CreateUThread createUThread) {
+        return threadOperation.createUThread(createUThread);
+    }
+
+    public Result<UThreadData> getUThread(String threadUuid) {
+        return threadOperation.getUThread(threadUuid);
+    }
+
+    public Result<UThreadData> updateUThread(String threadUuid, UpdateUThread updateUThread) {
+        return threadOperation.updateUThread(threadUuid, updateUThread);
+    }
+
+    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, Integer page, Integer size) {
+        return threadOperation.listUThreadMessage(threadUuid, page, size);
+    }
+
+    public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage createUThreadMessage) {
+        return threadOperation.createUThreadMessage(threadUuid, createUThreadMessage);
+    }
+
+    public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {
+        return threadOperation.updateUThreadMessageStatus(messageUuid, status);
+    }
+
+    public Result<List<UThreadAiteUserData>> listUThreadAiteUser(String threadUuid) {
+        return threadOperation.listUThreadAiteUser(threadUuid);
+    }
+
+    public Result<Void> createEventLog(CreateEventLog createEventLog) {
+        return eventLogOperation.createEventLog(createEventLog);
+    }
+
+    public String buildPayUrl(String paymentUuid) {
+        return paymentOperation.buildPayUrl(paymentUuid);
+    }
+}

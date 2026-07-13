@@ -1,0 +1,67 @@
+package dev.w0fv1.uclient.spring;
+
+import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
+import dev.w0fv1.uclient.authorizer.AccessControlException;
+import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
+import org.springframework.core.MethodParameter;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.method.support.ModelAndViewContainer;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class UserverSiteAccessTokenArgumentResolver implements HandlerMethodArgumentResolver {
+    private final Map<String, UserverSite> sitesByName;
+    private final AccessTokenUtils tokenUtils = new AccessTokenUtils();
+    private final AccessAuthorizer authorizer = new AccessAuthorizer();
+
+    public UserverSiteAccessTokenArgumentResolver(List<UserverSite> sites) {
+        Map<String, UserverSite> bindings = new LinkedHashMap<>();
+        for (UserverSite site : sites) {
+            UserverSite previous = bindings.put(site.name(), site);
+            if (previous != null) {
+                throw new IllegalStateException("Duplicate userver site name: " + site.name());
+            }
+        }
+        this.sitesByName = Map.copyOf(bindings);
+    }
+
+    @Override
+    public boolean supportsParameter(MethodParameter parameter) {
+        return AccessAuth.class.equals(parameter.getParameterType())
+                && parameter.hasParameterAnnotation(UserverAccess.class);
+    }
+
+    @Override
+    public AccessAuth resolveArgument(
+            MethodParameter parameter,
+            ModelAndViewContainer mavContainer,
+            NativeWebRequest webRequest,
+            WebDataBinderFactory binderFactory) {
+        UserverAccess access = parameter.getParameterAnnotation(UserverAccess.class);
+        UserverSite site = access == null ? null : sitesByName.get(access.site());
+        if (site == null) {
+            throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
+        }
+
+        String token = webRequest.getHeader("Access-Authorization");
+        AccessAuth auth = AccessAuth.AnonymousAccessAuth();
+        if (token != null && !token.isBlank()) {
+            auth = tokenUtils.decodeAuthorizationHeader(
+                    token,
+                    site.config().getUserTokenSecret());
+        }
+
+        AccessAuthorizer.AuthResult result = authorizer.authorize(
+                auth,
+                access.role());
+        if (result != AccessAuthorizer.AuthResult.PASS) {
+            throw new AccessControlException(result);
+        }
+        return auth;
+    }
+}

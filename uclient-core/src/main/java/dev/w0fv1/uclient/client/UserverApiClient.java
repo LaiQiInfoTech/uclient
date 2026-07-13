@@ -1,0 +1,295 @@
+package dev.w0fv1.uclient.client;
+
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.w0fv1.uclient.UserverConfig;
+import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreatePayment;
+import dev.w0fv1.uclient.dto.CreateRefund;
+import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateUThreadMessage;
+import dev.w0fv1.uclient.dto.CreateUThreadSection;
+import dev.w0fv1.uclient.dto.DeleteFile;
+import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
+import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.dto.SaveMailbox;
+import dev.w0fv1.uclient.dto.UpdateUThread;
+import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.user.CreateUserverUser;
+import dev.w0fv1.uclient.value.IResponse;
+import dev.w0fv1.uclient.value.LoginData;
+import dev.w0fv1.uclient.value.MediaTypeEnum;
+import dev.w0fv1.uclient.value.UThreadAiteUserData;
+import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessagePage;
+import dev.w0fv1.uclient.value.UThreadPage;
+import dev.w0fv1.uclient.value.UThreadSectionData;
+import dev.w0fv1.uclient.value.UThreadSectionPage;
+import dev.w0fv1.uclient.value.UserverAuthorization;
+import dev.w0fv1.uclient.value.UserverLoginData;
+import dev.w0fv1.uclient.value.UserverMailData;
+import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
+import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
+import dev.w0fv1.uclient.value.UserverMailboxData;
+import dev.w0fv1.uclient.value.UserverUploadFileUrl;
+import dev.w0fv1.uclient.value.UserverUserInfo;
+import dev.w0fv1.uclient.value.UserverWebsitePayment;
+import dev.w0fv1.uclient.value.eunm.Status;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+public class UserverApiClient {
+    private final UserverConfig config;
+    private final OkHttpClient httpClient;
+    private final ObjectMapper objectMapper;
+
+    public UserverApiClient(UserverConfig config) {
+        this(config, new OkHttpClient.Builder().build(), new ObjectMapper().findAndRegisterModules());
+    }
+
+    public UserverApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
+        this.config = config;
+        this.httpClient = httpClient;
+        this.objectMapper = objectMapper;
+    }
+
+    public IResponse<UserverAuthorization> login(Long id, String accessId, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/login", headers, UserverAuthorization.class);
+    }
+
+    public IResponse<UserverLoginData> login(Long id, Map<String, String> headers, LoginData login) {
+        return post(config.getApiwUrl(), "/w/" + id + "/login", headers, login, UserverLoginData.class);
+    }
+
+    public IResponse<UserverLoginData> createUser(Long id, Map<String, String> headers, CreateUserverUser create) {
+        return post(config.getApiwUrl(), "/w/" + id + "/user", headers, create, UserverLoginData.class);
+    }
+
+    public IResponse<UserverUserInfo> getUserInfo(Long id, String accessId, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/info", headers, UserverUserInfo.class);
+    }
+
+    public IResponse<UserverUserInfo> getUserByUsername(Long id, String username, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/user/username/" + username, headers, UserverUserInfo.class);
+    }
+
+    public IResponse<UserverUploadFileUrl> generateFileUploadUrl(Long id, Map<String, String> headers, GenerateFileUploadUrl upload) {
+        return post(config.getApiwUrl(), "/w/" + id + "/file/upload-url", headers, upload, UserverUploadFileUrl.class);
+    }
+
+    public IResponse<Void> deleteFile(Long id, Map<String, String> headers, DeleteFile deleteFile) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/file", headers, deleteFile, Void.class);
+    }
+
+    public IResponse<Void> sendMail(Long id, Map<String, String> headers, PostEmailData emailData) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mail", headers, emailData, Void.class);
+    }
+
+    public IResponse<List<UserverMailboxData>> listMailbox(Long id, Map<String, String> headers) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/mailbox", headers, UserverMailboxData.class);
+    }
+
+    public IResponse<UserverMailboxData> saveMailbox(Long id, Map<String, String> headers, SaveMailbox saveMailbox) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox", headers, saveMailbox, UserverMailboxData.class);
+    }
+
+    public IResponse<Void> deleteMailbox(Long id, Long mailboxId, Map<String, String> headers) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId, headers, null, Void.class);
+    }
+
+    public IResponse<Integer> syncMailbox(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/sync", headers, null, Integer.class);
+    }
+
+    public IResponse<Void> testMailboxSmtp(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/test-smtp", headers, null, Void.class);
+    }
+
+    public IResponse<Void> testMailboxImap(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/test-imap", headers, null, Void.class);
+    }
+
+    public IResponse<List<UserverMailData>> listMailboxMail(Long id, Long mailboxId, Map<String, String> headers, Integer limit) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/mail?limit=" + limit, headers, UserverMailData.class);
+    }
+
+    public IResponse<UserverMailMicrosoftAuthorizationData> getMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/oauth/outlook", headers, UserverMailMicrosoftAuthorizationData.class);
+    }
+
+    public IResponse<UserverMailMicrosoftAuthorizationStartData> startMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/oauth/outlook/start", headers, null, UserverMailMicrosoftAuthorizationStartData.class);
+    }
+
+    public IResponse<Void> completeMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/oauth/outlook/complete", headers, null, Void.class);
+    }
+
+    public IResponse<Void> clearMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/oauth/outlook/clear", headers, null, Void.class);
+    }
+
+    public IResponse<UserverWebsitePayment> createPayment(Long id, Map<String, String> headers, CreatePayment createPayment) {
+        return post(config.getApiwUrl(), "/w/" + id + "/payment", headers, createPayment, UserverWebsitePayment.class);
+    }
+
+    public IResponse<UserverWebsitePayment> getPaymentResult(Long id, Map<String, String> headers, String uuid) {
+        return get(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/verify", headers, UserverWebsitePayment.class);
+    }
+
+    public IResponse<UserverWebsitePayment> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, UserverWebsitePayment.class);
+    }
+
+    public IResponse<UThreadPage> listUThread(Long id, Map<String, String> headers, String sectionUuid, Integer page, Integer size) {
+        String path = "/w/" + id + "/thread?page=" + page + "&size=" + size;
+        if (sectionUuid != null && !sectionUuid.isBlank()) {
+            path += "&sectionUuid=" + URLEncoder.encode(sectionUuid, StandardCharsets.UTF_8);
+        }
+        return get(config.getApiwUrl(), path, headers, UThreadPage.class);
+    }
+
+    public IResponse<UThreadPage> listUThreadByStatus(Long id, Map<String, String> headers, Status status, Integer page, Integer size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/thread/review?status=" + status + "&page=" + page + "&size=" + size, headers, UThreadPage.class);
+    }
+
+    public IResponse<UThreadMessagePage> listUThreadMessageByStatus(Long id, Map<String, String> headers, Status status, Integer page, Integer size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/thread/message/review?status=" + status + "&page=" + page + "&size=" + size, headers, UThreadMessagePage.class);
+    }
+
+    public IResponse<UThreadSectionPage> listUThreadSection(Long id, Map<String, String> headers, Integer page, Integer size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/thread/section?page=" + page + "&size=" + size, headers, UThreadSectionPage.class);
+    }
+
+    public IResponse<UThreadSectionData> createUThreadSection(Long id, Map<String, String> headers, CreateUThreadSection create) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/section", headers, create, UThreadSectionData.class);
+    }
+
+    public IResponse<UThreadSectionData> updateUThreadSection(Long id, Map<String, String> headers, String sectionUuid, UpdateUThreadSection update) {
+        return patch(config.getApiwUrl(), "/w/" + id + "/thread/section/" + sectionUuid, headers, update, UThreadSectionData.class);
+    }
+
+    public IResponse<UThreadData> createUThread(Long id, Map<String, String> headers, CreateUThread createUThread) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread", headers, createUThread, UThreadData.class);
+    }
+
+    public IResponse<UThreadData> getUThread(Long id, Map<String, String> headers, String threadUuid) {
+        return get(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid, headers, UThreadData.class);
+    }
+
+    public IResponse<UThreadData> updateUThread(Long id, Map<String, String> headers, String threadUuid, UpdateUThread updateUThread) {
+        return patch(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid, headers, updateUThread, UThreadData.class);
+    }
+
+    public IResponse<UThreadMessagePage> listUThreadMessage(Long id, Map<String, String> headers, String threadUuid, Integer page, Integer size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message?page=" + page + "&size=" + size, headers, UThreadMessagePage.class);
+    }
+
+    public IResponse<List<UThreadAiteUserData>> listUThreadAiteUser(Long id, Map<String, String> headers, String threadUuid) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/aite-user", headers, UThreadAiteUserData.class);
+    }
+
+    public IResponse<UThreadMessageData> createUThreadMessage(Long id, Map<String, String> headers, String threadUuid, CreateUThreadMessage createUThreadMessage) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message", headers, createUThreadMessage, UThreadMessageData.class);
+    }
+
+    public IResponse<UThreadMessageData> updateUThreadMessageStatus(Long id, Map<String, String> headers, String messageUuid, Status status) {
+        return patch(config.getApiwUrl(), "/w/" + id + "/thread/message/" + messageUuid + "/status?status=" + status, headers, null, UThreadMessageData.class);
+    }
+
+    public IResponse<Void> createEventLog(Long id, Map<String, String> headers, CreateEventLog createEventLog) {
+        return post(config.getApiwUrl(), "/w/" + id + "/event_log", headers, createEventLog, Void.class);
+    }
+
+    private <T> IResponse<T> get(String baseUrl, String path, Map<String, String> headers, Class<T> dataType) {
+        return request("GET", baseUrl, path, headers, null, dataType);
+    }
+
+    private <T> IResponse<T> post(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("POST", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<T> patch(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("PATCH", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<T> delete(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("DELETE", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<List<T>> getList(String baseUrl, String path, Map<String, String> headers, Class<T> itemType) {
+        JavaType dataType = objectMapper.getTypeFactory().constructCollectionType(List.class, itemType);
+        return request("GET", baseUrl, path, headers, null, dataType);
+    }
+
+    private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        JavaType javaType = objectMapper.getTypeFactory().constructType(dataType);
+        return request(method, baseUrl, path, headers, body, javaType);
+    }
+
+    private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, JavaType dataType) {
+        try {
+            String requestPath = path;
+            if (!requestPath.startsWith("/")) {
+                requestPath = "/" + requestPath;
+            }
+            HttpUrl url = HttpUrl.parse(baseUrl + requestPath);
+            if (url == null) {
+                throw new IllegalArgumentException("Invalid userver url: " + baseUrl + requestPath);
+            }
+            Request.Builder builder = new Request.Builder().url(url);
+            if (headers != null) {
+                headers.forEach(builder::header);
+            }
+            RequestBody requestBody = RequestBody.create(new byte[0], MediaTypeEnum.JSON.getMediaType());
+            if (body != null) {
+                requestBody = RequestBody.create(objectMapper.writeValueAsBytes(body), MediaTypeEnum.JSON.getMediaType());
+            }
+            if ("GET".equals(method)) {
+                builder.get();
+            } else if ("DELETE".equals(method)) {
+                if (body == null) {
+                    builder.delete();
+                } else {
+                    builder.delete(requestBody);
+                }
+            } else {
+                builder.method(method, requestBody);
+            }
+            try (Response response = httpClient.newCall(builder.build()).execute()) {
+                String responseBody = "";
+                if (response.body() != null) {
+                    responseBody = response.body().string();
+                }
+                if (responseBody.isBlank()) {
+                    if (response.isSuccessful()) {
+                        return IResponse.success(null);
+                    }
+                    return IResponse.fail(String.valueOf(response.code()), response.message());
+                }
+                JavaType responseType = objectMapper.getTypeFactory().constructParametricType(IResponse.class, dataType);
+                IResponse<T> parsed = objectMapper.readValue(responseBody, responseType);
+                if (parsed == null) {
+                    return IResponse.fail("INVALID_RESPONSE", "userver response is null");
+                }
+                if (!response.isSuccessful() && !parsed.isFailed()) {
+                    return IResponse.fail(String.valueOf(response.code()), response.message(), parsed.getData());
+                }
+                return parsed;
+            }
+        } catch (IOException e) {
+            return IResponse.fail("HTTP_ERROR", e.getMessage());
+        }
+    }
+
+}

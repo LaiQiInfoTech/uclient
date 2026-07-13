@@ -1,0 +1,127 @@
+package dev.w0fv1.uclient.spring;
+
+import dev.w0fv1.uclient.UserverConfig;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class UserverSiteRoutesTest {
+    @Test
+    void exposesAuthenticationBootstrapForTheConfiguredSite() throws Exception {
+        MockMvc mvc = mvc(List.of(site("alpha", 11L, "alpha-uuid", "alpha-secret")), List.of());
+
+        mvc.perform(get("/api/alpha/userver/auth-bootstrap"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("1"))
+                .andExpect(jsonPath("$.data.websiteId").value(11))
+                .andExpect(jsonPath("$.data.userverOrigin").value("https://accounts.example.com"));
+    }
+
+    @Test
+    void callbackRouteRejectsCredentialsFromAnotherSite() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        UserverSite beta = site("beta", 22L, "beta-uuid", "beta-secret");
+        MockMvc mvc = mvc(List.of(alpha, beta), List.of());
+
+        mvc.perform(post("/api/alpha/userver/callback/user-info")
+                        .header("Website-Uuid", "beta-uuid")
+                        .header("Website-Secret", "beta-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accessId\":\"user-1\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("fail: unauthorized"));
+
+        mvc.perform(post("/api/alpha/userver/callback/user-info")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accessId\":\"user-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+    }
+
+    @Test
+    void callbackMustBeExplicitlySupportedByTheSite() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        MockMvc mvc = mvc(List.of(alpha), List.of());
+
+        mvc.perform(post("/api/alpha/userver/callback/payment")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderId\":\"order-1\"}"))
+                .andExpect(status().isNotImplemented())
+                .andExpect(content().string("fail: payment callback is unsupported for alpha"));
+    }
+
+    @Test
+    void contributorAttachesBusinessCallbackToOneNamedSite() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<String> handledOrder = new AtomicReference<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha",
+                callbacks -> callbacks.payment(notify -> {
+                    handledOrder.set(notify.getOrderId());
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+
+        mvc.perform(post("/api/alpha/userver/callback/payment")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderId\":\"order-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+
+        org.assertj.core.api.Assertions.assertThat(handledOrder).hasValue("order-1");
+    }
+
+    @Test
+    void duplicateRouteOwnershipFailsDuringApplicationStartup() {
+        UserverSite first = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        UserverSite duplicate = UserverSite.builder("other", config(22L, "other-uuid", "other-secret"))
+                .apiPrefix("/api/alpha/userver")
+                .callbackPathPrefix("/api/other/userver/callback")
+                .publicUserverOrigin("https://accounts.example.com")
+                .build();
+
+        assertThatThrownBy(() -> UserverSiteRoutes.create(List.of(first, duplicate), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Duplicate userver site apiPrefix");
+    }
+
+    private MockMvc mvc(List<UserverSite> sites, List<UserverCallbackContributor> contributors) {
+        return MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(sites, contributors)).build();
+    }
+
+    private UserverSite site(String name, Long id, String uuid, String secret) {
+        return UserverSite.builder(name, config(id, uuid, secret))
+                .apiPrefix("/api/" + name + "/userver")
+                .callbackPathPrefix("/api/" + name + "/userver/callback")
+                .publicUserverOrigin("https://accounts.example.com")
+                .build();
+    }
+
+    private UserverConfig config(Long id, String uuid, String secret) {
+        return UserverConfig.builder()
+                .websiteCredential(new UserverWebsiteCredential(id, uuid, secret))
+                .userTokenSecret("token-" + secret)
+                .protocol("https")
+                .baseUrl("accounts.example.com")
+                .build();
+    }
+}

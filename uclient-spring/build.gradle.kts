@@ -1,0 +1,14 @@
+plugins {
+    `java-library`
+}
+
+dependencies {
+    api(project(":app:uclient:uclient-core"))
+    implementation("org.springframework.boot:spring-boot-autoconfigure")
+    implementation("org.springframework:spring-webmvc")
+    implementation("jakarta.servlet:jakarta.servlet-api")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("com.auth0:java-jwt:4.5.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}

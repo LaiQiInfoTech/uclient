@@ -1,0 +1,44 @@
+package dev.w0fv1.uclient.operation;
+
+import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.dto.DeleteFile;
+import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UserverFileUpload;
+import dev.w0fv1.uclient.value.UserverUploadFileUrl;
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+
+public class UserverFileOperation {
+    private final UserverContext context;
+
+    public UserverFileOperation(UserverContext context) {
+        this.context = context;
+    }
+
+    public Result<UserverUploadFileUrl> generateFileUploadUrl(AccessAuth auth, UserverFileUpload upload) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().generateFileUploadUrl(
+                credential.getId(),
+                context.authHeaders(),
+                new GenerateFileUploadUrl(auth.getAccessId(), upload.getMimeType(), upload.getOriginalFilename(), upload.getSize()))
+                .requireData("获取文件上传URL");
+    }
+
+    public Result<UserverUploadFileUrl> generateWebsiteFileUploadUrl(UserverFileUpload upload) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().generateFileUploadUrl(
+                credential.getId(),
+                context.authHeaders(),
+                new GenerateFileUploadUrl(null, upload.getMimeType(), upload.getOriginalFilename(), upload.getSize()))
+                .requireData("获取文件上传URL");
+    }
+
+    public Result<Void> deleteWebsiteFile(Long fileId, String downloadUrl) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().deleteFile(
+                credential.getId(),
+                context.authHeaders(),
+                new DeleteFile(fileId, downloadUrl))
+                .toResult("删除文件");
+    }
+}

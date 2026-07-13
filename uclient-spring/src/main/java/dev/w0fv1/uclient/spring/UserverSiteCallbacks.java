@@ -1,0 +1,78 @@
+package dev.w0fv1.uclient.spring;
+
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UserverMailNotify;
+import dev.w0fv1.uclient.value.UserverPaymentNotify;
+import dev.w0fv1.uclient.value.UserverThreadNotify;
+import dev.w0fv1.uclient.value.UserverUserInfo;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+
+public final class UserverSiteCallbacks {
+    private Function<UserverPaymentNotify, Result<Void>> payment;
+    private Function<UserverUserInfo, Result<Void>> userInfo;
+    private Function<UserverMailNotify, Result<Void>> mail;
+    private final List<Function<UserverThreadNotify, Result<Void>>> thread = new ArrayList<>();
+
+    public void payment(Function<UserverPaymentNotify, Result<Void>> handler) {
+        if (payment != null) {
+            throw new IllegalStateException("payment callback is already configured");
+        }
+        payment = Objects.requireNonNull(handler, "payment handler is required");
+    }
+
+    public void userInfo(Function<UserverUserInfo, Result<Void>> handler) {
+        if (userInfo != null) {
+            throw new IllegalStateException("user-info callback is already configured");
+        }
+        userInfo = Objects.requireNonNull(handler, "user-info handler is required");
+    }
+
+    public void thread(Function<UserverThreadNotify, Result<Void>> handler) {
+        thread.add(Objects.requireNonNull(handler, "thread handler is required"));
+    }
+
+    public void mail(Function<UserverMailNotify, Result<Void>> handler) {
+        if (mail != null) {
+            throw new IllegalStateException("mail callback is already configured");
+        }
+        mail = Objects.requireNonNull(handler, "mail handler is required");
+    }
+
+    boolean supportsPayment() {
+        return payment != null;
+    }
+
+    boolean supportsThread() {
+        return !thread.isEmpty();
+    }
+
+    boolean supportsMail() {
+        return mail != null;
+    }
+
+    Result<Void> handlePayment(UserverPaymentNotify notify) {
+        return payment.apply(notify);
+    }
+
+    Result<Void> handleUserInfo(UserverUserInfo notify) {
+        return userInfo == null ? Result.success() : userInfo.apply(notify);
+    }
+
+    Result<Void> handleThread(UserverThreadNotify notify) {
+        for (Function<UserverThreadNotify, Result<Void>> handler : thread) {
+            Result<Void> result = handler.apply(notify);
+            if (result.isFailed()) {
+                return result;
+            }
+        }
+        return Result.success();
+    }
+
+    Result<Void> handleMail(UserverMailNotify notify) {
+        return mail.apply(notify);
+    }
+}

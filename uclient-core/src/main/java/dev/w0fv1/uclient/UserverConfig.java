@@ -1,0 +1,171 @@
+package dev.w0fv1.uclient;
+
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+import okhttp3.HttpUrl;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+public final class UserverConfig implements Serializable {
+    private final UserverWebsiteCredential websiteCredential;
+    private final String userTokenSecret;
+    private final String protocol;
+    private final String baseUrl;
+    private final HttpUrl host;
+    private final HttpUrl apiUrl;
+    private final HttpUrl apiwUrl;
+    private final HttpUrl adminUrl;
+    private final String loginPath;
+
+    private UserverConfig(Builder builder) {
+        if (builder.websiteCredential != null && !builder.websiteCredential.isValid()) {
+            throw new IllegalArgumentException("websiteCredential is invalid");
+        }
+        this.websiteCredential = builder.websiteCredential;
+        this.userTokenSecret = StringUtils.trimToNull(builder.userTokenSecret);
+        this.protocol = Objects.requireNonNull(StringUtils.trimToNull(builder.protocol), "protocol is required");
+        this.baseUrl = Objects.requireNonNull(StringUtils.trimToNull(builder.baseUrl), "baseUrl is required");
+        this.host = HttpUrl.parse(protocol + "://" + baseUrl);
+        if (host == null || !"/".equals(host.encodedPath()) || host.query() != null || host.fragment() != null) {
+            throw new IllegalArgumentException("Invalid userver host: " + protocol + "://" + baseUrl);
+        }
+
+        String configuredApiUrl = StringUtils.trimToNull(builder.apiUrl);
+        HttpUrl parsedApiUrl = null;
+        if (configuredApiUrl != null) {
+            parsedApiUrl = HttpUrl.get(configuredApiUrl);
+        }
+        this.apiUrl = parsedApiUrl;
+        String configuredApiwUrl = StringUtils.trimToNull(builder.apiwUrl);
+        HttpUrl parsedApiwUrl = null;
+        if (configuredApiwUrl != null) {
+            parsedApiwUrl = HttpUrl.get(configuredApiwUrl);
+        }
+        this.apiwUrl = parsedApiwUrl;
+        String configuredAdminUrl = StringUtils.trimToNull(builder.adminUrl);
+        HttpUrl parsedAdminUrl = null;
+        if (configuredAdminUrl != null) {
+            parsedAdminUrl = HttpUrl.get(configuredAdminUrl);
+        }
+        this.adminUrl = parsedAdminUrl;
+
+        String configuredLoginPath = StringUtils.defaultIfBlank(StringUtils.trimToNull(builder.loginPath), "/login");
+        HttpUrl loginUrl = host.resolve(configuredLoginPath);
+        if (loginUrl == null || !host.scheme().equals(loginUrl.scheme()) || !host.host().equals(loginUrl.host()) || host.port() != loginUrl.port()) {
+            throw new IllegalArgumentException("Invalid userver loginPath: " + configuredLoginPath);
+        }
+        this.loginPath = loginUrl.encodedPath();
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public UserverWebsiteCredential getWebsiteCredential() {
+        return websiteCredential;
+    }
+
+    public String getUserTokenSecret() {
+        return userTokenSecret;
+    }
+
+    public String getProtocol() {
+        return protocol;
+    }
+
+    public String getBaseUrl() {
+        return baseUrl;
+    }
+
+    public String getLoginPath() {
+        return loginPath;
+    }
+
+    public String getHost() {
+        return Strings.CS.removeEnd(host.toString(), "/");
+    }
+
+    public String getApiUrl() {
+        if (apiUrl == null) {
+            return getHost() + "/api";
+        }
+        return Strings.CS.removeEnd(apiUrl.toString(), "/");
+    }
+
+    public String getApiwUrl() {
+        if (apiwUrl == null) {
+            return getHost() + "/apiw";
+        }
+        return Strings.CS.removeEnd(apiwUrl.toString(), "/");
+    }
+
+    public String getAdminUrl() {
+        if (adminUrl == null) {
+            return getHost() + "/apim";
+        }
+        return Strings.CS.removeEnd(adminUrl.toString(), "/");
+    }
+
+    public void requireWebsiteCredential(String siteName) {
+        if (websiteCredential == null || userTokenSecret == null) {
+            throw new IllegalStateException(siteName + " userver credential is incomplete");
+        }
+    }
+
+    public static final class Builder {
+        private UserverWebsiteCredential websiteCredential;
+        private String userTokenSecret;
+        private String protocol = "https";
+        private String baseUrl;
+        private String apiUrl;
+        private String apiwUrl;
+        private String adminUrl;
+        private String loginPath = "/login";
+
+        public Builder websiteCredential(UserverWebsiteCredential websiteCredential) {
+            this.websiteCredential = websiteCredential;
+            return this;
+        }
+
+        public Builder userTokenSecret(String userTokenSecret) {
+            this.userTokenSecret = userTokenSecret;
+            return this;
+        }
+
+        public Builder protocol(String protocol) {
+            this.protocol = protocol;
+            return this;
+        }
+
+        public Builder baseUrl(String baseUrl) {
+            this.baseUrl = baseUrl;
+            return this;
+        }
+
+        public Builder apiUrl(String apiUrl) {
+            this.apiUrl = apiUrl;
+            return this;
+        }
+
+        public Builder apiwUrl(String apiwUrl) {
+            this.apiwUrl = apiwUrl;
+            return this;
+        }
+
+        public Builder adminUrl(String adminUrl) {
+            this.adminUrl = adminUrl;
+            return this;
+        }
+
+        public Builder loginPath(String loginPath) {
+            this.loginPath = loginPath;
+            return this;
+        }
+
+        public UserverConfig build() {
+            return new UserverConfig(this);
+        }
+    }
+}

@@ -1,0 +1,24 @@
+package dev.w0fv1.uclient.dto;
+
+import dev.w0fv1.uclient.value.eunm.Status;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@ToString
+@NoArgsConstructor
+public class SaveWebsiteDto {
+    private Long id;
+    private String key;
+    private String title;
+    private String description;
+    private String logoUrl;
+    private String accessTokenSecret;
+    private String secret;
+    private String domain;
+    private String userAgreementUrl;
+    private String userPrivacyPolicyUrl;
+    private String callbackPathPrefix;
+    private Status status;
+}
