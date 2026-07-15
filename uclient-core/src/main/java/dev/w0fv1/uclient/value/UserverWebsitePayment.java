@@ -24,6 +24,7 @@ public class UserverWebsitePayment {
     private BigDecimal orderAmount;
     private BigDecimal receiptAmount;
     private BigDecimal refundAmount;
+    private BigDecimal reservedRefundAmount;
 
     private PayType payType;
     private PaymentStatus paymentStatus;

@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.w0fv1.uclient.value.eunm.PaymentType;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,5 +40,18 @@ class UserverWebsitePaymentTest {
         UserverPaymentNotify notify = new UserverPaymentNotify(payment);
 
         assertTrue(notify.getPaymentType() == PaymentType.POINTS);
+    }
+
+    @Test
+    void serializesReservedRefundAmountAsDecimal() {
+        UserverWebsitePayment payment = new UserverWebsitePayment();
+        payment.setReservedRefundAmount(new BigDecimal("12.30"));
+
+        JsonNode json = objectMapper.valueToTree(payment);
+
+        assertEquals(
+                0,
+                new BigDecimal("12.30").compareTo(json.get("reservedRefundAmount").decimalValue())
+        );
     }
 }
