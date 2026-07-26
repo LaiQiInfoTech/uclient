@@ -9,9 +9,50 @@ import com.auth0.jwt.interfaces.Claim;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import dev.w0fv1.uclient.value.eunm.AuthStatus;
 import dev.w0fv1.uclient.value.eunm.Role;
+import dev.w0fv1.uclient.value.UserverAccessToken;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Date;
+import java.util.Objects;
 
 public class AccessTokenUtils {
+    private final Clock clock;
+
+    public AccessTokenUtils() {
+        this(Clock.systemUTC());
+    }
+
+    public AccessTokenUtils(Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock is required");
+    }
+
+    public UserverAccessToken issueAccessToken(
+            AccessAuth auth,
+            String secret,
+            Duration validity) {
+        Objects.requireNonNull(auth, "auth is required");
+        Objects.requireNonNull(validity, "validity is required");
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("secret is required");
+        }
+        if (validity.isZero() || validity.isNegative()) {
+            throw new IllegalArgumentException("validity must be positive");
+        }
+
+        Instant issuedAt = clock.instant();
+        Instant expiresAt = issuedAt.plus(validity);
+        String token = JWT.create()
+                .withIssuedAt(issuedAt)
+                .withExpiresAt(expiresAt)
+                .withClaim("accessId", auth.getAccessId())
+                .withArrayClaim("roles", auth.getRolesStr())
+                .sign(Algorithm.HMAC256(secret));
+        Role[] roles = auth.getRoles().toArray(Role[]::new);
+        return new UserverAccessToken(roles, token, expiresAt.toEpochMilli());
+    }
 
     public AccessAuth decodeAuthorizationHeader(String authorization, String secret) {
         String token = authorization.trim();
@@ -35,6 +76,9 @@ public class AccessTokenUtils {
 
             auth.setAccessId(accessId.asString());
             auth.setRoleNames(roles.asArray(String.class));
+            if (expiresTime != null) {
+                auth.setExpiresAt(expiresTime.toInstant().atOffset(ZoneOffset.UTC));
+            }
 
 
         } catch (TokenExpiredException exception) {
@@ -43,6 +87,10 @@ public class AccessTokenUtils {
             Claim roles = jwt.getClaim("roles");
             auth.setAccessId(accessId.asString());
             auth.setRoleNames(roles.asArray(String.class));
+            Date expiresTime = jwt.getExpiresAt();
+            if (expiresTime != null) {
+                auth.setExpiresAt(expiresTime.toInstant().atOffset(ZoneOffset.UTC));
+            }
 
             auth.setStatus(AuthStatus.EXPIRED);
         } catch (JWTVerificationException exception) {

@@ -14,6 +14,8 @@ import org.springframework.web.servlet.function.ServerResponse;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.List;
+import java.time.Clock;
+import java.time.Duration;
 
 @AutoConfiguration
 @ConditionalOnClass(WebMvcConfigurer.class)
@@ -26,8 +28,18 @@ public class UserverSpringAutoConfiguration {
             @Value("${userver.api-url:}") String apiUrl,
             @Value("${userver.apiw-url:}") String apiwUrl,
             @Value("${userver.admin-url:}") String adminUrl,
-            @Value("${userver.login-path:/login}") String loginPath) {
-        return new UserverSiteFactory(protocol, baseUrl, apiUrl, apiwUrl, adminUrl, loginPath);
+            @Value("${userver.login-path:/login}") String loginPath,
+            @Value("${userver.access-token-validity:48h}") Duration accessTokenValidity,
+            @Value("${userver.access-token-renewal-window:2h}") Duration accessTokenRenewalWindow) {
+        return new UserverSiteFactory(
+                protocol,
+                baseUrl,
+                apiUrl,
+                apiwUrl,
+                adminUrl,
+                loginPath,
+                accessTokenValidity,
+                accessTokenRenewalWindow);
     }
 
     @Bean
@@ -47,6 +59,11 @@ public class UserverSpringAutoConfiguration {
             List<UserverSite> sites,
             @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping) {
         return new UserverAccessSiteValidator(sites, handlerMapping);
+    }
+
+    @Bean
+    public UserverAccessTokenRenewalAdvice userverAccessTokenRenewalAdvice() {
+        return new UserverAccessTokenRenewalAdvice(Clock.systemUTC());
     }
 
     @Bean

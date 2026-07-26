@@ -39,6 +39,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
 
         assertThat(auth.getAccessId()).isEqualTo("user-1");
         assertThat(auth.hasRole(Role.USER)).isTrue();
+        assertThat(auth.getExpiresAt()).isNotNull();
     }
 
     @Test

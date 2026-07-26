@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.value;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.w0fv1.uclient.value.eunm.ResponseAttachmentType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,5 +44,16 @@ class IResponseTest {
         assertTrue(result.isFailed());
         assertEquals("USER_DENIED", result.getCode());
         assertEquals("读取用户失败：拒绝访问", result.getMessage());
+    }
+
+    @Test
+    void serializesAccessTokenAsTypedAttachment() throws Exception {
+        IResponse<String> response = IResponse.success("content")
+                .withAtt(List.of(ResponseAttachment.accessToken("renewed-token")));
+
+        String json = new ObjectMapper().writeValueAsString(response);
+
+        assertTrue(json.contains("\"att\":[{\"type\":\"ACCESS_TOKEN\",\"value\":\"renewed-token\"}]"));
+        assertEquals(ResponseAttachmentType.ACCESS_TOKEN, response.getAtt().getFirst().type());
     }
 }

@@ -42,7 +42,8 @@ export async function connectUserverAuth(input) {
       );
     }
 
-    const callback = new URL(appBasePath + "/", root.location.origin);
+    const callbackPath = appBasePath === "/" ? "/" : appBasePath + "/";
+    const callback = new URL(callbackPath, root.location.origin);
     callback.searchParams.set("redirect", afterLogin);
     const auth = createUserverAuth({
       websiteId: body.data.websiteId,
@@ -52,6 +53,7 @@ export async function connectUserverAuth(input) {
       afterLogout: afterLogout,
       tokenHeader: settings.tokenHeader,
       expirationWindow: settings.expirationWindow,
+      fetch: fetcher,
     });
     const result = await auth.start();
     if (result.handled && result.redirect) {
@@ -73,6 +75,7 @@ export function createUserverAuth(input) {
   const listeners = new Set();
   const tokenKey = config.storagePrefix + ":access_token";
   const infoKey = config.storagePrefix + ":info";
+  let loginStarted = false;
 
   function getAccessToken() {
     return normalizeText(root.localStorage.getItem(tokenKey));
@@ -99,6 +102,11 @@ export function createUserverAuth(input) {
     } else {
       root.localStorage.removeItem(infoKey);
     }
+    emit();
+  }
+
+  function setAccessToken(token) {
+    root.localStorage.setItem(tokenKey, token);
     emit();
   }
 
@@ -129,30 +137,101 @@ export function createUserverAuth(input) {
 
   function getState() {
     return {
-      accessToken: getAccessToken(),
       info: getUserInfo(),
       status: checkTokenStatus(),
     };
   }
 
-  function getAuthHeaders(headers) {
-    const result = Object.assign({}, headers || {});
-    const token = getAccessToken();
-    if (token) {
-      result[config.tokenHeader] = token;
+  async function authenticatedFetch(input, request) {
+    const init = Object.assign({}, request || {});
+    const headers = new Headers(init.headers || {});
+    let requestToken = getAccessToken();
+    const status = checkTokenStatus();
+    if (status === "invalid" || status === "expired") {
+      clear();
+      requestToken = null;
     }
-    return result;
+    if (requestToken) {
+      headers.set(config.tokenHeader, requestToken);
+    }
+    init.headers = headers;
+    const response = await config.fetch(input, init);
+    await acceptResponseAttachments(response, requestToken);
+    return response;
   }
 
-  function createFetch(options) {
-    const settings = options || {};
-    const fetcher = settings.fetch || root.fetch.bind(root);
-    const baseUrl = (settings.baseUrl || "").replace(/\/+$/, "");
-    return function (path, request) {
-      const init = Object.assign({}, request || {});
-      init.headers = getAuthHeaders(init.headers);
-      return fetcher(baseUrl + path, init);
-    };
+  async function acceptResponseAttachments(response, requestToken) {
+    if (!response || typeof response.clone !== "function") {
+      return;
+    }
+    const contentType = response.headers?.get("content-type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return;
+    }
+    let body;
+    try {
+      body = await response.clone().json();
+    } catch (error) {
+      return;
+    }
+    if (!body || typeof body !== "object" || !Array.isArray(body.att)) {
+      if (
+        response.status === 401 &&
+        (body?.code === "needLogin" || body?.code === "expired")
+      ) {
+        startLogin();
+      }
+      return;
+    }
+    if (
+      response.status === 401 &&
+      (body.code === "needLogin" || body.code === "expired")
+    ) {
+      startLogin();
+      return;
+    }
+    if (!requestToken) {
+      return;
+    }
+    const attachment = body.att.find(function (item) {
+      return item && item.type === "ACCESS_TOKEN";
+    });
+    const renewedToken = normalizeText(attachment && attachment.value);
+    if (!renewedToken) {
+      return;
+    }
+
+    const requestPayload = decodeJwtPayload(requestToken);
+    const renewedPayload = decodeJwtPayload(renewedToken);
+    const currentToken = getAccessToken();
+    const currentPayload = currentToken ? decodeJwtPayload(currentToken) : null;
+    if (
+      !requestPayload ||
+      !renewedPayload ||
+      !currentPayload ||
+      typeof renewedPayload.exp !== "number" ||
+      typeof currentPayload.exp !== "number" ||
+      typeof requestPayload.accessId !== "string" ||
+      !requestPayload.accessId ||
+      renewedPayload.accessId !== requestPayload.accessId ||
+      currentPayload.accessId !== requestPayload.accessId ||
+      renewedPayload.exp <= currentPayload.exp
+    ) {
+      return;
+    }
+    setAccessToken(renewedToken);
+  }
+
+  function startLogin() {
+    if (loginStarted) {
+      return;
+    }
+    loginStarted = true;
+    clear();
+    const current = new URL(root.location.href);
+    login({
+      redirect: current.pathname + current.search + current.hash,
+    });
   }
 
   function buildLoginLink(redirect) {
@@ -267,11 +346,8 @@ export function createUserverAuth(input) {
     handleCallback: handleCallback,
     login: login,
     logout: logout,
-    clear: clear,
-    getAccessToken: getAccessToken,
     getUserInfo: getUserInfo,
-    getAuthHeaders: getAuthHeaders,
-    createFetch: createFetch,
+    fetch: authenticatedFetch,
     buildLoginLink: buildLoginLink,
     checkTokenStatus: checkTokenStatus,
     getState: getState,
@@ -314,6 +390,7 @@ function normalizeConfig(input) {
     storagePrefix: requireText(input.storagePrefix, "storagePrefix"),
     tokenHeader: input.tokenHeader || "Access-Authorization",
     expirationWindow: expirationWindow,
+    fetch: input.fetch || root.fetch.bind(root),
   });
 }
 
@@ -383,10 +460,42 @@ function requireAppUrl(value, appBasePath, name) {
   const url = new URL(requireText(value, name), root.location.origin);
   if (
     url.origin !== root.location.origin ||
-    (url.pathname !== appBasePath &&
+    (appBasePath !== "/" &&
+      url.pathname !== appBasePath &&
       !url.pathname.startsWith(appBasePath + "/"))
   ) {
     throw new Error(name + " does not belong to " + appBasePath);
   }
   return url.pathname + url.search + url.hash;
+}
+
+export async function autoConnectUserverAuth(script) {
+  if (!script || !script.dataset || !script.dataset.userverSite) {
+    return null;
+  }
+  const appBasePath = script.dataset.appBasePath || "/";
+  const current = new URL(root.location.href);
+  const afterLogin =
+    script.dataset.afterLogin ||
+    current.pathname + current.search + current.hash;
+  const connection = await connectUserverAuth({
+    site: script.dataset.userverSite,
+    appBasePath: appBasePath,
+    afterLogin: afterLogin,
+    afterLogout: appBasePath,
+  });
+  if (connection.result.handled && connection.result.redirect) {
+    root.location.replace(connection.result.redirect);
+    return connection.auth;
+  }
+  const authRequired = script.dataset.authRequired === "true";
+  const status = connection.auth.checkTokenStatus();
+  if (
+    authRequired &&
+    status !== "valid" &&
+    status !== "aboutToExpire"
+  ) {
+    connection.auth.login({ redirect: afterLogin });
+  }
+  return connection.auth;
 }

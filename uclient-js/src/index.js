@@ -1,1 +1,5 @@
-export { connectUserverAuth, createUserverAuth } from "./auth.js";
+export {
+  autoConnectUserverAuth,
+  connectUserverAuth,
+  createUserverAuth,
+} from "./auth.js";

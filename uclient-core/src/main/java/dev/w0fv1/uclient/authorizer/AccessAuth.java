@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.time.OffsetDateTime;
 
 @Data
 @ToString
@@ -21,6 +22,7 @@ public class AccessAuth {
     private String accessId;
     private Role[] roles;
     private AuthStatus status = AuthStatus.NORMAL;
+    private OffsetDateTime expiresAt;
 
     public <E> AccessAuth(String number, Set<E> user, AuthStatus authStatus) {
         this.accessId = number;

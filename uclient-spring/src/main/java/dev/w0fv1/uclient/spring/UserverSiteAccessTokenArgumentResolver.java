@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.Map;
 
 public final class UserverSiteAccessTokenArgumentResolver implements HandlerMethodArgumentResolver {
+    static final String AUTH_ATTRIBUTE =
+            UserverSiteAccessTokenArgumentResolver.class.getName() + ".auth";
+    static final String SITE_ATTRIBUTE =
+            UserverSiteAccessTokenArgumentResolver.class.getName() + ".site";
     private final Map<String, UserverSite> sitesByName;
     private final AccessTokenUtils tokenUtils = new AccessTokenUtils();
     private final AccessAuthorizer authorizer = new AccessAuthorizer();
@@ -62,6 +66,8 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         if (result != AccessAuthorizer.AuthResult.PASS) {
             throw new AccessControlException(result);
         }
+        webRequest.setAttribute(AUTH_ATTRIBUTE, auth, NativeWebRequest.SCOPE_REQUEST);
+        webRequest.setAttribute(SITE_ATTRIBUTE, site, NativeWebRequest.SCOPE_REQUEST);
         return auth;
     }
 }

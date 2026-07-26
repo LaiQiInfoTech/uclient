@@ -21,9 +21,24 @@ await build({
 await build({
   stdin: {
     contents: `
-      import {connectUserverAuth, createUserverAuth} from "./auth.js";
+      import {autoConnectUserverAuth, connectUserverAuth, createUserverAuth} from "./auth.js";
       window.connectUserverAuth = connectUserverAuth;
       window.createUserverAuth = createUserverAuth;
+      const nativeFetch = window.fetch.bind(window);
+      const authReady = autoConnectUserverAuth(window.document.currentScript);
+      window.userverAuthReady = authReady;
+      if (!window.__userverFetchInstalled) {
+        window.__userverFetchInstalled = true;
+        window.fetch = async function(input, init) {
+          const inputUrl = input instanceof Request ? input.url : String(input);
+          const url = new URL(inputUrl, window.location.origin);
+          if (url.origin !== window.location.origin) {
+            return nativeFetch(input, init);
+          }
+          const auth = await authReady.catch(() => null);
+          return auth ? auth.fetch(input, init) : nativeFetch(input, init);
+        };
+      }
     `,
     resolveDir: sourceRoot,
     sourcefile: "script-entry.js",

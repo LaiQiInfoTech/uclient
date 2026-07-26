@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { connectUserverAuth, createUserverAuth } from "../src/index.js";
 
 type AuthFactory = (config: Record<string, unknown>) => {
-  getAccessToken(): string | null;
   getUserInfo(): Record<string, unknown> | null;
+  fetch: typeof fetch;
+  getState(): { info: Record<string, unknown> | null; status: string };
   login(options?: { redirect?: string }): string;
   handleCallback(): Promise<{
     handled: boolean;
@@ -42,6 +43,49 @@ describe("Userver browser auth SDK", () => {
     expect(browser.logout).toBeUndefined();
   });
 
+  it("auto-connects Mustache pages and owns same-origin fetch authentication", async () => {
+    const browser = createBrowser("http://localhost/page/index");
+    const nativeFetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/userver/auth-bootstrap") {
+        return new Response(JSON.stringify({
+          isf: false,
+          data: {
+            websiteId: 1,
+            userverOrigin: "http://localhost:9999",
+          },
+        }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ isf: false, data: "ok" }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    browser.fetch = nativeFetch as typeof fetch;
+    browser.document.currentScript = {
+      dataset: {
+        userverSite: "nfirco",
+        appBasePath: "/",
+        authRequired: "false",
+      },
+    };
+
+    loadSdk(browser);
+    const auth = await browser.userverAuthReady;
+    const response = await browser.fetch("/api/example");
+
+    expect(auth).not.toBeNull();
+    expect(auth).not.toHaveProperty("getAccessToken");
+    expect(auth).not.toHaveProperty("getAuthHeaders");
+    await expect(response.json()).resolves.toMatchObject({ data: "ok" });
+    expect(nativeFetch).toHaveBeenNthCalledWith(
+      1,
+      "/api/userver/auth-bootstrap",
+      { headers: { Accept: "application/json" } },
+    );
+    expect(nativeFetch).toHaveBeenCalledTimes(2);
+  });
+
   it("connects a site with derived bootstrap and callback paths", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const sdk = loadSdk(browser);
@@ -66,7 +110,7 @@ describe("Userver browser auth SDK", () => {
     });
 
     expect(connection.bootstrap.websiteId).toBe(103);
-    expect(connection.auth.getAccessToken()).toBeNull();
+    expect(connection.auth.getState().status).toBe("unauthenticated");
     expect(connection.auth.login()).toContain(
       "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2F%3Fredirect%3D%252Fapp%252Fregen%252Fmy",
     );
@@ -74,7 +118,7 @@ describe("Userver browser auth SDK", () => {
 
   it("cleans callback credentials when redirect validation fails", async () => {
     const token = jwt({
-      exp: Math.floor(Date.now() / 1000) + 3600,
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
       accessId: "regen-user",
     });
     const browser = createBrowser(
@@ -105,7 +149,7 @@ describe("Userver browser auth SDK", () => {
 
   it("isolates storage by site and always reads current storage", async () => {
     const token = jwt({
-      exp: Math.floor(Date.now() / 1000) + 3600,
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
       accessId: "regen-user",
     });
     const info = base64Url(
@@ -121,11 +165,11 @@ describe("Userver browser auth SDK", () => {
     const callback = await regen.handleCallback();
 
     expect(callback.redirect).toBeNull();
-    expect(regen.getAccessToken()).toBe(token);
+    expect(regen.getState().status).toBe("valid");
     expect(regen.getUserInfo()?.nickname).toBe("Regen");
-    expect(nfirco.getAccessToken()).toBeNull();
+    expect(nfirco.getState().status).toBe("unauthenticated");
     browser.localStorage.setItem("regen:access_token", "externally-updated");
-    expect(regen.getAccessToken()).toBe("externally-updated");
+    expect(regen.getState().status).toBe("invalid");
   });
 
   it("returns callback navigation to the host application", async () => {
@@ -151,7 +195,91 @@ describe("Userver browser auth SDK", () => {
     browser.localStorage.setItem("access_token", "legacy");
     const auth = loadFactory(browser)(config("regen", 2));
 
-    expect(auth.getAccessToken()).toBeNull();
+    expect(auth.getState().status).toBe("unauthenticated");
+  });
+
+  it("accepts a renewed access token from an IResponse attachment without consuming the response", async () => {
+    const current = jwt({
+      exp: Math.floor(Date.now() / 1000) + 60,
+      accessId: "regen-user",
+    });
+    const renewed = jwt({
+      exp: Math.floor(Date.now() / 1000) + 48 * 60 * 60,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", current);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(JSON.stringify({
+        isf: false,
+        data: { value: "unchanged" },
+        att: [{ type: "ACCESS_TOKEN", value: renewed }],
+      }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+
+    const response = await auth.fetch("/api/example");
+
+    expect(browser.localStorage.getItem("regen:access_token")).toBe(renewed);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { value: "unchanged" },
+    });
+  });
+
+  it("does not replace a newer access token with an older concurrent response", async () => {
+    const newer = jwt({
+      exp: Math.floor(Date.now() / 1000) + 48 * 60 * 60,
+      accessId: "regen-user",
+    });
+    const older = jwt({
+      exp: Math.floor(Date.now() / 1000) + 47 * 60 * 60,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", newer);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(JSON.stringify({
+        isf: false,
+        att: [{ type: "ACCESS_TOKEN", value: older }],
+      }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+
+    await auth.fetch("/api/example");
+
+    expect(browser.localStorage.getItem("regen:access_token")).toBe(newer);
+  });
+
+  it("clears expired credentials and starts login after a protected API rejects anonymous access", async () => {
+    const expired = jwt({
+      exp: Math.floor(Date.now() / 1000) - 60,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/my");
+    browser.localStorage.setItem("regen:access_token", expired);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(JSON.stringify({
+        code: "needLogin",
+        isf: true,
+        msg: "请先登录",
+      }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+
+    await auth.fetch("/api/regen/answer/my");
+
+    expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
+    expect(browser.location.href).toContain("http://localhost:9999/login?");
+    expect(browser.location.href).toContain(
+      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2Fmy",
+    );
   });
 
   function config(storagePrefix: string, websiteId: number) {
@@ -212,13 +340,18 @@ function createBrowser(href: string) {
         location.href = new URL(value, location.origin).toString();
       },
     },
-    document: { title: "Regen" },
+    document: {
+      title: "Regen",
+      currentScript: null as { dataset: Record<string, string> } | null,
+    },
+    fetch: globalThis.fetch.bind(globalThis),
     addEventListener() {},
     atob(value: string) {
       return Buffer.from(value, "base64").toString("binary");
     },
     createUserverAuth: undefined as AuthFactory | undefined,
     connectUserverAuth: undefined as AuthConnector | undefined,
+    userverAuthReady: undefined as Promise<ReturnType<AuthFactory> | null> | undefined,
     UserverAuth: undefined,
     UserAuthManager: undefined,
     logout: undefined,

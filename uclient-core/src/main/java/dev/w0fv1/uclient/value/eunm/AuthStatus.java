@@ -7,19 +7,14 @@ public enum AuthStatus {
     NORMAL,
     BANNED,
     EXPIRED,
-    INVALID,
-    NEED_REFRESH;
+    INVALID;
 
     public Boolean isNormal() {
-        return this.equals(NORMAL) || this.equals(NEED_REFRESH);
+        return this.equals(NORMAL);
     }
 
     public Boolean isNonNormal() {
-        return !this.equals(NORMAL) && !this.equals(NEED_REFRESH);
-    }
-
-    public Boolean needRefresh() {
-        return this.equals(NEED_REFRESH);
+        return !this.equals(NORMAL);
     }
 }
 

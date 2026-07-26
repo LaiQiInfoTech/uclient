@@ -1,0 +1,57 @@
+package dev.w0fv1.uclient.authorizer;
+
+import dev.w0fv1.uclient.value.UserverAccessToken;
+import dev.w0fv1.uclient.value.eunm.AuthStatus;
+import dev.w0fv1.uclient.value.eunm.Role;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class AccessTokenUtilsTest {
+    private static final Instant NOW = Instant.parse("2026-07-25T08:00:00Z");
+    private static final String SECRET = "access-token-secret";
+    private final AccessTokenUtils tokenUtils =
+            new AccessTokenUtils(Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void issuedTokenRoundTripsIdentityRolesAndExpiration() {
+        AccessAuth auth = new AccessAuth();
+        auth.setAccessId("user-1");
+        auth.setRoles(new Role[]{Role.USER});
+
+        UserverAccessToken token = tokenUtils.issueAccessToken(
+                auth,
+                SECRET,
+                Duration.ofHours(48));
+        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), SECRET);
+
+        assertThat(decoded.getAccessId()).isEqualTo("user-1");
+        assertThat(decoded.getRoles()).containsExactly(Role.USER);
+        assertThat(decoded.getStatus()).isEqualTo(AuthStatus.NORMAL);
+        assertThat(decoded.getExpiresAt().toInstant()).isEqualTo(NOW.plus(Duration.ofHours(48)));
+        assertThat(token.getExpiration()).isEqualTo(NOW.plus(Duration.ofHours(48)).toEpochMilli());
+    }
+
+    @Test
+    void expiredTokenCannotBeRenewedAsAValidIdentity() {
+        AccessAuth auth = new AccessAuth();
+        auth.setAccessId("user-1");
+        auth.setRoles(new Role[]{Role.USER});
+
+        AccessTokenUtils pastIssuer = new AccessTokenUtils(
+                Clock.fixed(NOW.minus(Duration.ofHours(49)), ZoneOffset.UTC));
+        UserverAccessToken token = pastIssuer.issueAccessToken(
+                auth,
+                SECRET,
+                Duration.ofHours(48));
+
+        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), SECRET);
+
+        assertThat(decoded.getStatus()).isEqualTo(AuthStatus.EXPIRED);
+    }
+}

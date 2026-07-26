@@ -1,7 +1,6 @@
 package dev.w0fv1.uclient.value;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import dev.w0fv1.uclient.value.eunm.ResponseAttachment;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;

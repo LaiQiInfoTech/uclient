@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.io.Serializable;
+import java.time.Duration;
 import java.util.Objects;
 
 public final class UserverConfig implements Serializable {
@@ -18,6 +19,8 @@ public final class UserverConfig implements Serializable {
     private final HttpUrl apiwUrl;
     private final HttpUrl adminUrl;
     private final String loginPath;
+    private final Duration accessTokenValidity;
+    private final Duration accessTokenRenewalWindow;
 
     private UserverConfig(Builder builder) {
         if (builder.websiteCredential != null && !builder.websiteCredential.isValid()) {
@@ -57,6 +60,15 @@ public final class UserverConfig implements Serializable {
             throw new IllegalArgumentException("Invalid userver loginPath: " + configuredLoginPath);
         }
         this.loginPath = loginUrl.encodedPath();
+        this.accessTokenValidity = requirePositive(
+                builder.accessTokenValidity,
+                "accessTokenValidity");
+        this.accessTokenRenewalWindow = requirePositive(
+                builder.accessTokenRenewalWindow,
+                "accessTokenRenewalWindow");
+        if (accessTokenRenewalWindow.compareTo(accessTokenValidity) >= 0) {
+            throw new IllegalArgumentException("accessTokenRenewalWindow must be shorter than accessTokenValidity");
+        }
     }
 
     public static Builder builder() {
@@ -81,6 +93,14 @@ public final class UserverConfig implements Serializable {
 
     public String getLoginPath() {
         return loginPath;
+    }
+
+    public Duration getAccessTokenValidity() {
+        return accessTokenValidity;
+    }
+
+    public Duration getAccessTokenRenewalWindow() {
+        return accessTokenRenewalWindow;
     }
 
     public String getHost() {
@@ -123,6 +143,8 @@ public final class UserverConfig implements Serializable {
         private String apiwUrl;
         private String adminUrl;
         private String loginPath = "/login";
+        private Duration accessTokenValidity = Duration.ofHours(48);
+        private Duration accessTokenRenewalWindow = Duration.ofHours(2);
 
         public Builder websiteCredential(UserverWebsiteCredential websiteCredential) {
             this.websiteCredential = websiteCredential;
@@ -164,8 +186,26 @@ public final class UserverConfig implements Serializable {
             return this;
         }
 
+        public Builder accessTokenValidity(Duration accessTokenValidity) {
+            this.accessTokenValidity = accessTokenValidity;
+            return this;
+        }
+
+        public Builder accessTokenRenewalWindow(Duration accessTokenRenewalWindow) {
+            this.accessTokenRenewalWindow = accessTokenRenewalWindow;
+            return this;
+        }
+
         public UserverConfig build() {
             return new UserverConfig(this);
         }
+    }
+
+    private static Duration requirePositive(Duration value, String field) {
+        Objects.requireNonNull(value, field + " is required");
+        if (value.isZero() || value.isNegative()) {
+            throw new IllegalArgumentException(field + " must be positive");
+        }
+        return value;
     }
 }

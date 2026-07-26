@@ -2,6 +2,8 @@ export function createUserverAuth(config: Record<string, unknown>): UserverAuth
 
 export function connectUserverAuth(options: ConnectUserverAuthOptions): Promise<UserverAuthConnection>
 
+export function autoConnectUserverAuth(script: HTMLScriptElement | null): Promise<UserverAuth | null>
+
 declare global {
   type UserverAuthUser = {
     accessId?: string
@@ -11,11 +13,9 @@ declare global {
     email?: string
     phone?: string
     gender?: string
-    expiration?: number
   }
 
   type UserverAuthState = {
-    accessToken: string | null
     info: UserverAuthUser | null
     status: string
   }
@@ -29,17 +29,10 @@ declare global {
 
   type UserverAuth = {
     start(): Promise<UserverAuthStartResult>
-    handleCallback(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
     logout(options?: { redirect?: string | false }): Promise<void>
-    clear(): void
-    getAccessToken(): string | null
     getUserInfo(): UserverAuthUser | null
-    getAuthHeaders(headers?: Record<string, string>): Record<string, string>
-    createFetch(options?: {
-      baseUrl?: string
-      fetch?: typeof fetch
-    }): typeof fetch
+    fetch: typeof fetch
     buildLoginLink(redirect?: string): string
     checkTokenStatus(): string
     getState(): UserverAuthState
@@ -70,5 +63,7 @@ declare global {
   interface Window {
     createUserverAuth?: (config: Record<string, unknown>) => UserverAuth
     connectUserverAuth?: (options: ConnectUserverAuthOptions) => Promise<UserverAuthConnection>
+    userverAuthReady?: Promise<UserverAuth | null>
+    __userverFetchInstalled?: boolean
   }
 }
