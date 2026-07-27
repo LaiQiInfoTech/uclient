@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("com.auth0:java-jwt:4.5.2")
     implementation("com.fasterxml.jackson.core:jackson-databind")

@@ -2,6 +2,7 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.UserverConnection;
 import org.junit.jupiter.api.Test;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 import java.time.Duration;
 
@@ -16,7 +17,8 @@ class UserverSiteFactoryTest {
             "",
             "/login",
             Duration.ofHours(48),
-            Duration.ofHours(2));
+            Duration.ofHours(2),
+            new ConcurrentMapCacheManager());
     private final String connection = UserverConnection.of(
             103L,
             "site-uuid",
@@ -30,6 +32,10 @@ class UserverSiteFactoryTest {
         assertThat(site.apiPrefix()).isEqualTo("/api/foo/userver");
         assertThat(site.callbackPathPrefix()).isEqualTo("/api/foo/userver/callback");
         assertThat(site.config().getWebsiteCredential().getId()).isEqualTo(103L);
+        assertThat(UserverSite.userInfoCacheName("foo"))
+                .isEqualTo("foo.userver.user-info");
+        assertThat(UserverSite.responseAttachmentCacheName("foo"))
+                .isEqualTo("foo.userver.response-attachment");
     }
 
     @Test

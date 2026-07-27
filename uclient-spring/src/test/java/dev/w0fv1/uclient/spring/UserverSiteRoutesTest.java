@@ -5,6 +5,7 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -93,7 +94,10 @@ class UserverSiteRoutesTest {
     @Test
     void duplicateRouteOwnershipFailsDuringApplicationStartup() {
         UserverSite first = site("alpha", 11L, "alpha-uuid", "alpha-secret");
-        UserverSite duplicate = UserverSite.builder("other", config(22L, "other-uuid", "other-secret"))
+        UserverSite duplicate = UserverSite.builder(
+                        "other",
+                        config(22L, "other-uuid", "other-secret"),
+                        new ConcurrentMapCacheManager())
                 .apiPrefix("/api/alpha/userver")
                 .callbackPathPrefix("/api/other/userver/callback")
                 .publicUserverOrigin("https://accounts.example.com")
@@ -109,7 +113,10 @@ class UserverSiteRoutesTest {
     }
 
     private UserverSite site(String name, Long id, String uuid, String secret) {
-        return UserverSite.builder(name, config(id, uuid, secret))
+        return UserverSite.builder(
+                        name,
+                        config(id, uuid, secret),
+                        new ConcurrentMapCacheManager())
                 .apiPrefix("/api/" + name + "/userver")
                 .callbackPathPrefix("/api/" + name + "/userver/callback")
                 .publicUserverOrigin("https://accounts.example.com")

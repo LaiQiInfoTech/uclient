@@ -16,15 +16,16 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 @ControllerAdvice
-public final class UserverAccessTokenRenewalAdvice implements ResponseBodyAdvice<Object> {
+public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice<Object> {
     private final Clock clock;
     private final AccessTokenUtils tokenUtils;
 
-    public UserverAccessTokenRenewalAdvice(Clock clock) {
+    public UserverResponseAttachmentAdvice(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock is required");
         this.tokenUtils = new AccessTokenUtils(clock);
     }
@@ -55,23 +56,29 @@ public final class UserverAccessTokenRenewalAdvice implements ResponseBodyAdvice
                 .getAttribute(UserverSiteAccessTokenArgumentResolver.SITE_ATTRIBUTE);
         if (!(authAttribute instanceof AccessAuth auth)
                 || !(siteAttribute instanceof UserverSite site)
-                || !auth.isAuthenticatedUser()
-                || auth.getExpiresAt() == null) {
+                || !auth.isAuthenticatedUser()) {
             return body;
         }
 
-        Instant renewalStartsAt = auth.getExpiresAt()
-                .toInstant()
-                .minus(site.config().getAccessTokenRenewalWindow());
-        if (clock.instant().isBefore(renewalStartsAt)) {
+        List<ResponseAttachment> attachments = new ArrayList<>();
+        if (auth.getExpiresAt() != null) {
+            Instant renewalStartsAt = auth.getExpiresAt()
+                    .toInstant()
+                    .minus(site.config().getAccessTokenRenewalWindow());
+            if (!clock.instant().isBefore(renewalStartsAt)) {
+                UserverAccessToken renewed = tokenUtils.issueAccessToken(
+                        auth,
+                        site.config().getUserTokenSecret(),
+                        site.config().getAccessTokenValidity());
+                attachments.add(ResponseAttachment.accessToken(renewed.getAccessToken()));
+            }
+        }
+        attachments.addAll(site.takeAtt(auth.getAccessId()));
+        if (attachments.isEmpty()) {
             return body;
         }
 
-        UserverAccessToken renewed = tokenUtils.issueAccessToken(
-                auth,
-                site.config().getUserTokenSecret(),
-                site.config().getAccessTokenValidity());
-        iResponse.withAtt(List.of(ResponseAttachment.accessToken(renewed.getAccessToken())));
+        iResponse.withAtt(attachments);
         response.getHeaders().setCacheControl("no-store");
         return body;
     }

@@ -8,6 +8,8 @@ type AuthFactory = (config: Record<string, unknown>) => {
   fetch: typeof fetch;
   getState(): { info: Record<string, unknown> | null; status: string };
   login(options?: { redirect?: string }): string;
+  on(type: "change" | "event", listener: (value: unknown) => void): () => void;
+  off(type: "change" | "event", listener: (value: unknown) => void): void;
   handleCallback(): Promise<{
     handled: boolean;
     redirect: string | null;
@@ -252,6 +254,100 @@ describe("Userver browser auth SDK", () => {
     await auth.fetch("/api/example");
 
     expect(browser.localStorage.getItem("regen:access_token")).toBe(newer);
+  });
+
+  it("emits response events from authenticated requests without consuming the response", async () => {
+    const token = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", token);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(JSON.stringify({
+        isf: false,
+        data: { value: "unchanged" },
+        att: [
+          { type: "EVENT", value: "membership-updated" },
+          { type: "EVENT", value: "notification-created" },
+        ],
+      }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+    const events: unknown[] = [];
+    const unsubscribe = auth.on("event", event => events.push(event));
+
+    const response = await auth.fetch("/api/example");
+
+    expect(events).toEqual(["membership-updated", "notification-created"]);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { value: "unchanged" },
+    });
+    unsubscribe();
+    await auth.fetch("/api/example");
+    expect(events).toHaveLength(2);
+  });
+
+  it("does not fail authenticated requests when an event listener throws", async () => {
+    const token = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", token);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(JSON.stringify({
+        isf: false,
+        att: [{ type: "EVENT", value: "membership-updated" }],
+      }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+    const events: unknown[] = [];
+    auth.on("event", () => {
+      throw new Error("listener failed");
+    });
+    auth.on("event", event => events.push(event));
+
+    await expect(auth.fetch("/api/example")).resolves.toBeInstanceOf(Response);
+    expect(events).toEqual(["membership-updated"]);
+  });
+
+  it("does not emit a stale users response event after the active user changes", async () => {
+    const firstUserToken = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "first-user",
+    });
+    const secondUserToken = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "second-user",
+    });
+    let resolveResponse!: (response: Response) => void;
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", firstUserToken);
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: () => new Promise<Response>(resolve => {
+        resolveResponse = resolve;
+      }),
+    });
+    const events: unknown[] = [];
+    auth.on("event", event => events.push(event));
+
+    const pending = auth.fetch("/api/example");
+    browser.localStorage.setItem("regen:access_token", secondUserToken);
+    resolveResponse(new Response(JSON.stringify({
+      isf: false,
+      att: [{ type: "EVENT", value: "membership-updated" }],
+    }), {
+      headers: { "Content-Type": "application/json" },
+    }));
+    await pending;
+
+    expect(events).toEqual([]);
   });
 
   it("clears expired credentials and starts login after a protected API rejects anonymous access", async () => {

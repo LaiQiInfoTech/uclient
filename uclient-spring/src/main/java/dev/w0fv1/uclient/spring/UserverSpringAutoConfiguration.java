@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.CacheManager;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.function.RouterFunction;
@@ -30,7 +31,8 @@ public class UserverSpringAutoConfiguration {
             @Value("${userver.admin-url:}") String adminUrl,
             @Value("${userver.login-path:/login}") String loginPath,
             @Value("${userver.access-token-validity:48h}") Duration accessTokenValidity,
-            @Value("${userver.access-token-renewal-window:2h}") Duration accessTokenRenewalWindow) {
+            @Value("${userver.access-token-renewal-window:2h}") Duration accessTokenRenewalWindow,
+            CacheManager cacheManager) {
         return new UserverSiteFactory(
                 protocol,
                 baseUrl,
@@ -39,7 +41,8 @@ public class UserverSpringAutoConfiguration {
                 adminUrl,
                 loginPath,
                 accessTokenValidity,
-                accessTokenRenewalWindow);
+                accessTokenRenewalWindow,
+                cacheManager);
     }
 
     @Bean
@@ -62,8 +65,8 @@ public class UserverSpringAutoConfiguration {
     }
 
     @Bean
-    public UserverAccessTokenRenewalAdvice userverAccessTokenRenewalAdvice() {
-        return new UserverAccessTokenRenewalAdvice(Clock.systemUTC());
+    public UserverResponseAttachmentAdvice userverResponseAttachmentAdvice() {
+        return new UserverResponseAttachmentAdvice(Clock.systemUTC());
     }
 
     @Bean

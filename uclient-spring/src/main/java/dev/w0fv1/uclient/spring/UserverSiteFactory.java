@@ -2,6 +2,7 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.UserverConnection;
+import org.springframework.cache.CacheManager;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -15,6 +16,7 @@ public final class UserverSiteFactory {
     private final String loginPath;
     private final Duration accessTokenValidity;
     private final Duration accessTokenRenewalWindow;
+    private final CacheManager cacheManager;
 
     public UserverSiteFactory(
             String protocol,
@@ -24,7 +26,8 @@ public final class UserverSiteFactory {
             String adminUrl,
             String loginPath,
             Duration accessTokenValidity,
-            Duration accessTokenRenewalWindow) {
+            Duration accessTokenRenewalWindow,
+            CacheManager cacheManager) {
         this.protocol = protocol;
         this.baseUrl = Objects.requireNonNull(baseUrl, "userver baseUrl is required");
         this.apiUrl = apiUrl;
@@ -37,14 +40,15 @@ public final class UserverSiteFactory {
         this.accessTokenRenewalWindow = Objects.requireNonNull(
                 accessTokenRenewalWindow,
                 "accessTokenRenewalWindow is required");
+        this.cacheManager = Objects.requireNonNull(cacheManager, "cacheManager is required");
     }
 
     public UserverSite site(String name, String connection) {
-        return UserverSite.builder(name, config(connection)).build();
+        return UserverSite.builder(name, config(connection), cacheManager).build();
     }
 
     public UserverSite mainSite(String name, String connection) {
-        return UserverSite.builder(name, config(connection))
+        return UserverSite.builder(name, config(connection), cacheManager)
                 .apiPrefix("/api/userver")
                 .callbackPathPrefix("/userver/callback")
                 .build();

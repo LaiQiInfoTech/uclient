@@ -72,7 +72,8 @@ export async function connectUserverAuth(input) {
 
 export function createUserverAuth(input) {
   const config = normalizeConfig(input);
-  const listeners = new Set();
+  const changeListeners = new Set();
+  const eventListeners = new Set();
   const tokenKey = config.storagePrefix + ":access_token";
   const infoKey = config.storagePrefix + ":info";
   let loginStarted = false;
@@ -193,33 +194,45 @@ export function createUserverAuth(input) {
     if (!requestToken) {
       return;
     }
-    const attachment = body.att.find(function (item) {
-      return item && item.type === "ACCESS_TOKEN";
-    });
-    const renewedToken = normalizeText(attachment && attachment.value);
-    if (!renewedToken) {
-      return;
-    }
-
     const requestPayload = decodeJwtPayload(requestToken);
-    const renewedPayload = decodeJwtPayload(renewedToken);
     const currentToken = getAccessToken();
     const currentPayload = currentToken ? decodeJwtPayload(currentToken) : null;
     if (
       !requestPayload ||
-      !renewedPayload ||
       !currentPayload ||
-      typeof renewedPayload.exp !== "number" ||
-      typeof currentPayload.exp !== "number" ||
       typeof requestPayload.accessId !== "string" ||
       !requestPayload.accessId ||
-      renewedPayload.accessId !== requestPayload.accessId ||
-      currentPayload.accessId !== requestPayload.accessId ||
-      renewedPayload.exp <= currentPayload.exp
+      currentPayload.accessId !== requestPayload.accessId
     ) {
       return;
     }
-    setAccessToken(renewedToken);
+
+    const attachment = body.att.find(function (item) {
+      return item && item.type === "ACCESS_TOKEN";
+    });
+    const renewedToken = normalizeText(attachment && attachment.value);
+    if (renewedToken) {
+      const renewedPayload = decodeJwtPayload(renewedToken);
+      if (
+        renewedPayload &&
+        typeof renewedPayload.exp === "number" &&
+        typeof currentPayload.exp === "number" &&
+        renewedPayload.accessId === requestPayload.accessId &&
+        renewedPayload.exp > currentPayload.exp
+      ) {
+        setAccessToken(renewedToken);
+      }
+    }
+
+    body.att.forEach(function (item) {
+      if (!item || item.type !== "EVENT") {
+        return;
+      }
+      const event = normalizeText(item.value);
+      if (event) {
+        emitEvent(event);
+      }
+    });
   }
 
   function startLogin() {
@@ -311,8 +324,16 @@ export function createUserverAuth(input) {
   }
 
   function on(type, listener) {
-    if (type !== "change" || typeof listener !== "function") {
-      throw new Error("Only change listeners are supported");
+    if (typeof listener !== "function") {
+      throw new Error("listener must be a function");
+    }
+    let listeners;
+    if (type === "change") {
+      listeners = changeListeners;
+    } else if (type === "event") {
+      listeners = eventListeners;
+    } else {
+      throw new Error("Only change and event listeners are supported");
     }
     listeners.add(listener);
     return function () {
@@ -322,14 +343,30 @@ export function createUserverAuth(input) {
 
   function off(type, listener) {
     if (type === "change") {
-      listeners.delete(listener);
+      changeListeners.delete(listener);
+    } else if (type === "event") {
+      eventListeners.delete(listener);
     }
   }
 
   function emit() {
     const state = getState();
-    listeners.forEach(function (listener) {
+    changeListeners.forEach(function (listener) {
       listener(state);
+    });
+  }
+
+  function emitEvent(event) {
+    eventListeners.forEach(function (listener) {
+      try {
+        listener(event);
+      } catch (error) {
+        if (typeof root.reportError === "function") {
+          root.reportError(error);
+        } else if (root.console && typeof root.console.error === "function") {
+          root.console.error(error);
+        }
+      }
     });
   }
 

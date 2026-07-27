@@ -1,6 +1,5 @@
 package dev.w0fv1.uclient.operation;
 
-import com.github.benmanes.caffeine.cache.Cache;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.value.IResponse;
@@ -15,11 +14,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class UserverUserOperation {
     private final UserverContext context;
-    private final Cache<String, UserverUserInfo> userInfoCache;
 
-    public UserverUserOperation(UserverContext context, Cache<String, UserverUserInfo> userInfoCache) {
+    public UserverUserOperation(UserverContext context) {
         this.context = context;
-        this.userInfoCache = userInfoCache;
     }
 
     public Result<UserverUserInfo> getUserInfo(AccessAuth auth) {
@@ -27,13 +24,7 @@ public class UserverUserOperation {
         Long websiteId = credential.getId();
         String userId = auth.getAccessId();
 
-        UserverUserInfo cachedUserInfo = userInfoCache.getIfPresent(userId);
-        if (cachedUserInfo != null) {
-            log.info("命中用户信息缓存，userId={}", userId);
-            return Result.success(cachedUserInfo);
-        }
-
-        log.info("未命中缓存，远程获取用户信息，userId={}, websiteId={}", userId, websiteId);
+        log.info("远程获取用户信息，userId={}, websiteId={}", userId, websiteId);
 
         IResponse<UserverUserInfo> response = context.userverApiClient().getUserInfo(
                 websiteId,
@@ -41,11 +32,7 @@ public class UserverUserOperation {
                 context.authHeaders()
         );
 
-        Result<UserverUserInfo> result = response.requireData("获取用户信息");
-        if (result.isSuccess()) {
-            userInfoCache.put(userId, result.getData());
-        }
-        return result;
+        return response.requireData("获取用户信息");
     }
 
     public Result<UserverAuthorization> authorize(AccessAuth auth) {

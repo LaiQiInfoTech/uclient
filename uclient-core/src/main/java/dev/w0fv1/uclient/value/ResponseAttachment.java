@@ -16,6 +16,10 @@ public record ResponseAttachment(ResponseAttachmentType type, String value) {
         return new ResponseAttachment(ResponseAttachmentType.ACCESS_TOKEN, token);
     }
 
+    public static ResponseAttachment event(String event) {
+        return new ResponseAttachment(ResponseAttachmentType.EVENT, event);
+    }
+
     @Override
     public String toString() {
         return "ResponseAttachment[type=" + type + "]";

@@ -2,12 +2,23 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.Userver;
 import dev.w0fv1.uclient.UserverConfig;
+import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverAdminApiClient;
 import dev.w0fv1.uclient.client.UserverApiClient;
+import dev.w0fv1.uclient.value.ResponseAttachment;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UserverUserInfo;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public final class UserverSite extends Userver {
+    private static final String USER_INFO_CACHE_KEY = "user-info";
+    private static final String RESPONSE_ATTACHMENT_CACHE_KEY = "response-attachment";
     private final String name;
     private final String apiPrefix;
     private final String callbackPathPrefix;
@@ -15,10 +26,8 @@ public final class UserverSite extends Userver {
     private final UserverConfig config;
     private final UserverApiClient apiClient;
     private final UserverAdminApiClient adminApiClient;
-
-    private UserverSite(Builder builder) {
-        this(builder, new UserverApiClient(builder.config));
-    }
+    private final Cache userInfoCache;
+    private final Cache responseAttachmentCache;
 
     private UserverSite(Builder builder, UserverApiClient apiClient) {
         super(builder.config, apiClient);
@@ -29,10 +38,19 @@ public final class UserverSite extends Userver {
         this.config = builder.config;
         this.apiClient = apiClient;
         this.adminApiClient = new UserverAdminApiClient(builder.config);
+        this.userInfoCache = requireCache(
+                builder.cacheManager,
+                cacheName(name, USER_INFO_CACHE_KEY));
+        this.responseAttachmentCache = requireCache(
+                builder.cacheManager,
+                cacheName(name, RESPONSE_ATTACHMENT_CACHE_KEY));
     }
 
-    public static Builder builder(String name, UserverConfig config) {
-        return new Builder(name, config);
+    public static Builder builder(
+            String name,
+            UserverConfig config,
+            CacheManager cacheManager) {
+        return new Builder(name, config, cacheManager);
     }
 
     public String name() {
@@ -63,16 +81,77 @@ public final class UserverSite extends Userver {
         return adminApiClient;
     }
 
+    @Override
+    public Result<UserverUserInfo> getUserInfo(AccessAuth auth) {
+        Objects.requireNonNull(auth, "auth is required");
+        String accessId = requireAccessId(auth.getAccessId());
+        UserverUserInfo cached = userInfoCache.get(accessId, UserverUserInfo.class);
+        if (cached != null) {
+            return Result.success(cached);
+        }
+        Result<UserverUserInfo> result = super.getUserInfo(auth);
+        if (result.isSuccess()) {
+            userInfoCache.put(accessId, result.getData());
+        }
+        return result;
+    }
+
+    public void invalidateUserInfo(String accessId) {
+        userInfoCache.evict(requireAccessId(accessId));
+    }
+
+    public void addAtt(String accessId, ResponseAttachment attachment) {
+        String key = requireAccessId(accessId);
+        Objects.requireNonNull(attachment, "attachment is required");
+        PendingResponseAttachments pending = responseAttachmentCache.get(
+                key,
+                PendingResponseAttachments.class);
+        List<ResponseAttachment> attachments = new ArrayList<>();
+        if (pending != null) {
+            attachments.addAll(pending.attachments());
+        }
+        attachments.add(attachment);
+        responseAttachmentCache.put(key, new PendingResponseAttachments(attachments));
+    }
+
+    List<ResponseAttachment> takeAtt(String accessId) {
+        String key = requireAccessId(accessId);
+        PendingResponseAttachments pending = responseAttachmentCache.get(
+                key,
+                PendingResponseAttachments.class);
+        if (pending == null) {
+            return List.of();
+        }
+        responseAttachmentCache.evict(key);
+        return pending.attachments();
+    }
+
+    public static String userInfoCacheName(String siteName) {
+        return cacheName(requireName(siteName), USER_INFO_CACHE_KEY);
+    }
+
+    public static String responseAttachmentCacheName(String siteName) {
+        return cacheName(requireName(siteName), RESPONSE_ATTACHMENT_CACHE_KEY);
+    }
+
     public static final class Builder {
         private final String name;
         private final UserverConfig config;
+        private final CacheManager cacheManager;
         private String apiPrefix;
         private String callbackPathPrefix;
         private String publicUserverOrigin;
+        private UserverApiClient apiClient;
 
-        private Builder(String name, UserverConfig config) {
+        private Builder(
+                String name,
+                UserverConfig config,
+                CacheManager cacheManager) {
             this.name = requireName(name);
             this.config = Objects.requireNonNull(config, "config is required");
+            this.cacheManager = Objects.requireNonNull(
+                    cacheManager,
+                    "cacheManager is required");
             this.apiPrefix = "/api/" + this.name + "/userver";
             this.callbackPathPrefix = this.apiPrefix + "/callback";
         }
@@ -92,9 +171,17 @@ public final class UserverSite extends Userver {
             return this;
         }
 
+        Builder apiClient(UserverApiClient apiClient) {
+            this.apiClient = Objects.requireNonNull(apiClient, "apiClient is required");
+            return this;
+        }
+
         public UserverSite build() {
             config.requireWebsiteCredential(name);
-            return new UserverSite(this);
+            if (apiClient == null) {
+                apiClient = new UserverApiClient(config);
+            }
+            return new UserverSite(this, apiClient);
         }
     }
 
@@ -104,6 +191,30 @@ public final class UserverSite extends Userver {
             throw new IllegalArgumentException("site name is invalid");
         }
         return name;
+    }
+
+    private static String requireAccessId(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("accessId is required");
+        }
+        String accessId = value.trim();
+        if (accessId.isEmpty()) {
+            throw new IllegalArgumentException("accessId is required");
+        }
+        return accessId;
+    }
+
+    private static String cacheName(String siteName, String key) {
+        return siteName + ".userver." + key;
+    }
+
+    private static Cache requireCache(CacheManager cacheManager, String cacheName) {
+        Cache cache = cacheManager.getCache(cacheName);
+        if (cache == null) {
+            throw new IllegalStateException(
+                    "Userver site cache is not configured: " + cacheName);
+        }
+        return cache;
     }
 
     private static String requirePathPrefix(String value, String field) {

@@ -8,6 +8,7 @@ import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.eunm.Role;
 import org.junit.jupiter.api.Test;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.core.MethodParameter;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -87,7 +88,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
                 .websiteCredential(new UserverWebsiteCredential(1L, name + "-uuid", name + "-secret"))
                 .userTokenSecret(tokenSecret)
                 .build();
-        return UserverSite.builder(name, config).build();
+        return UserverSite.builder(name, config, new ConcurrentMapCacheManager()).build();
     }
 
     private String token(String secret) {

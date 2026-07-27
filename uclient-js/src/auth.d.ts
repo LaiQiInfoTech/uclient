@@ -37,7 +37,9 @@ declare global {
     checkTokenStatus(): string
     getState(): UserverAuthState
     on(type: "change", listener: (state: UserverAuthState) => void): () => void
+    on(type: "event", listener: (event: string) => void): () => void
     off(type: "change", listener: (state: UserverAuthState) => void): void
+    off(type: "event", listener: (event: string) => void): void
   }
 
   type UserverAuthConnection = {

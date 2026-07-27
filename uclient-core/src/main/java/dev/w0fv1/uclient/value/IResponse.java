@@ -43,11 +43,15 @@ public class IResponse<T> {
     }
 
     public IResponse<T> withAtt(List<ResponseAttachment> att) {
-        if (this.att == null) {
-            this.att = att;
-        } else {
-            this.att.addAll(att);
+        if (att == null || att.isEmpty()) {
+            return this;
         }
+        List<ResponseAttachment> merged = new ArrayList<>();
+        if (this.att != null) {
+            merged.addAll(this.att);
+        }
+        merged.addAll(att);
+        this.att = merged;
         return this;
     }
 

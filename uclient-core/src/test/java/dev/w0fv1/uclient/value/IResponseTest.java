@@ -56,4 +56,28 @@ class IResponseTest {
         assertTrue(json.contains("\"att\":[{\"type\":\"ACCESS_TOKEN\",\"value\":\"renewed-token\"}]"));
         assertEquals(ResponseAttachmentType.ACCESS_TOKEN, response.getAtt().getFirst().type());
     }
+
+    @Test
+    void mergesIntoAnImmutableAttachmentList() {
+        IResponse<String> response = new IResponse<>(
+                IResponse.WEB_SUCCESS_CODE,
+                IResponse.WEB_SUCCESS_MSG,
+                "content",
+                false,
+                List.of(ResponseAttachment.accessToken("first")));
+
+        response.withAtt(List.of(ResponseAttachment.accessToken("second")));
+
+        assertEquals(List.of(
+                ResponseAttachment.accessToken("first"),
+                ResponseAttachment.accessToken("second")), response.getAtt());
+    }
+
+    @Test
+    void createsAnEventAttachmentForSiteNotifications() {
+        ResponseAttachment attachment = ResponseAttachment.event("membership-updated");
+
+        assertEquals(ResponseAttachmentType.EVENT, attachment.type());
+        assertEquals("membership-updated", attachment.value());
+    }
 }

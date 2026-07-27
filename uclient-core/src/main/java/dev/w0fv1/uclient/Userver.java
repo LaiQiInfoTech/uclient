@@ -1,7 +1,5 @@
 package dev.w0fv1.uclient;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
@@ -46,14 +44,8 @@ import dev.w0fv1.uclient.value.eunm.AuthType;
 import dev.w0fv1.uclient.value.eunm.Status;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 public class Userver {
-    private final Cache<String, UserverUserInfo> userInfoCache = Caffeine.newBuilder()
-            .expireAfterWrite(10, TimeUnit.MINUTES)
-            .maximumSize(1000)
-            .build();
-
     private final UserverCallbackOperation callbackOperation;
     private final UserverFileOperation fileOperation;
     private final UserverUserOperation userOperation;
@@ -70,7 +62,7 @@ public class Userver {
         UserverContext context = new UserverContext(userverConfig, userverApiClient);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
-        this.userOperation = new UserverUserOperation(context, userInfoCache);
+        this.userOperation = new UserverUserOperation(context);
         this.mailOperation = new UserverMailOperation(context);
         this.paymentOperation = new UserverPaymentOperation(context);
         this.threadOperation = new UserverThreadOperation(context);
@@ -95,12 +87,6 @@ public class Userver {
 
     public Result<UserverUserInfo> getUserInfo(AccessAuth auth) {
         return userOperation.getUserInfo(auth);
-    }
-
-    public void invalidateUserInfo(String accessId) {
-        if (accessId != null && !accessId.isBlank()) {
-            userInfoCache.invalidate(accessId);
-        }
     }
 
     public Result<UserverAuthorization> authorize(AccessAuth auth) {

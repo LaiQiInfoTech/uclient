@@ -8,6 +8,7 @@ import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.eunm.Role;
 import org.junit.jupiter.api.Test;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -28,14 +29,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class UserverAccessTokenRenewalAdviceTest {
+class UserverResponseAttachmentAdviceTest {
     private static final String SECRET = "regen-secret";
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private final UserverSite site = site();
     private final MockMvc mvc = MockMvcBuilders
             .standaloneSetup(new Fixture())
             .setCustomArgumentResolvers(new UserverSiteAccessTokenArgumentResolver(List.of(site)))
-            .setControllerAdvice(new UserverAccessTokenRenewalAdvice(
+            .setControllerAdvice(new UserverResponseAttachmentAdvice(
                     Clock.fixed(now, ZoneOffset.UTC)))
             .build();
 
@@ -92,6 +93,26 @@ class UserverAccessTokenRenewalAdviceTest {
                 .isEqualTo(now.plus(Duration.ofHours(48)));
     }
 
+    @Test
+    void returnsPendingAttachmentOnceOnTheUsersNextResponse() throws Exception {
+        site.addAtt(
+                "user-1",
+                dev.w0fv1.uclient.value.ResponseAttachment.event("membership-updated"));
+
+        mvc.perform(get("/fixture")
+                        .header("Access-Authorization", token(now.plus(Duration.ofHours(3))))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.att[0].type").value("EVENT"))
+                .andExpect(jsonPath("$.att[0].value").value("membership-updated"));
+
+        mvc.perform(get("/fixture")
+                        .header("Access-Authorization", token(now.plus(Duration.ofHours(3))))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.att").isEmpty());
+    }
+
     private UserverSite site() {
         UserverConfig config = UserverConfig.builder()
                 .baseUrl("accounts.example.com")
@@ -100,7 +121,7 @@ class UserverAccessTokenRenewalAdviceTest {
                 .accessTokenValidity(Duration.ofHours(48))
                 .accessTokenRenewalWindow(Duration.ofHours(2))
                 .build();
-        return UserverSite.builder("regen", config).build();
+        return UserverSite.builder("regen", config, new ConcurrentMapCacheManager()).build();
     }
 
     private String token(Instant expiresAt) {
