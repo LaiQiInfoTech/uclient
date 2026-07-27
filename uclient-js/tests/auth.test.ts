@@ -107,14 +107,14 @@ describe("Userver browser auth SDK", () => {
     const connection = await sdk.connect({
       site: "regen",
       appBasePath: "/app/regen",
-      afterLogin: "/app/regen/my",
+      afterLogin: "/app/regen/i",
       fetch: fetcher,
     });
 
     expect(connection.bootstrap.websiteId).toBe(103);
     expect(connection.auth.getState().status).toBe("unauthenticated");
     expect(connection.auth.login()).toContain(
-      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2F%3Fredirect%3D%252Fapp%252Fregen%252Fmy",
+      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2F%3Fredirect%3D%252Fapp%252Fregen%252Fi",
     );
   });
 
@@ -179,7 +179,7 @@ describe("Userver browser auth SDK", () => {
       exp: Math.floor(Date.now() / 1000) + 3600,
       accessId: "regen-user",
     });
-    const redirect = "http://localhost/app/regen/my";
+    const redirect = "http://localhost/app/regen/i";
     const browser = createBrowser(
       `http://localhost/app/regen/?access_token=${token}&redirect=${encodeURIComponent(redirect)}`,
     );
@@ -355,7 +355,7 @@ describe("Userver browser auth SDK", () => {
       exp: Math.floor(Date.now() / 1000) - 60,
       accessId: "regen-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/my");
+    const browser = createBrowser("http://localhost/app/regen/i");
     browser.localStorage.setItem("regen:access_token", expired);
     const auth = loadFactory(browser)({
       ...config("regen", 2),
@@ -374,7 +374,7 @@ describe("Userver browser auth SDK", () => {
     expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
     expect(browser.location.href).toContain("http://localhost:9999/login?");
     expect(browser.location.href).toContain(
-      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2Fmy",
+      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2Fi",
     );
   });
 
@@ -383,7 +383,7 @@ describe("Userver browser auth SDK", () => {
       websiteId,
       userverOrigin: "http://localhost:9999",
       storagePrefix,
-      redirect: "http://localhost/app/regen/?redirect=/app/regen/my",
+      redirect: "http://localhost/app/regen/?redirect=/app/regen/i",
     };
   }
 });
