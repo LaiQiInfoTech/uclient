@@ -157,70 +157,125 @@ export function createUserverAuth(input) {
     }
     init.headers = headers;
     const response = await config.fetch(input, init);
-    await acceptResponseAttachments(response, requestToken);
-    return response;
+    return acceptResponseAttachments(response, requestToken);
   }
 
   async function acceptResponseAttachments(response, requestToken) {
     if (!response || typeof response.clone !== "function") {
-      return;
+      return response;
     }
     const contentType = response.headers?.get("content-type") || "";
-    if (!contentType.toLowerCase().includes("application/json")) {
-      return;
+    const normalizedContentType = contentType.toLowerCase();
+    if (
+      normalizedContentType.includes("application/x-ndjson") &&
+      response.body
+    ) {
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
+      let buffer = "";
+      const attachmentStream = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          buffer += decoder.decode(chunk, { stream: true });
+          let lineEnd = buffer.indexOf("\n");
+          while (lineEnd >= 0) {
+            const line = buffer.slice(0, lineEnd + 1);
+            buffer = buffer.slice(lineEnd + 1);
+            acceptAttachmentLine(line, response.status, requestToken);
+            controller.enqueue(encoder.encode(line));
+            lineEnd = buffer.indexOf("\n");
+          }
+        },
+        flush(controller) {
+          buffer += decoder.decode();
+          if (!buffer) {
+            return;
+          }
+          acceptAttachmentLine(buffer, response.status, requestToken);
+          controller.enqueue(encoder.encode(buffer));
+        },
+      }));
+      return new Response(attachmentStream, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
+    if (!normalizedContentType.includes("application/json")) {
+      return response;
     }
     let body;
     try {
       body = await response.clone().json();
     } catch (error) {
+      return response;
+    }
+    acceptAttachmentBody(body, response.status, requestToken);
+    return response;
+  }
+
+  function acceptAttachmentLine(line, status, requestToken) {
+    const content = line.trim();
+    if (!content) {
       return;
     }
-    if (!body || typeof body !== "object" || !Array.isArray(body.att)) {
-      if (
-        response.status === 401 &&
-        (body?.code === "needLogin" || body?.code === "expired")
-      ) {
-        startLogin();
-      }
+    let body;
+    try {
+      body = JSON.parse(content);
+    } catch (error) {
+      return;
+    }
+    acceptAttachmentBody(body, status, requestToken);
+  }
+
+  function acceptAttachmentBody(body, status, requestToken) {
+    if (!body || typeof body !== "object") {
       return;
     }
     if (
-      response.status === 401 &&
+      status === 401 &&
       (body.code === "needLogin" || body.code === "expired")
     ) {
       startLogin();
       return;
     }
-    if (!requestToken) {
+    if (!Array.isArray(body.att)) {
       return;
     }
-    const requestPayload = decodeJwtPayload(requestToken);
     const currentToken = getAccessToken();
-    const currentPayload = currentToken ? decodeJwtPayload(currentToken) : null;
-    if (
-      !requestPayload ||
-      !currentPayload ||
-      typeof requestPayload.accessId !== "string" ||
-      !requestPayload.accessId ||
-      currentPayload.accessId !== requestPayload.accessId
-    ) {
+    let requestPayload = null;
+    let currentPayload = null;
+    if (requestToken) {
+      requestPayload = decodeJwtPayload(requestToken);
+      currentPayload = currentToken ? decodeJwtPayload(currentToken) : null;
+      if (
+        !requestPayload ||
+        !currentPayload ||
+        typeof requestPayload.accessId !== "string" ||
+        !requestPayload.accessId ||
+        currentPayload.accessId !== requestPayload.accessId
+      ) {
+        return;
+      }
+    } else if (currentToken) {
       return;
     }
 
-    const attachment = body.att.find(function (item) {
-      return item && item.type === "ACCESS_TOKEN";
-    });
-    const renewedToken = normalizeText(attachment && attachment.value);
-    if (renewedToken) {
-      const renewedPayload = decodeJwtPayload(renewedToken);
-      if (
-        renewedPayload &&
-        typeof renewedPayload.exp === "number" &&
-        typeof currentPayload.exp === "number" &&
-        renewedPayload.accessId === requestPayload.accessId &&
-        renewedPayload.exp > currentPayload.exp
-      ) {
-        setAccessToken(renewedToken);
+    if (requestPayload && currentPayload) {
+      const attachment = body.att.find(function (item) {
+        return item && item.type === "ACCESS_TOKEN";
+      });
+      const renewedToken = normalizeText(attachment && attachment.value);
+      if (renewedToken) {
+        const renewedPayload = decodeJwtPayload(renewedToken);
+        if (
+          renewedPayload &&
+          typeof renewedPayload.exp === "number" &&
+          typeof currentPayload.exp === "number" &&
+          renewedPayload.accessId === requestPayload.accessId &&
+          renewedPayload.exp > currentPayload.exp
+        ) {
+          setAccessToken(renewedToken);
+        }
       }
     }
 

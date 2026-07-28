@@ -290,6 +290,89 @@ describe("Userver browser auth SDK", () => {
     expect(events).toHaveLength(2);
   });
 
+  it("emits NDJSON response events before yielding the attached line", async () => {
+    const token = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.setItem("regen:access_token", token);
+    const encoder = new TextEncoder();
+    const firstPart = '{"code":"usage_limit_exceeded","msg":"额度已用完","isf":true,';
+    const secondPart = '"att":[{"type":"EVENT","value":"subscription-required"}]}\n';
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(firstPart));
+          controller.enqueue(encoder.encode(secondPart));
+          controller.close();
+        },
+      }), {
+        headers: { "Content-Type": "application/x-ndjson" },
+      }),
+    });
+    const events: unknown[] = [];
+    auth.on("event", event => events.push(event));
+
+    const response = await auth.fetch("/api/regen/healing/chat");
+    const reader = response.body?.getReader();
+    const firstRead = await reader?.read();
+
+    expect(new TextDecoder().decode(firstRead?.value)).toBe(firstPart + secondPart);
+    expect(events).toEqual(["subscription-required"]);
+  });
+
+  it("emits safe NDJSON events for a request that remains anonymous", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const injectedToken = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "injected-user",
+    });
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(`${JSON.stringify({
+        isf: true,
+        att: [
+          { type: "ACCESS_TOKEN", value: injectedToken },
+          { type: "EVENT", value: "subscription-required" },
+        ],
+      })}\n`,
+        { headers: { "Content-Type": "application/x-ndjson" } },
+      ),
+    });
+    const events: unknown[] = [];
+    auth.on("event", event => events.push(event));
+
+    const response = await auth.fetch("/api/regen/healing/chat");
+    await response.text();
+
+    expect(events).toEqual(["subscription-required"]);
+    expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
+  });
+
+  it("suppresses an anonymous stream event after a user signs in", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: async () => new Response(
+        '{"isf":true,"att":[{"type":"EVENT","value":"subscription-required"}]}\n',
+        { headers: { "Content-Type": "application/x-ndjson" } },
+      ),
+    });
+    const events: unknown[] = [];
+    auth.on("event", event => events.push(event));
+
+    const response = await auth.fetch("/api/regen/healing/chat");
+    browser.localStorage.setItem("regen:access_token", jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "new-user",
+    }));
+    await response.text();
+
+    expect(events).toEqual([]);
+  });
+
   it("does not fail authenticated requests when an event listener throws", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
