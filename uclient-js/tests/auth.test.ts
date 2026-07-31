@@ -118,6 +118,27 @@ describe("Userver browser auth SDK", () => {
     );
   });
 
+  it("forwards the host top safe area to login pages", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const sdk = loadSdk(browser);
+    const connection = await sdk.connect({
+      site: "regen",
+      appBasePath: "/app/regen",
+      topSafeArea: 24,
+      fetch: async () => ({
+        ok: true,
+        async json() {
+          return {
+            isf: false,
+            data: { websiteId: 103, userverOrigin: "http://localhost:9999" },
+          };
+        },
+      }),
+    });
+
+    expect(connection.auth.login()).toContain("topSafeArea=24");
+  });
+
   it("cleans callback credentials when redirect validation fails", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,

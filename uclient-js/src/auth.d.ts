@@ -59,6 +59,7 @@ declare global {
     bootstrapPath?: string
     tokenHeader?: string
     expirationWindow?: number
+    topSafeArea?: number
     fetch?: typeof fetch
   }
 

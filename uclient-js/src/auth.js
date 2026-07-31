@@ -17,6 +17,7 @@ export async function connectUserverAuth(input) {
       appBasePath,
       "afterLogout",
     );
+    const topSafeArea = normalizeTopSafeArea(settings.topSafeArea);
     const bootstrapPath =
       settings.bootstrapPath ||
       (site === "nfirco"
@@ -53,6 +54,7 @@ export async function connectUserverAuth(input) {
       afterLogout: afterLogout,
       tokenHeader: settings.tokenHeader,
       expirationWindow: settings.expirationWindow,
+      topSafeArea: topSafeArea,
       fetch: fetcher,
     });
     const result = await auth.start();
@@ -313,6 +315,9 @@ export function createUserverAuth(input) {
       "redirect",
       new URL(target, root.location.origin).toString(),
     );
+    if (config.topSafeArea !== null) {
+      url.searchParams.set("topSafeArea", String(config.topSafeArea));
+    }
     return url.toString();
   }
 
@@ -482,8 +487,20 @@ function normalizeConfig(input) {
     storagePrefix: requireText(input.storagePrefix, "storagePrefix"),
     tokenHeader: input.tokenHeader || "Access-Authorization",
     expirationWindow: expirationWindow,
+    topSafeArea: normalizeTopSafeArea(input.topSafeArea),
     fetch: input.fetch || root.fetch.bind(root),
   });
+}
+
+function normalizeTopSafeArea(value) {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  const pixels = Number(value);
+  if (!Number.isInteger(pixels) || pixels < 0) {
+    throw new Error("topSafeArea must be a non-negative integer");
+  }
+  return pixels;
 }
 
 function decodeJwtPayload(token) {
