@@ -10,6 +10,7 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -81,6 +82,14 @@ public final class UserverSite extends Userver {
         return adminApiClient;
     }
 
+    public String buildLoginLink(String fallbackOrigin, String redirect) {
+        return buildPublicLink(fallbackOrigin, redirect, null);
+    }
+
+    public String buildAccountLink(String fallbackOrigin, String redirect) {
+        return buildPublicLink(fallbackOrigin, redirect, "home");
+    }
+
     @Override
     public Result<UserverUserInfo> getUserInfo(AccessAuth auth) {
         Objects.requireNonNull(auth, "auth is required");
@@ -132,6 +141,21 @@ public final class UserverSite extends Userver {
 
     public static String responseAttachmentCacheName(String siteName) {
         return cacheName(requireName(siteName), RESPONSE_ATTACHMENT_CACHE_KEY);
+    }
+
+    private String buildPublicLink(String fallbackOrigin, String redirect, String view) {
+        String origin = publicUserverOrigin == null
+                ? requireOrigin(fallbackOrigin)
+                : publicUserverOrigin;
+        URI returnUri = URI.create(Objects.requireNonNull(redirect, "redirect is required"));
+        UriComponentsBuilder link = UriComponentsBuilder.fromUriString(origin)
+                .replacePath(config.getLoginPath())
+                .queryParam("id", config.getWebsiteCredential().getId())
+                .queryParam("redirect", returnUri);
+        if (view != null) {
+            link.queryParam("view", view);
+        }
+        return link.build().encode().toUriString();
     }
 
     public static final class Builder {

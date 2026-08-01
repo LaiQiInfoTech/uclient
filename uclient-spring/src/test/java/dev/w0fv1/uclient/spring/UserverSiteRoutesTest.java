@@ -8,10 +8,16 @@ import org.springframework.http.MediaType;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.util.UriComponents;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +26,60 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserverSiteRoutesTest {
+    @Test
+    void buildsSiteScopedAccountCenterLinkWithReturnUrl() {
+        UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+
+        UriComponents account = UriComponentsBuilder.fromUriString(site.buildAccountLink(
+                "https://fallback.example.com",
+                "https://app.example.com/manage/nfirco/order?status=paid")).build();
+
+        assertThat(account.toString()).startsWith("https://accounts.example.com/login?");
+        assertThat(account.getQueryParams().getFirst("id")).isEqualTo("11");
+        assertThat(UriUtils.decode(
+                        account.getQueryParams().getFirst("redirect"),
+                        StandardCharsets.UTF_8))
+                .isEqualTo("https://app.example.com/manage/nfirco/order?status=paid");
+        assertThat(account.getQueryParams().getFirst("view")).isEqualTo("home");
+    }
+
+    @Test
+    void accountCenterLinkUsesFallbackOriginWhenPublicOriginIsNotConfigured() {
+        UserverSite site = UserverSite.builder(
+                        "alpha",
+                        config(11L, "alpha-uuid", "alpha-secret"),
+                        new ConcurrentMapCacheManager())
+                .build();
+
+        URI account = URI.create(site.buildAccountLink(
+                "http://127.0.0.1:9999",
+                "http://127.0.0.1:9999/manage/nfirco"));
+
+        assertThat(account.getScheme()).isEqualTo("http");
+        assertThat(account.getHost()).isEqualTo("127.0.0.1");
+        assertThat(account.getPort()).isEqualTo(9999);
+    }
+
+    @Test
+    void publicLinksUseTheConfiguredLoginPath() {
+        UserverConfig config = UserverConfig.builder()
+                .websiteCredential(new UserverWebsiteCredential(11L, "alpha-uuid", "alpha-secret"))
+                .userTokenSecret("token-alpha")
+                .protocol("https")
+                .baseUrl("accounts.example.com")
+                .loginPath("/identity/login")
+                .build();
+        UserverSite site = UserverSite.builder("alpha", config, new ConcurrentMapCacheManager())
+                .publicUserverOrigin("https://accounts.example.com")
+                .build();
+
+        URI login = URI.create(site.buildLoginLink(
+                "https://fallback.example.com",
+                "https://app.example.com/manage/nfirco"));
+
+        assertThat(login.getPath()).isEqualTo("/identity/login");
+    }
+
     @Test
     void exposesAuthenticationBootstrapForTheConfiguredSite() throws Exception {
         MockMvc mvc = mvc(List.of(site("alpha", 11L, "alpha-uuid", "alpha-secret")), List.of());
