@@ -8,6 +8,8 @@ type AuthFactory = (config: Record<string, unknown>) => {
   fetch: typeof fetch;
   getState(): { info: Record<string, unknown> | null; status: string };
   login(options?: { redirect?: string }): string;
+  logout(options?: { redirect?: string | false }): Promise<void>;
+  buildAccountLink(redirect?: string): string;
   on(type: "change" | "event", listener: (value: unknown) => void): () => void;
   off(type: "change" | "event", listener: (value: unknown) => void): void;
   handleCallback(): Promise<{
@@ -88,6 +90,35 @@ describe("Userver browser auth SDK", () => {
     expect(nativeFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("accepts a login callback directly on a protected server-rendered page", async () => {
+    const token = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3 * 3600,
+      accessId: "nfirco-user",
+    });
+    const browser = createBrowser(
+      `http://localhost/create_zone_request?access_token=${token}`,
+    );
+    browser.fetch = vi.fn(async () => new Response(JSON.stringify({
+      isf: false,
+      data: { websiteId: 52, userverOrigin: "http://localhost" },
+    }), {
+      headers: { "Content-Type": "application/json" },
+    })) as typeof fetch;
+    browser.document.currentScript = {
+      dataset: {
+        userverSite: "nfirco",
+        appBasePath: "/",
+        authRequired: "true",
+      },
+    };
+
+    loadSdk(browser);
+    const auth = await browser.userverAuthReady;
+
+    expect(auth?.getState().status).toBe("valid");
+    expect(browser.location.href).toBe("http://localhost/create_zone_request");
+  });
+
   it("connects a site with derived bootstrap and callback paths", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const sdk = loadSdk(browser);
@@ -137,6 +168,23 @@ describe("Userver browser auth SDK", () => {
     });
 
     expect(connection.auth.login()).toContain("topSafeArea=24");
+  });
+
+  it("builds a site-scoped account center link that returns to the host app", () => {
+    const browser = createBrowser("http://localhost/app/regen/i");
+    const auth = loadFactory(browser)({
+      ...config("regen", 103),
+      topSafeArea: 24,
+    });
+
+    const accountUrl = new URL(auth.buildAccountLink("/app/regen/i"));
+
+    expect(accountUrl.origin).toBe("http://localhost:9999");
+    expect(accountUrl.pathname).toBe("/login");
+    expect(accountUrl.searchParams.get("id")).toBe("103");
+    expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/regen/i");
+    expect(accountUrl.searchParams.get("view")).toBe("home");
+    expect(accountUrl.searchParams.get("topSafeArea")).toBe("24");
   });
 
   it("cleans callback credentials when redirect validation fails", async () => {
@@ -211,6 +259,29 @@ describe("Userver browser auth SDK", () => {
     expect(result).toMatchObject({ handled: true, redirect });
     expect(result.cleanUrl).toBe("http://localhost/app/regen/");
     expect(browser.location.href).toContain("access_token=");
+  });
+
+  it("clears only the current site when Userver returns a logout callback", async () => {
+    const token = jwt({
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      accessId: "regen-user",
+    });
+    const browser = createBrowser("http://localhost/app/regen/i?userver_logout=1");
+    browser.localStorage.setItem("regen:access_token", token);
+    browser.localStorage.setItem("regen:info", JSON.stringify({ accessId: "regen-user" }));
+    browser.localStorage.setItem("nfirco:access_token", "nfirco-token");
+    const auth = loadFactory(browser)(config("regen", 103));
+
+    const result = await auth.handleCallback();
+
+    expect(result).toMatchObject({
+      handled: true,
+      redirect: null,
+      cleanUrl: "http://localhost/app/regen/i",
+    });
+    expect(auth.getState().status).toBe("unauthenticated");
+    expect(browser.localStorage.getItem("regen:info")).toBeNull();
+    expect(browser.localStorage.getItem("nfirco:access_token")).toBe("nfirco-token");
   });
 
   it("does not read legacy unscoped credentials", () => {

@@ -2,7 +2,9 @@ const root = typeof window === "undefined" ? globalThis : window;
 
 export async function connectUserverAuth(input) {
   const callbackUrl = new URL(root.location.href);
-  const shouldCleanCallback = callbackUrl.searchParams.has("access_token");
+  const shouldCleanCallback =
+    callbackUrl.searchParams.has("access_token") ||
+    callbackUrl.searchParams.has("userver_logout");
   try {
     const settings = input && typeof input === "object" ? input : {};
     const site = requireText(settings.site, "site");
@@ -67,6 +69,7 @@ export async function connectUserverAuth(input) {
       callbackUrl.searchParams.delete("access_token");
       callbackUrl.searchParams.delete("user_info");
       callbackUrl.searchParams.delete("redirect");
+      callbackUrl.searchParams.delete("userver_logout");
       root.history.replaceState(root.history.state, "", callbackUrl.toString());
     }
   }
@@ -321,6 +324,12 @@ export function createUserverAuth(input) {
     return url.toString();
   }
 
+  function buildAccountLink(redirect) {
+    const url = new URL(buildLoginLink(redirect));
+    url.searchParams.set("view", "home");
+    return url.toString();
+  }
+
   function login(options) {
     const url = buildLoginLink(options && options.redirect);
     root.location.assign(url);
@@ -342,6 +351,16 @@ export function createUserverAuth(input) {
 
   async function handleCallback() {
     const url = new URL(root.location.href);
+    if (url.searchParams.get("userver_logout") === "1") {
+      clear();
+      url.searchParams.delete("userver_logout");
+      return {
+        handled: true,
+        redirect: null,
+        cleanUrl: url.toString(),
+        status: checkTokenStatus(),
+      };
+    }
     const token = normalizeText(url.searchParams.get("access_token"));
     if (!token) {
       return { handled: false, redirect: null, cleanUrl: null };
@@ -446,6 +465,7 @@ export function createUserverAuth(input) {
     getUserInfo: getUserInfo,
     fetch: authenticatedFetch,
     buildLoginLink: buildLoginLink,
+    buildAccountLink: buildAccountLink,
     checkTokenStatus: checkTokenStatus,
     getState: getState,
     on: on,
