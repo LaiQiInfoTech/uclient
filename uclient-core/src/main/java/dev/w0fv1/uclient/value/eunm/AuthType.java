@@ -11,6 +11,7 @@ public enum AuthType {
     WECHAT,
     WECHAT_OPEN_ID,
     QQ,
+    QQ_ANDROID,
     WEBSITE_ACCESS_TOKEN;
 
     public String getValue() {
