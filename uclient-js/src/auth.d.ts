@@ -4,6 +4,16 @@ export function connectUserverAuth(options: ConnectUserverAuthOptions): Promise<
 
 export function autoConnectUserverAuth(script: HTMLScriptElement | null): Promise<UserverAuth | null>
 
+export type UserverDeviceIdentity = {
+  deviceId: string
+  provider: "fingerprintjs"
+  providerVersion: string
+}
+
+export function getUserverDeviceIdentity(): Promise<UserverDeviceIdentity>
+
+export function getUserverDeviceId(): Promise<string>
+
 declare global {
   type UserverAuthUser = {
     accessId?: string
@@ -68,6 +78,9 @@ declare global {
     createUserverAuth?: (config: Record<string, unknown>) => UserverAuth
     connectUserverAuth?: (options: ConnectUserverAuthOptions) => Promise<UserverAuthConnection>
     userverAuthReady?: Promise<UserverAuth | null>
+    getUserverDeviceIdentity?: () => Promise<UserverDeviceIdentity>
+    getUserverDeviceId?: () => Promise<string>
+    userverDeviceReady?: Promise<string>
     __userverFetchInstalled?: boolean
   }
 }

@@ -22,8 +22,14 @@ await build({
   stdin: {
     contents: `
       import {autoConnectUserverAuth, connectUserverAuth, createUserverAuth} from "./auth.js";
+      import {getUserverDeviceId, getUserverDeviceIdentity} from "./device.js";
       window.connectUserverAuth = connectUserverAuth;
       window.createUserverAuth = createUserverAuth;
+      window.getUserverDeviceId = getUserverDeviceId;
+      window.getUserverDeviceIdentity = getUserverDeviceIdentity;
+      const deviceReady = getUserverDeviceId();
+      deviceReady.catch(() => null);
+      window.userverDeviceReady = deviceReady;
       const nativeFetch = window.fetch.bind(window);
       const authReady = autoConnectUserverAuth(window.document.currentScript);
       window.userverAuthReady = authReady;

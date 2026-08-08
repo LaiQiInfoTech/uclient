@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { connectUserverAuth, createUserverAuth } from "../src/index.js";
+import {
+  connectUserverAuth,
+  createUserverAuth,
+  getUserverDeviceId,
+  getUserverDeviceIdentity,
+} from "../src/index.js";
 
 type AuthFactory = (config: Record<string, unknown>) => {
   getUserInfo(): Record<string, unknown> | null;
@@ -33,18 +38,38 @@ describe("Userver browser auth SDK", () => {
   it("exports the public API from the npm module entry", () => {
     expect(createUserverAuth).toBeTypeOf("function");
     expect(connectUserverAuth).toBeTypeOf("function");
+    expect(getUserverDeviceIdentity).toBeTypeOf("function");
+    expect(getUserverDeviceId).toBeTypeOf("function");
   });
 
-  it("exposes the factory and high-level connector in script mode", () => {
+  it("exposes the factory and high-level connector in script mode", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
 
     loadFactory(browser);
 
     expect(browser.createUserverAuth).toBeTypeOf("function");
     expect(browser.connectUserverAuth).toBeTypeOf("function");
+    expect(browser.getUserverDeviceIdentity).toBeTypeOf("function");
+    expect(browser.getUserverDeviceId).toBeTypeOf("function");
+    await expect(browser.userverDeviceReady).resolves.toBe("browser-device-id");
     expect(browser.UserverAuth).toBeUndefined();
     expect(browser.UserAuthManager).toBeUndefined();
     expect(browser.logout).toBeUndefined();
+  });
+
+  it("keeps script authentication available when device storage is blocked", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    browser.localStorage.getItem = () => {
+      throw new Error("blocked storage");
+    };
+
+    expect(() => loadFactory(browser)).not.toThrow();
+
+    expect(browser.createUserverAuth).toBeTypeOf("function");
+    expect(browser.connectUserverAuth).toBeTypeOf("function");
+    expect(browser.__userverFetchInstalled).toBe(true);
+    await expect(browser.userverAuthReady).resolves.toBeNull();
+    await expect(browser.userverDeviceReady).rejects.toThrow("blocked storage");
   });
 
   it("auto-connects Mustache pages and owns same-origin fetch authentication", async () => {
@@ -582,6 +607,11 @@ function loadFactory(browser: ReturnType<typeof createBrowser>): AuthFactory {
 
 function createBrowser(href: string) {
   const values = new Map<string, string>();
+  values.set("userver:device-identity", JSON.stringify({
+    deviceId: "browser-device-id",
+    provider: "fingerprintjs",
+    providerVersion: "5.2.0",
+  }));
   const location = {
     href,
     origin: new URL(href).origin,
@@ -623,6 +653,14 @@ function createBrowser(href: string) {
     createUserverAuth: undefined as AuthFactory | undefined,
     connectUserverAuth: undefined as AuthConnector | undefined,
     userverAuthReady: undefined as Promise<ReturnType<AuthFactory> | null> | undefined,
+    getUserverDeviceIdentity: undefined as (() => Promise<{
+      deviceId: string;
+      provider: "fingerprintjs";
+      providerVersion: string;
+    }>) | undefined,
+    getUserverDeviceId: undefined as (() => Promise<string>) | undefined,
+    userverDeviceReady: undefined as Promise<string> | undefined,
+    __userverFetchInstalled: false,
     UserverAuth: undefined,
     UserAuthManager: undefined,
     logout: undefined,

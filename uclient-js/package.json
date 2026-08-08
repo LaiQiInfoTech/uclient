@@ -32,5 +32,8 @@
     "onlyBuiltDependencies": [
       "esbuild"
     ]
+  },
+  "dependencies": {
+    "@fingerprintjs/fingerprintjs": "5.2.0"
   }
 }
