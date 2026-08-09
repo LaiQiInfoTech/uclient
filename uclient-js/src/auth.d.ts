@@ -55,10 +55,12 @@ declare global {
 
   type UserverAuthConnection = {
     auth: UserverAuth
+    track(key: string): Promise<void>
     result: UserverAuthStartResult
     bootstrap: {
       websiteId: number
       userverOrigin: string
+      trackPath: string
     }
   }
 

@@ -13,6 +13,7 @@ import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
 import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
+import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
@@ -209,6 +210,10 @@ public class UserverApiClient {
 
     public IResponse<Void> createEventLog(Long id, Map<String, String> headers, CreateEventLog createEventLog) {
         return post(config.getApiwUrl(), "/w/" + id + "/event_log", headers, createEventLog, Void.class);
+    }
+
+    public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
+        return post(config.getApiwUrl(), "/w/" + id + "/track", headers, behavior, Void.class);
     }
 
     private <T> IResponse<T> get(String baseUrl, String path, Map<String, String> headers, Class<T> dataType) {

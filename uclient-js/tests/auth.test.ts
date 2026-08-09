@@ -26,12 +26,13 @@ type AuthFactory = (config: Record<string, unknown>) => {
 
 type AuthConnector = (config: Record<string, unknown>) => Promise<{
   auth: ReturnType<AuthFactory>;
+  track(key: string): Promise<void>;
   result: {
     handled: boolean;
     redirect: string | null;
     cleanUrl: string | null;
   };
-  bootstrap: { websiteId: number; userverOrigin: string };
+  bootstrap: { websiteId: number; userverOrigin: string; trackPath: string };
 }>;
 
 describe("Userver browser auth SDK", () => {
@@ -81,6 +82,7 @@ describe("Userver browser auth SDK", () => {
           data: {
             websiteId: 1,
             userverOrigin: "http://localhost:9999",
+            trackPath: "/api/userver/track",
           },
         }), {
           headers: { "Content-Type": "application/json" },
@@ -125,7 +127,11 @@ describe("Userver browser auth SDK", () => {
     );
     browser.fetch = vi.fn(async () => new Response(JSON.stringify({
       isf: false,
-      data: { websiteId: 52, userverOrigin: "http://localhost" },
+      data: {
+        websiteId: 52,
+        userverOrigin: "http://localhost",
+        trackPath: "/api/userver/track",
+      },
     }), {
       headers: { "Content-Type": "application/json" },
     })) as typeof fetch;
@@ -154,7 +160,11 @@ describe("Userver browser auth SDK", () => {
         async json() {
           return {
             isf: false,
-            data: { websiteId: 103, userverOrigin: "http://localhost:9999" },
+            data: {
+              websiteId: 103,
+              userverOrigin: "http://localhost:9999",
+              trackPath: "/api/regen/userver/track",
+            },
           };
         },
       };
@@ -174,6 +184,41 @@ describe("Userver browser auth SDK", () => {
     );
   });
 
+  it("tracks behavior through the same-origin site proxy", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const sdk = loadSdk(browser);
+    const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === "/api/regen/userver/auth-bootstrap") {
+        return new Response(JSON.stringify({
+          isf: false,
+          data: {
+            websiteId: 103,
+            userverOrigin: "http://localhost:9999",
+            trackPath: "/api/regen/userver/track",
+          },
+        }), { headers: { "Content-Type": "application/json" } });
+      }
+      expect(path).toBe("/api/regen/userver/track");
+      expect(init).toMatchObject({
+        method: "POST",
+        keepalive: true,
+        body: JSON.stringify({ key: "button.signup.click" }),
+      });
+      expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+      return new Response(JSON.stringify({ isf: false, code: "1" }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const connection = await sdk.connect({
+      site: "regen",
+      appBasePath: "/app/regen",
+      fetch: fetcher,
+    });
+
+    await expect(connection.track("button.signup.click")).resolves.toBeUndefined();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("forwards the host top safe area to login pages", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const sdk = loadSdk(browser);
@@ -186,7 +231,11 @@ describe("Userver browser auth SDK", () => {
         async json() {
           return {
             isf: false,
-            data: { websiteId: 103, userverOrigin: "http://localhost:9999" },
+            data: {
+              websiteId: 103,
+              userverOrigin: "http://localhost:9999",
+              trackPath: "/api/regen/userver/track",
+            },
           };
         },
       }),
@@ -234,6 +283,7 @@ describe("Userver browser auth SDK", () => {
               data: {
                 websiteId: 103,
                 userverOrigin: "http://localhost:9999",
+                trackPath: "/api/regen/userver/track",
               },
             };
           },

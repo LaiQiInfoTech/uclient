@@ -1,6 +1,9 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.UserverConfig;
+import dev.w0fv1.uclient.client.UserverApiClient;
+import dev.w0fv1.uclient.dto.TrackBehavior;
+import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -88,7 +94,36 @@ class UserverSiteRoutesTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("1"))
                 .andExpect(jsonPath("$.data.websiteId").value(11))
-                .andExpect(jsonPath("$.data.userverOrigin").value("https://accounts.example.com"));
+                .andExpect(jsonPath("$.data.userverOrigin").value("https://accounts.example.com"))
+                .andExpect(jsonPath("$.data.trackPath").value("/api/alpha/userver/track"));
+    }
+
+    @Test
+    void proxiesTrackingThroughTheSameOriginWithoutBrowserCredentials() throws Exception {
+        UserverApiClient apiClient = mock(UserverApiClient.class);
+        UserverSite site = UserverSite.builder(
+                        "alpha",
+                        config(11L, "alpha-uuid", "alpha-secret"),
+                        new ConcurrentMapCacheManager())
+                .apiClient(apiClient)
+                .build();
+        TrackBehavior event = new TrackBehavior("button.signup.click");
+        when(apiClient.track(
+                11L,
+                java.util.Map.of("Website-Uuid", "alpha-uuid", "Website-Secret", "alpha-secret"),
+                event)).thenReturn(IResponse.success());
+        MockMvc mvc = mvc(List.of(site), List.of());
+
+        mvc.perform(post("/api/alpha/userver/track")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"key\":\"button.signup.click\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("1"));
+
+        verify(apiClient).track(
+                11L,
+                java.util.Map.of("Website-Uuid", "alpha-uuid", "Website-Secret", "alpha-secret"),
+                event);
     }
 
     @Test

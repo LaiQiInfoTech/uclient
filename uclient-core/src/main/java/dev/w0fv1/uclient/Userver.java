@@ -20,6 +20,7 @@ import dev.w0fv1.uclient.operation.UserverFileOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
 import dev.w0fv1.uclient.operation.UserverThreadOperation;
+import dev.w0fv1.uclient.operation.UserverTrackingOperation;
 import dev.w0fv1.uclient.operation.UserverUserOperation;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.Result;
@@ -53,6 +54,7 @@ public class Userver {
     private final UserverPaymentOperation paymentOperation;
     private final UserverThreadOperation threadOperation;
     private final UserverEventLogOperation eventLogOperation;
+    private final UserverTrackingOperation trackingOperation;
 
     public Userver(UserverConfig userverConfig) {
         this(userverConfig, new UserverApiClient(userverConfig));
@@ -67,6 +69,7 @@ public class Userver {
         this.paymentOperation = new UserverPaymentOperation(context);
         this.threadOperation = new UserverThreadOperation(context);
         this.eventLogOperation = new UserverEventLogOperation(context);
+        this.trackingOperation = new UserverTrackingOperation(context);
     }
 
     public Result<Void> authenticateCallback(String uuid, String secret) {
@@ -278,6 +281,10 @@ public class Userver {
 
     public Result<Void> createEventLog(CreateEventLog createEventLog) {
         return eventLogOperation.createEventLog(createEventLog);
+    }
+
+    public Result<Void> track(String key) {
+        return trackingOperation.track(key);
     }
 
     public String buildPayUrl(String paymentUuid) {

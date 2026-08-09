@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverMailNotify;
@@ -35,6 +36,7 @@ public final class UserverSiteRoutes {
             String api = site.apiPrefix();
             String callback = site.callbackPathPrefix();
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
+            routes.POST(api + "/track", request -> track(request, site));
             routes.GET(callback + "/payment", UserverSiteRoutes::ping);
             routes.GET(callback + "/user-info", UserverSiteRoutes::ping);
             routes.GET(callback + "/thread", UserverSiteRoutes::ping);
@@ -53,7 +55,18 @@ public final class UserverSiteRoutes {
             origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         }
         Long websiteId = site.config().getWebsiteCredential().getId();
-        return ServerResponse.ok().body(IResponse.success(new UserverAuthBootstrap(websiteId, origin)));
+        return ServerResponse.ok().body(IResponse.success(
+                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track")));
+    }
+
+    private static ServerResponse track(ServerRequest request, UserverSite site) {
+        TrackBehavior behavior = body(request, TrackBehavior.class);
+        if (behavior == null) {
+            return ServerResponse.badRequest()
+                    .body(IResponse.fail("bad_request", "行为数据无效"));
+        }
+        Result<Void> result = site.track(behavior.key());
+        return ServerResponse.ok().body(IResponse.fromResult(result));
     }
 
     private static ServerResponse ping(ServerRequest request) {
