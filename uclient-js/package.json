@@ -3,17 +3,18 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/auth.d.ts",
+  "main": "./src/index.js",
+  "types": "./src/auth.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/auth.d.ts",
-      "import": "./dist/index.js"
+      "types": "./src/auth.d.ts",
+      "import": "./src/index.js"
     },
     "./auth.js": "./dist/auth.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "build": "node script/build.mjs",

@@ -14,6 +14,25 @@ export function getUserverDeviceIdentity(): Promise<UserverDeviceIdentity>
 
 export function getUserverDeviceId(): Promise<string>
 
+export type UserverBehavior = {
+  key: string
+}
+
+export type UserverTrackingTransport = (
+  trackPath: string,
+  behavior: UserverBehavior
+) => Promise<void>
+
+export type UserverTracker = {
+  track(key: string): Promise<void>
+}
+
+export function createUserverTracker(options: {
+  trackPath: string
+  transport?: UserverTrackingTransport
+  fetch?: typeof fetch
+}): UserverTracker
+
 declare global {
   type UserverAuthUser = {
     accessId?: string

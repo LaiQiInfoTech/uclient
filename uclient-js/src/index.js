@@ -8,3 +8,5 @@ export {
   getUserverDeviceId,
   getUserverDeviceIdentity,
 } from "./device.js";
+
+export { createUserverTracker } from "./tracking.js";

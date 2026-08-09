@@ -1,3 +1,5 @@
+import { createUserverTracker } from "./tracking.js";
+
 const root = typeof window === "undefined" ? globalThis : window;
 
 export async function connectUserverAuth(input) {
@@ -63,30 +65,15 @@ export async function connectUserverAuth(input) {
     if (result.handled && result.redirect) {
       requireAppUrl(result.redirect, appBasePath, "callback redirect");
     }
-    const trackPath = requireLocalPath(body.data.trackPath, "trackPath");
-    async function track(key) {
-      const behaviorKey = requireText(key, "key");
-      const trackResponse = await fetcher(trackPath, {
-        method: "POST",
-        keepalive: true,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ key: behaviorKey }),
-      });
-      const trackBody = await trackResponse.json();
-      if (!trackResponse.ok || !trackBody || trackBody.isf) {
-        throw new Error(
-          trackBody && trackBody.msg ? trackBody.msg : "Failed to track behavior",
-        );
-      }
-    }
+    const tracker = createUserverTracker({
+      trackPath: body.data.trackPath,
+      fetch: fetcher,
+    });
     return Object.freeze({
       auth: auth,
       result: result,
       bootstrap: body.data,
-      track: track,
+      track: tracker.track,
     });
   } finally {
     if (shouldCleanCallback && root.history && root.history.replaceState) {
