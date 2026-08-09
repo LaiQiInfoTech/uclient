@@ -34,7 +34,7 @@ public class AccessAuthorizer {
             return AuthResult.NEED_LOGIN;
         }
 
-        if (!auth.getRoles().contains(needRole)) {
+        if (auth.getRoles().stream().noneMatch(role -> role.grants(needRole))) {
             return AuthResult.ACCESS_DENIED;
         }
         return AuthResult.PASS;

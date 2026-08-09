@@ -82,10 +82,6 @@ public class AccessAuth {
         return getRoles().contains(role);
     }
 
-    public boolean isPrivileged() {
-        return hasRole(Role.ADMIN) || hasRole(Role.SYSTEM);
-    }
-
     public AccessAuth(UserverAuthorization userverAuthorization) {
         this.accessId = userverAuthorization.getUser().getAccessId();
         this.roles = userverAuthorization.getUserverAccessToken().getRoles();

@@ -15,6 +15,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -30,7 +31,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     @Test
     void resolvesTokenWithTheExplicitSiteSecret() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("regen-secret"));
+        request.addHeader("Access-Authorization", token("regen-secret", Role.USER));
 
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenUser"),
@@ -44,9 +45,24 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     @Test
+    void resolvesAdminTokenForUserAccess() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Access-Authorization", token("regen-secret", Role.ADMIN));
+
+        AccessAuth auth = resolver.resolveArgument(
+                parameter("regenUser"),
+                null,
+                new ServletWebRequest(request),
+                null);
+
+        assertThat(auth.hasRole(Role.ADMIN)).isTrue();
+        assertThat(auth.hasRole(Role.USER)).isFalse();
+    }
+
+    @Test
     void rejectsTokenSignedForAnotherSite() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("nfirco-secret"));
+        request.addHeader("Access-Authorization", token("nfirco-secret", Role.USER));
 
         assertThatThrownBy(() -> resolver.resolveArgument(
                 parameter("regenUser"),
@@ -91,11 +107,11 @@ class UserverSiteAccessTokenArgumentResolverTest {
         return UserverSite.builder(name, config, new ConcurrentMapCacheManager()).build();
     }
 
-    private String token(String secret) {
+    private String token(String secret, Role... roles) {
         return JWT.create()
                 .withExpiresAt(Date.from(Instant.now().plusSeconds(3600)))
                 .withClaim("accessId", "user-1")
-                .withArrayClaim("roles", new String[]{Role.USER.name()})
+                .withArrayClaim("roles", Arrays.stream(roles).map(Role::name).toArray(String[]::new))
                 .sign(Algorithm.HMAC256(secret));
     }
 

@@ -9,11 +9,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AccessTokenUtilsTest {
-    private static final Instant NOW = Instant.parse("2026-07-25T08:00:00Z");
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private static final String SECRET = "access-token-secret";
     private final AccessTokenUtils tokenUtils =
             new AccessTokenUtils(Clock.fixed(NOW, ZoneOffset.UTC));

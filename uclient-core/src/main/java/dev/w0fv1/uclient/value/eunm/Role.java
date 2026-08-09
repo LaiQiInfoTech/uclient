@@ -9,13 +9,8 @@ public enum Role {
     ADMIN,
     SYSTEM;
 
-    public int getTrustLevel() {
-        return switch (this) {
-            case ANONYMOUS -> 0;
-            case USER -> 10;
-            case ADMIN -> 50;
-            case SYSTEM -> 100;
-        };
+    public boolean grants(Role requiredRole) {
+        return this == requiredRole || this == ADMIN && requiredRole == USER;
     }
 }
 
