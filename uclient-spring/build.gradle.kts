@@ -9,7 +9,7 @@ dependencies {
     implementation("jakarta.servlet:jakarta.servlet-api")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("com.auth0:java-jwt:4.5.2")
+    testImplementation("com.auth0:java-jwt:4.6.0")
     testImplementation("com.fasterxml.jackson.core:jackson-databind")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
