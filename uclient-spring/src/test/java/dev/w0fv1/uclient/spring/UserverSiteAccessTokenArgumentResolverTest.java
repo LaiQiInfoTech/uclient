@@ -74,13 +74,30 @@ class UserverSiteAccessTokenArgumentResolverTest {
 
     @Test
     void allowsMissingTokenOnlyWhenAnonymousRoleIsAllowed() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Userver-Device-Id", "device-1");
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenAnonymous"),
                 null,
-                new ServletWebRequest(new MockHttpServletRequest()),
+                new ServletWebRequest(request),
                 null);
 
         assertThat(auth.isAnonymous()).isTrue();
+        assertThat(auth.getDeviceId()).isEqualTo("device-1");
+    }
+
+    @Test
+    void keepsMissingDeviceIdOptionalForAuthenticatedRequests() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Access-Authorization", token("regen-secret", Role.USER));
+
+        AccessAuth auth = resolver.resolveArgument(
+                parameter("regenUser"),
+                null,
+                new ServletWebRequest(request),
+                null);
+
+        assertThat(auth.getDeviceId()).isNull();
     }
 
     @Test

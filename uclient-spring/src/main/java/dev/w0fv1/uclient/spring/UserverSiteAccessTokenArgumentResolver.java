@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.value.UserverRequestHeaders;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
@@ -52,13 +53,14 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
         }
 
-        String token = webRequest.getHeader("Access-Authorization");
+        String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
         AccessAuth auth = AccessAuth.AnonymousAccessAuth();
         if (token != null && !token.isBlank()) {
             auth = tokenUtils.decodeAuthorizationHeader(
                     token,
                     site.config().getUserTokenSecret());
         }
+        auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));
 
         AccessAuthorizer.AuthResult result = authorizer.authorize(
                 auth,

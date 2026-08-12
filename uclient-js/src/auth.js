@@ -1,4 +1,5 @@
 import { createUserverTracker } from "./tracking.js";
+import { getUserverDeviceId } from "./device.js";
 
 const root = typeof window === "undefined" ? globalThis : window;
 
@@ -167,6 +168,15 @@ export function createUserverAuth(input) {
     if (status === "invalid" || status === "expired") {
       clear();
       requestToken = null;
+    }
+    let deviceId = null;
+    try {
+      deviceId = await getUserverDeviceId();
+    } catch {
+      deviceId = null;
+    }
+    if (deviceId) {
+      headers.set("Userver-Device-Id", deviceId);
     }
     if (requestToken) {
       headers.set(config.tokenHeader, requestToken);

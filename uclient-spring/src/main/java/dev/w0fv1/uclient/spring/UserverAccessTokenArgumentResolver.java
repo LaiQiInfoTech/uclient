@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.value.UserverRequestHeaders;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
@@ -46,7 +47,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             NativeWebRequest webRequest,
             WebDataBinderFactory binderFactory) {
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
-        String token = webRequest.getHeader("Access-Authorization");
+        String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
         AccessAuth auth = AccessAuth.AnonymousAccessAuth();
         if (token != null && !token.isBlank()) {
             String secret = secretResolver.apply(request);
@@ -55,6 +56,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             }
             auth = tokenUtils.decodeAuthorizationHeader(token, secret);
         }
+        auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));
 
         A annotation = parameter.getParameterAnnotation(annotationType);
         AccessAuthorizer.AuthResult result = authorizer.authorize(auth, roleResolver.apply(annotation));

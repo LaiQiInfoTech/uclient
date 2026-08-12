@@ -18,8 +18,9 @@ import java.time.OffsetDateTime;
 @NoArgsConstructor
 public class AccessAuth {
     private static final String ANONYMOUS_ACCESS_ID = "anonymous";
-
+    private static final int MAX_DEVICE_ID_LENGTH = 256;
     private String accessId;
+    private String deviceId;
     private Role[] roles;
     private AuthStatus status = AuthStatus.NORMAL;
     private OffsetDateTime expiresAt;
@@ -44,6 +45,19 @@ public class AccessAuth {
 
     public void setRoles(Role[] roles) {
         this.roles = roles;
+    }
+
+    public void setDeviceId(String deviceId) {
+        if (deviceId == null || deviceId.isBlank()) {
+            this.deviceId = null;
+            return;
+        }
+        String normalizedDeviceId = deviceId.trim();
+        if (normalizedDeviceId.length() > MAX_DEVICE_ID_LENGTH) {
+            this.deviceId = null;
+            return;
+        }
+        this.deviceId = normalizedDeviceId;
     }
 
     public List<Role> getRoles() {

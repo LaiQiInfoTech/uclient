@@ -117,6 +117,46 @@ describe("Userver browser auth SDK", () => {
     expect(nativeFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("adds the optional browser device id to anonymous business requests", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ isf: false }), {
+      headers: { "Content-Type": "application/json" },
+    }));
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: request,
+    });
+
+    await auth.fetch("/api/regen/report/report-1");
+
+    const init = request.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).get("Userver-Device-Id")).toBe("browser-device-id");
+    expect(new Headers(init.headers).has("Access-Authorization")).toBe(false);
+  });
+
+  it("keeps business requests usable when the optional device id is unavailable", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const readStorage = browser.localStorage.getItem.bind(browser.localStorage);
+    browser.localStorage.getItem = key => {
+      if (key === "userver:device-identity") {
+        throw new Error("blocked device storage");
+      }
+      return readStorage(key);
+    };
+    const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ isf: false }), {
+      headers: { "Content-Type": "application/json" },
+    }));
+    const auth = loadFactory(browser)({
+      ...config("regen", 2),
+      fetch: request,
+    });
+
+    await expect(auth.fetch("/api/regen/report/report-1")).resolves.toBeInstanceOf(Response);
+
+    const init = request.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).has("Userver-Device-Id")).toBe(false);
+  });
+
   it("accepts a login callback directly on a protected server-rendered page", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
@@ -588,6 +628,7 @@ describe("Userver browser auth SDK", () => {
     auth.on("event", event => events.push(event));
 
     const pending = auth.fetch("/api/example");
+    await vi.waitFor(() => expect(resolveResponse).toBeTypeOf("function"));
     browser.localStorage.setItem("regen:access_token", secondUserToken);
     resolveResponse(new Response(JSON.stringify({
       isf: false,
