@@ -12,6 +12,9 @@ import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
+import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
+import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
@@ -19,6 +22,7 @@ import dev.w0fv1.uclient.operation.UserverEventLogOperation;
 import dev.w0fv1.uclient.operation.UserverFileOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
+import dev.w0fv1.uclient.operation.UserverRssOperation;
 import dev.w0fv1.uclient.operation.UserverThreadOperation;
 import dev.w0fv1.uclient.operation.UserverTrackingOperation;
 import dev.w0fv1.uclient.operation.UserverUserOperation;
@@ -55,6 +59,7 @@ public class Userver {
     private final UserverThreadOperation threadOperation;
     private final UserverEventLogOperation eventLogOperation;
     private final UserverTrackingOperation trackingOperation;
+    private final UserverRssOperation rssOperation;
 
     public Userver(UserverConfig userverConfig) {
         this(userverConfig, new UserverApiClient(userverConfig));
@@ -70,6 +75,19 @@ public class Userver {
         this.threadOperation = new UserverThreadOperation(context);
         this.eventLogOperation = new UserverEventLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
+        this.rssOperation = new UserverRssOperation(context);
+    }
+
+    public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {
+        return rssOperation.listRssSources(limit);
+    }
+
+    public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, Integer limit) {
+        return rssOperation.listRssArticles(sourceId, keyword, limit);
+    }
+
+    public Result<UserverRssArticleDetailData> getRssArticleDetail(Long articleId, String articleUuid, String format) {
+        return rssOperation.getRssArticleDetail(articleId, articleUuid, format);
     }
 
     public Result<Void> authenticateCallback(String uuid, String secret) {

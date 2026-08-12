@@ -16,6 +16,9 @@ import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
+import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
+import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.LoginData;
@@ -214,6 +217,41 @@ public class UserverApiClient {
 
     public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
         return post(config.getApiwUrl(), "/w/" + id + "/track", headers, behavior, Void.class);
+    }
+
+    public IResponse<List<UserverRssSourceData>> listRssSources(Long id, Map<String, String> headers, Integer limit) {
+        String path = "/w/" + id + "/rss/sources" + (limit != null ? "?limit=" + limit : "");
+        return getList(config.getApiwUrl(), path, headers, UserverRssSourceData.class);
+    }
+
+    public IResponse<List<UserverRssArticleSummaryData>> listRssArticles(Long id, Map<String, String> headers, Long sourceId, String keyword, Integer limit) {
+        StringBuilder query = new StringBuilder("?");
+        if (sourceId != null) {
+            query.append("sourceId=").append(sourceId).append("&");
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            query.append("keyword=").append(URLEncoder.encode(keyword, StandardCharsets.UTF_8)).append("&");
+        }
+        if (limit != null) {
+            query.append("limit=").append(limit).append("&");
+        }
+        String queryString = query.length() > 1 ? query.substring(0, query.length() - 1) : "";
+        return getList(config.getApiwUrl(), "/w/" + id + "/rss/articles" + queryString, headers, UserverRssArticleSummaryData.class);
+    }
+
+    public IResponse<UserverRssArticleDetailData> getRssArticleDetail(Long id, Map<String, String> headers, Long articleId, String articleUuid, String format) {
+        StringBuilder query = new StringBuilder("?");
+        if (articleId != null) {
+            query.append("articleId=").append(articleId).append("&");
+        }
+        if (articleUuid != null && !articleUuid.isBlank()) {
+            query.append("articleUuid=").append(URLEncoder.encode(articleUuid, StandardCharsets.UTF_8)).append("&");
+        }
+        if (format != null && !format.isBlank()) {
+            query.append("format=").append(URLEncoder.encode(format, StandardCharsets.UTF_8)).append("&");
+        }
+        String queryString = query.length() > 1 ? query.substring(0, query.length() - 1) : "";
+        return get(config.getApiwUrl(), "/w/" + id + "/rss/article" + queryString, headers, UserverRssArticleDetailData.class);
     }
 
     private <T> IResponse<T> get(String baseUrl, String path, Map<String, String> headers, Class<T> dataType) {
