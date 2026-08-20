@@ -6,6 +6,7 @@ import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class UserverRssOperation {
@@ -21,10 +22,10 @@ public class UserverRssOperation {
                 credential.getId(), context.authHeaders(), limit).dataOrElse("获取RSS订阅源列表", List.of());
     }
 
-    public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, Integer limit) {
+    public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, OffsetDateTime since, Integer limit) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().listRssArticles(
-                credential.getId(), context.authHeaders(), sourceId, keyword, limit).dataOrElse("获取RSS文章摘要列表", List.of());
+                credential.getId(), context.authHeaders(), sourceId, keyword, since, limit).dataOrElse("获取RSS文章摘要列表", List.of());
     }
 
     public Result<UserverRssArticleDetailData> getRssArticleDetail(Long articleId, String articleUuid, String format) {

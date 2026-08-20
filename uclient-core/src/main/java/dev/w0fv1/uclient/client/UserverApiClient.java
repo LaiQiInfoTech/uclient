@@ -49,6 +49,7 @@ import okhttp3.Response;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -224,13 +225,16 @@ public class UserverApiClient {
         return getList(config.getApiwUrl(), path, headers, UserverRssSourceData.class);
     }
 
-    public IResponse<List<UserverRssArticleSummaryData>> listRssArticles(Long id, Map<String, String> headers, Long sourceId, String keyword, Integer limit) {
+    public IResponse<List<UserverRssArticleSummaryData>> listRssArticles(Long id, Map<String, String> headers, Long sourceId, String keyword, OffsetDateTime since, Integer limit) {
         StringBuilder query = new StringBuilder("?");
         if (sourceId != null) {
             query.append("sourceId=").append(sourceId).append("&");
         }
         if (keyword != null && !keyword.isBlank()) {
             query.append("keyword=").append(URLEncoder.encode(keyword, StandardCharsets.UTF_8)).append("&");
+        }
+        if (since != null) {
+            query.append("since=").append(URLEncoder.encode(since.toString(), StandardCharsets.UTF_8)).append("&");
         }
         if (limit != null) {
             query.append("limit=").append(limit).append("&");

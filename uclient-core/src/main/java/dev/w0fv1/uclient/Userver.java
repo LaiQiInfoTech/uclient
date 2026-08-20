@@ -48,6 +48,7 @@ import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.eunm.AuthType;
 import dev.w0fv1.uclient.value.eunm.Status;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class Userver {
@@ -82,8 +83,8 @@ public class Userver {
         return rssOperation.listRssSources(limit);
     }
 
-    public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, Integer limit) {
-        return rssOperation.listRssArticles(sourceId, keyword, limit);
+    public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, OffsetDateTime since, Integer limit) {
+        return rssOperation.listRssArticles(sourceId, keyword, since, limit);
     }
 
     public Result<UserverRssArticleDetailData> getRssArticleDetail(Long articleId, String articleUuid, String format) {
