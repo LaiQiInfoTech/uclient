@@ -84,6 +84,10 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/info", headers, UserverUserInfo.class);
     }
 
+    public IResponse<List<UserverUserInfo>> listUserInfo(Long id, List<String> accessIds, Map<String, String> headers) {
+        return postList(config.getApiwUrl(), "/w/" + id + "/user/info/list", headers, accessIds, UserverUserInfo.class);
+    }
+
     public IResponse<UserverUserInfo> getUserByUsername(Long id, String username, Map<String, String> headers) {
         return get(config.getApiwUrl(), "/w/" + id + "/user/username/" + username, headers, UserverUserInfo.class);
     }
@@ -263,6 +267,11 @@ public class UserverApiClient {
     }
 
     private <T> IResponse<T> post(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("POST", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<List<T>> postList(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> itemType) {
+        JavaType dataType = objectMapper.getTypeFactory().constructCollectionType(List.class, itemType);
         return request("POST", baseUrl, path, headers, body, dataType);
     }
 

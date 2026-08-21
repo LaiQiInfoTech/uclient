@@ -21,6 +21,9 @@ public class CreateUThread {
     @Size(max = 256)
     private String accessId;
 
+    @Size(max = 256)
+    private String idempotencyKey;
+
     private List<Long> aiteUserIds = List.of();
 
     private List<String> aiteAccessIds = List.of();

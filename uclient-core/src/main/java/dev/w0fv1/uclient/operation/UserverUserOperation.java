@@ -11,6 +11,8 @@ import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
+
 @Slf4j
 public class UserverUserOperation {
     private final UserverContext context;
@@ -33,6 +35,13 @@ public class UserverUserOperation {
         );
 
         return response.requireData("获取用户信息");
+    }
+
+    public Result<List<UserverUserInfo>> listUserInfo(List<String> accessIds) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        IResponse<List<UserverUserInfo>> response = context.userverApiClient().listUserInfo(
+                credential.getId(), accessIds, context.authHeaders());
+        return response.requireData("批量获取用户信息");
     }
 
     public Result<UserverAuthorization> authorize(AccessAuth auth) {

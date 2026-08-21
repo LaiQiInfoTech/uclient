@@ -111,6 +111,10 @@ public class Userver {
         return userOperation.getUserInfo(auth);
     }
 
+    public Result<List<UserverUserInfo>> listUserInfo(List<String> accessIds) {
+        return userOperation.listUserInfo(accessIds);
+    }
+
     public Result<UserverAuthorization> authorize(AccessAuth auth) {
         return userOperation.authorize(auth);
     }
