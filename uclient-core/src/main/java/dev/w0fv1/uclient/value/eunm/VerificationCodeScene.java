@@ -5,7 +5,9 @@ public enum VerificationCodeScene {
     LOGIN_REGISTER,
     RESET_PASSWORD,
     UPDATE_CONTACT_OLD,
-    UPDATE_CONTACT_NEW
+    UPDATE_CONTACT_NEW,
+    UPDATE_RECEIVE,
+    CASHOUT
 }
 
 
