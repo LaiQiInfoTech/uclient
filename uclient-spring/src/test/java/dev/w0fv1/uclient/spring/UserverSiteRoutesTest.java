@@ -6,6 +6,7 @@ import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+import dev.w0fv1.uclient.value.UserverUserUpdate;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -132,19 +133,19 @@ class UserverSiteRoutesTest {
         UserverSite beta = site("beta", 22L, "beta-uuid", "beta-secret");
         MockMvc mvc = mvc(List.of(alpha, beta), List.of());
 
-        mvc.perform(post("/api/alpha/userver/callback/user-info")
+        mvc.perform(post("/api/alpha/userver/callback/user-update")
                         .header("Website-Uuid", "beta-uuid")
                         .header("Website-Secret", "beta-secret")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accessId\":\"user-1\"}"))
+                        .content("{\"user\":{\"accessId\":\"user-1\"},\"roles\":[\"ADMIN\"],\"userStatus\":\"NORMAL\",\"websiteUserStatus\":\"NORMAL\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string("fail: unauthorized"));
 
-        mvc.perform(post("/api/alpha/userver/callback/user-info")
+        mvc.perform(post("/api/alpha/userver/callback/user-update")
                         .header("Website-Uuid", "alpha-uuid")
                         .header("Website-Secret", "alpha-secret")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accessId\":\"user-1\"}"))
+                        .content("{\"user\":{\"accessId\":\"user-1\"},\"roles\":[\"ADMIN\"],\"userStatus\":\"NORMAL\",\"websiteUserStatus\":\"NORMAL\"}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("success"));
     }
@@ -184,6 +185,33 @@ class UserverSiteRoutesTest {
                 .andExpect(content().string("success"));
 
         org.assertj.core.api.Assertions.assertThat(handledOrder).hasValue("order-1");
+    }
+
+    @Test
+    void userUpdateCallbackReceivesSiteRolesAndStatuses() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<UserverUserUpdate> handled = new AtomicReference<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha",
+                callbacks -> callbacks.userUpdate(update -> {
+                    handled.set(update);
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+
+        mvc.perform(post("/api/alpha/userver/callback/user-update")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"user\":{\"accessId\":\"user-1\"},\"roles\":[\"USER\",\"ADMIN\"],\"userStatus\":\"NORMAL\",\"websiteUserStatus\":\"PREVIEW\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+
+        assertThat(handled.get().roles()).containsExactlyInAnyOrder(
+                dev.w0fv1.uclient.value.eunm.Role.USER,
+                dev.w0fv1.uclient.value.eunm.Role.ADMIN);
+        assertThat(handled.get().websiteUserStatus())
+                .isEqualTo(dev.w0fv1.uclient.value.eunm.Status.PREVIEW);
     }
 
     @Test

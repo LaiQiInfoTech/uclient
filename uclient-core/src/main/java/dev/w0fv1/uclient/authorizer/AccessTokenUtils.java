@@ -31,9 +31,13 @@ public class AccessTokenUtils {
 
     public UserverAccessToken issueAccessToken(
             AccessAuth auth,
+            String audience,
             String secret,
             Duration validity) {
         Objects.requireNonNull(auth, "auth is required");
+        if (audience == null || audience.isBlank()) {
+            throw new IllegalArgumentException("audience is required");
+        }
         Objects.requireNonNull(validity, "validity is required");
         if (secret == null || secret.isBlank()) {
             throw new IllegalArgumentException("secret is required");
@@ -47,6 +51,7 @@ public class AccessTokenUtils {
         String token = JWT.create()
                 .withIssuedAt(issuedAt)
                 .withExpiresAt(expiresAt)
+                .withAudience(audience)
                 .withClaim("accessId", auth.getAccessId())
                 .withArrayClaim("roles", auth.getRolesStr())
                 .sign(Algorithm.HMAC256(secret));
@@ -54,19 +59,19 @@ public class AccessTokenUtils {
         return new UserverAccessToken(roles, token, expiresAt.toEpochMilli());
     }
 
-    public AccessAuth decodeAuthorizationHeader(String authorization, String secret) {
+    public AccessAuth decodeAuthorizationHeader(String authorization, String audience, String secret) {
         String token = authorization.trim();
         if (token.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length())) {
             token = token.substring("Bearer ".length()).trim();
         }
-        return decodeAccessToken(token, secret);
+        return decodeAccessToken(token, audience, secret);
     }
 
-    public AccessAuth decodeAccessToken(String token, String secret) {
+    public AccessAuth decodeAccessToken(String token, String audience, String secret) {
         AccessAuth auth = new AccessAuth();
         try {
             Algorithm algorithm = Algorithm.HMAC256(secret);
-            JWTVerifier verifier = JWT.require(algorithm).build();
+            JWTVerifier verifier = JWT.require(algorithm).withAudience(audience).build();
             DecodedJWT jwt = verifier.verify(token);
 
             Claim accessId = jwt.getClaim("accessId");

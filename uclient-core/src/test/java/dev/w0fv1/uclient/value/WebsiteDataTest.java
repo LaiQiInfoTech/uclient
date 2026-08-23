@@ -13,7 +13,7 @@ class WebsiteDataTest {
         website.setCallbackPathPrefix("/callbacks");
 
         assertEquals("https://example.com/callbacks/payment", website.paymentCallbackUrl());
-        assertEquals("https://example.com/callbacks/user-info", website.userInfoCallbackUrl());
+        assertEquals("https://example.com/callbacks/user-update", website.userUpdateCallbackUrl());
     }
 
     @Test

@@ -2,6 +2,7 @@ package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
+import dev.w0fv1.uclient.dto.user.UpdateWebsiteUserRoles;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.Result;
@@ -12,6 +13,8 @@ import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Set;
+import dev.w0fv1.uclient.value.eunm.Role;
 
 @Slf4j
 public class UserverUserOperation {
@@ -91,5 +94,16 @@ public class UserverUserOperation {
                 context.authHeaders()
         );
         return response.requireData("读取用户");
+    }
+
+    public Result<Void> updateUserRoles(String accessId, Set<Role> roles) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        IResponse<Void> response = context.userverApiClient().updateUserRoles(
+                credential.getId(),
+                accessId,
+                context.authHeaders(),
+                new UpdateWebsiteUserRoles(roles)
+        );
+        return response.toResult("设置网站用户角色");
     }
 }

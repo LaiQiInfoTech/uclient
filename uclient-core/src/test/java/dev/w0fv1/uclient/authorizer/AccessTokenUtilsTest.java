@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AccessTokenUtilsTest {
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private static final String SECRET = "access-token-secret";
+    private static final String AUDIENCE = "userver:website:site-1";
     private final AccessTokenUtils tokenUtils =
             new AccessTokenUtils(Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -27,9 +28,10 @@ class AccessTokenUtilsTest {
 
         UserverAccessToken token = tokenUtils.issueAccessToken(
                 auth,
+                AUDIENCE,
                 SECRET,
                 Duration.ofHours(48));
-        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), SECRET);
+        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), AUDIENCE, SECRET);
 
         assertThat(decoded.getAccessId()).isEqualTo("user-1");
         assertThat(decoded.getRoles()).containsExactly(Role.USER);
@@ -48,11 +50,32 @@ class AccessTokenUtilsTest {
                 Clock.fixed(NOW.minus(Duration.ofHours(49)), ZoneOffset.UTC));
         UserverAccessToken token = pastIssuer.issueAccessToken(
                 auth,
+                AUDIENCE,
                 SECRET,
                 Duration.ofHours(48));
 
-        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), SECRET);
+        AccessAuth decoded = tokenUtils.decodeAccessToken(token.getAccessToken(), AUDIENCE, SECRET);
 
         assertThat(decoded.getStatus()).isEqualTo(AuthStatus.EXPIRED);
+    }
+
+    @Test
+    void tokenCannotBeUsedByAnotherWebsite() {
+        AccessAuth auth = new AccessAuth();
+        auth.setAccessId("user-1");
+        auth.setRoles(new Role[]{Role.USER});
+
+        UserverAccessToken token = tokenUtils.issueAccessToken(
+                auth,
+                AUDIENCE,
+                SECRET,
+                Duration.ofHours(48));
+
+        AccessAuth decoded = tokenUtils.decodeAccessToken(
+                token.getAccessToken(),
+                "userver:website:site-2",
+                SECRET);
+
+        assertThat(decoded.getStatus()).isEqualTo(AuthStatus.INVALID);
     }
 }

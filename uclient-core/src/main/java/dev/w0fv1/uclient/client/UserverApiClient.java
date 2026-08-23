@@ -20,6 +20,7 @@ import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
 import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
+import dev.w0fv1.uclient.dto.user.UpdateWebsiteUserRoles;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.MediaTypeEnum;
@@ -268,6 +269,15 @@ public class UserverApiClient {
 
     private <T> IResponse<T> post(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
         return request("POST", baseUrl, path, headers, body, dataType);
+    }
+
+    public IResponse<Void> updateUserRoles(
+            Long id,
+            String accessId,
+            Map<String, String> headers,
+            UpdateWebsiteUserRoles update
+    ) {
+        return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/roles", headers, update, Void.class);
     }
 
     private <T> IResponse<List<T>> postList(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> itemType) {

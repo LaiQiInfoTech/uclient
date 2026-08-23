@@ -1,10 +1,11 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
-import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.ResponseAttachment;
+import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverAccessToken;
+import dev.w0fv1.uclient.value.UserverAuthorization;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -23,11 +24,9 @@ import java.util.Objects;
 @ControllerAdvice
 public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice<Object> {
     private final Clock clock;
-    private final AccessTokenUtils tokenUtils;
 
     public UserverResponseAttachmentAdvice(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock is required");
-        this.tokenUtils = new AccessTokenUtils(clock);
     }
 
     @Override
@@ -66,11 +65,13 @@ public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice
                     .toInstant()
                     .minus(site.config().getAccessTokenRenewalWindow());
             if (!clock.instant().isBefore(renewalStartsAt)) {
-                UserverAccessToken renewed = tokenUtils.issueAccessToken(
-                        auth,
-                        site.config().getUserTokenSecret(),
-                        site.config().getAccessTokenValidity());
-                attachments.add(ResponseAttachment.accessToken(renewed.getAccessToken()));
+                Result<UserverAuthorization> renewal = site.authorize(auth);
+                if (renewal.isSuccess() && renewal.getData() != null) {
+                    UserverAccessToken renewed = renewal.getData().getUserverAccessToken();
+                    if (renewed != null) {
+                        attachments.add(ResponseAttachment.accessToken(renewed.getAccessToken()));
+                    }
+                }
             }
         }
         attachments.addAll(site.takeAtt(auth.getAccessId()));

@@ -31,8 +31,8 @@ public class WebsiteData {
         return resolveCallbackUrl("payment");
     }
 
-    public String userInfoCallbackUrl() {
-        return resolveCallbackUrl("user-info");
+    public String userUpdateCallbackUrl() {
+        return resolveCallbackUrl("user-update");
     }
 
     public String threadCallbackUrl() {

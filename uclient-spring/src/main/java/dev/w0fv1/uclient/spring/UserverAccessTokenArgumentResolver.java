@@ -22,16 +22,19 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
     private final Class<A> annotationType;
     private final Function<A, Role> roleResolver;
     private final Function<HttpServletRequest, String> secretResolver;
+    private final Function<HttpServletRequest, String> audienceResolver;
     private final AccessTokenUtils tokenUtils = new AccessTokenUtils();
     private final AccessAuthorizer authorizer = new AccessAuthorizer();
 
     public UserverAccessTokenArgumentResolver(
             Class<A> annotationType,
             Function<A, Role> roleResolver,
-            Function<HttpServletRequest, String> secretResolver) {
+            Function<HttpServletRequest, String> secretResolver,
+            Function<HttpServletRequest, String> audienceResolver) {
         this.annotationType = Objects.requireNonNull(annotationType, "annotationType is required");
         this.roleResolver = Objects.requireNonNull(roleResolver, "roleResolver is required");
         this.secretResolver = Objects.requireNonNull(secretResolver, "secretResolver is required");
+        this.audienceResolver = Objects.requireNonNull(audienceResolver, "audienceResolver is required");
     }
 
     @Override
@@ -54,7 +57,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             if (secret == null || secret.isBlank()) {
                 throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
             }
-            auth = tokenUtils.decodeAuthorizationHeader(token, secret);
+            auth = tokenUtils.decodeAuthorizationHeader(token, audienceResolver.apply(request), secret);
         }
         auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));
 

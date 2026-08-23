@@ -4,7 +4,7 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverMailNotify;
 import dev.w0fv1.uclient.value.UserverPaymentNotify;
 import dev.w0fv1.uclient.value.UserverThreadNotify;
-import dev.w0fv1.uclient.value.UserverUserInfo;
+import dev.w0fv1.uclient.value.UserverUserUpdate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.function.Function;
 
 public final class UserverSiteCallbacks {
     private Function<UserverPaymentNotify, Result<Void>> payment;
-    private Function<UserverUserInfo, Result<Void>> userInfo;
+    private Function<UserverUserUpdate, Result<Void>> userUpdate;
     private Function<UserverMailNotify, Result<Void>> mail;
     private final List<Function<UserverThreadNotify, Result<Void>>> thread = new ArrayList<>();
 
@@ -24,11 +24,11 @@ public final class UserverSiteCallbacks {
         payment = Objects.requireNonNull(handler, "payment handler is required");
     }
 
-    public void userInfo(Function<UserverUserInfo, Result<Void>> handler) {
-        if (userInfo != null) {
-            throw new IllegalStateException("user-info callback is already configured");
+    public void userUpdate(Function<UserverUserUpdate, Result<Void>> handler) {
+        if (userUpdate != null) {
+            throw new IllegalStateException("user-update callback is already configured");
         }
-        userInfo = Objects.requireNonNull(handler, "user-info handler is required");
+        userUpdate = Objects.requireNonNull(handler, "user-update handler is required");
     }
 
     public void thread(Function<UserverThreadNotify, Result<Void>> handler) {
@@ -58,8 +58,8 @@ public final class UserverSiteCallbacks {
         return payment.apply(notify);
     }
 
-    Result<Void> handleUserInfo(UserverUserInfo notify) {
-        return userInfo == null ? Result.success() : userInfo.apply(notify);
+    Result<Void> handleUserUpdate(UserverUserUpdate notify) {
+        return userUpdate == null ? Result.success() : userUpdate.apply(notify);
     }
 
     Result<Void> handleThread(UserverThreadNotify notify) {

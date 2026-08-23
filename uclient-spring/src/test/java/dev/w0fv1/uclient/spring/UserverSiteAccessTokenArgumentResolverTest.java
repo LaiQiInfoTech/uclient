@@ -6,6 +6,7 @@ import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+import dev.w0fv1.uclient.value.UserverTokenAudience;
 import dev.w0fv1.uclient.value.eunm.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -31,7 +32,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     @Test
     void resolvesTokenWithTheExplicitSiteSecret() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("regen-secret", Role.USER));
+        request.addHeader("Access-Authorization", token("regen-secret", "regen-uuid", Role.USER));
 
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenUser"),
@@ -47,7 +48,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     @Test
     void resolvesAdminTokenForUserAccess() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("regen-secret", Role.ADMIN));
+        request.addHeader("Access-Authorization", token("regen-secret", "regen-uuid", Role.ADMIN));
 
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenUser"),
@@ -62,7 +63,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     @Test
     void rejectsTokenSignedForAnotherSite() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("nfirco-secret", Role.USER));
+        request.addHeader("Access-Authorization", token("nfirco-secret", "nfirco-uuid", Role.USER));
 
         assertThatThrownBy(() -> resolver.resolveArgument(
                 parameter("regenUser"),
@@ -89,7 +90,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     @Test
     void keepsMissingDeviceIdOptionalForAuthenticatedRequests() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Access-Authorization", token("regen-secret", Role.USER));
+        request.addHeader("Access-Authorization", token("regen-secret", "regen-uuid", Role.USER));
 
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenUser"),
@@ -124,8 +125,9 @@ class UserverSiteAccessTokenArgumentResolverTest {
         return UserverSite.builder(name, config, new ConcurrentMapCacheManager()).build();
     }
 
-    private String token(String secret, Role... roles) {
+    private String token(String secret, String websiteUuid, Role... roles) {
         return JWT.create()
+                .withAudience(UserverTokenAudience.website(websiteUuid))
                 .withExpiresAt(Date.from(Instant.now().plusSeconds(3600)))
                 .withClaim("accessId", "user-1")
                 .withArrayClaim("roles", Arrays.stream(roles).map(Role::name).toArray(String[]::new))

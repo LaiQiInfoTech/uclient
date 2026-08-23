@@ -198,6 +198,13 @@ public class Userver {
         return userOperation.getUserByUsername(username);
     }
 
+    public Result<Void> updateUserRoles(
+            String accessId,
+            java.util.Set<dev.w0fv1.uclient.value.eunm.Role> roles
+    ) {
+        return userOperation.updateUserRoles(accessId, roles);
+    }
+
     public Result<Void> deleteMailbox(Long mailboxId) {
         return mailOperation.deleteMailbox(mailboxId);
     }

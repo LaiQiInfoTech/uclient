@@ -5,6 +5,7 @@ import dev.w0fv1.uclient.value.UserverRequestHeaders;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
+import dev.w0fv1.uclient.value.UserverTokenAudience;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -58,6 +59,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         if (token != null && !token.isBlank()) {
             auth = tokenUtils.decodeAuthorizationHeader(
                     token,
+                    UserverTokenAudience.website(site.config().getWebsiteCredential().getUuid()),
                     site.config().getUserTokenSecret());
         }
         auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));

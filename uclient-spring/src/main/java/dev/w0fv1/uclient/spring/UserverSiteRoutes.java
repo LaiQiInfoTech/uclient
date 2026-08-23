@@ -6,7 +6,7 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverMailNotify;
 import dev.w0fv1.uclient.value.UserverPaymentNotify;
 import dev.w0fv1.uclient.value.UserverThreadNotify;
-import dev.w0fv1.uclient.value.UserverUserInfo;
+import dev.w0fv1.uclient.value.UserverUserUpdate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
@@ -38,11 +38,11 @@ public final class UserverSiteRoutes {
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
             routes.POST(api + "/track", request -> track(request, site));
             routes.GET(callback + "/payment", UserverSiteRoutes::ping);
-            routes.GET(callback + "/user-info", UserverSiteRoutes::ping);
+            routes.GET(callback + "/user-update", UserverSiteRoutes::ping);
             routes.GET(callback + "/thread", UserverSiteRoutes::ping);
             routes.GET(callback + "/mail", UserverSiteRoutes::ping);
             routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
-            routes.POST(callback + "/user-info", request -> userInfo(request, site, siteCallbacks));
+            routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
             routes.POST(callback + "/thread", request -> thread(request, site, siteCallbacks));
             routes.POST(callback + "/mail", request -> mail(request, site, siteCallbacks));
         }
@@ -91,7 +91,7 @@ public final class UserverSiteRoutes {
         return execute(() -> callbacks.handlePayment(notify));
     }
 
-    private static ServerResponse userInfo(
+    private static ServerResponse userUpdate(
             ServerRequest request,
             UserverSite site,
             UserverSiteCallbacks callbacks) {
@@ -99,12 +99,13 @@ public final class UserverSiteRoutes {
         if (authenticationFailure != null) {
             return authenticationFailure;
         }
-        UserverUserInfo notify = body(request, UserverUserInfo.class);
-        if (notify == null || notify.getAccessId() == null || notify.getAccessId().isBlank()) {
-            return ServerResponse.badRequest().body("fail: user info notify is invalid");
+        UserverUserUpdate notify = body(request, UserverUserUpdate.class);
+        if (notify == null || notify.user() == null || notify.user().getAccessId() == null
+                || notify.user().getAccessId().isBlank()) {
+            return ServerResponse.badRequest().body("fail: user update notify is invalid");
         }
-        site.invalidateUserInfo(notify.getAccessId());
-        return execute(() -> callbacks.handleUserInfo(notify));
+        site.invalidateUserInfo(notify.user().getAccessId());
+        return execute(() -> callbacks.handleUserUpdate(notify));
     }
 
     private static ServerResponse thread(

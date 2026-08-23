@@ -5,6 +5,10 @@ import com.auth0.jwt.algorithms.Algorithm;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.value.IResponse;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.UserverAccessToken;
+import dev.w0fv1.uclient.value.UserverAuthorization;
+import dev.w0fv1.uclient.value.UserverTokenAudience;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.eunm.Role;
 import org.junit.jupiter.api.Test;
@@ -23,8 +27,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,7 +53,7 @@ class UserverResponseAttachmentAdviceTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value("user-1"))
                 .andExpect(jsonPath("$.att[0].type").value("ACCESS_TOKEN"))
-                .andExpect(jsonPath("$.att[0].value", startsWith("eyJ")));
+                .andExpect(jsonPath("$.att[0].value").value("renewed-token"));
     }
 
     @Test
@@ -68,29 +73,12 @@ class UserverResponseAttachmentAdviceTest {
     }
 
     @Test
-    void renewedTokenUsesConfiguredValidity() throws Exception {
-        String body = mvc.perform(get("/fixture")
+    void renewedTokenComesFromUserverAuthorization() throws Exception {
+        mvc.perform(get("/fixture")
                         .header("Access-Authorization", token(now.plus(Duration.ofMinutes(30))))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.att[0].value", not(token(now.plus(Duration.ofMinutes(30))))))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        String renewed = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(body)
-                .path("att")
-                .path(0)
-                .path("value")
-                .asText();
-        Instant expiresAt = JWT.require(Algorithm.HMAC256(SECRET))
-                .build()
-                .verify(renewed)
-                .getExpiresAtAsInstant();
-
-        org.assertj.core.api.Assertions.assertThat(expiresAt)
-                .isEqualTo(now.plus(Duration.ofHours(48)));
+                .andExpect(jsonPath("$.att[0].value").value("renewed-token"));
     }
 
     @Test
@@ -121,11 +109,17 @@ class UserverResponseAttachmentAdviceTest {
                 .accessTokenValidity(Duration.ofHours(48))
                 .accessTokenRenewalWindow(Duration.ofHours(2))
                 .build();
-        return UserverSite.builder("regen", config, new ConcurrentMapCacheManager()).build();
+        UserverSite site = spy(UserverSite.builder("regen", config, new ConcurrentMapCacheManager()).build());
+        doReturn(Result.success(new UserverAuthorization(
+                null,
+                new UserverAccessToken(new Role[]{Role.USER}, "renewed-token", 1L)
+        ))).when(site).authorize(any(AccessAuth.class));
+        return site;
     }
 
     private String token(Instant expiresAt) {
         return JWT.create()
+                .withAudience(UserverTokenAudience.website("regen-uuid"))
                 .withExpiresAt(Date.from(expiresAt))
                 .withClaim("accessId", "user-1")
                 .withArrayClaim("roles", new String[]{Role.USER.name()})
