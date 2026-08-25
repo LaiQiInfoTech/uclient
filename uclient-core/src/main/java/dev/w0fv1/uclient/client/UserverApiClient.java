@@ -16,6 +16,8 @@ import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
 import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
@@ -40,6 +42,11 @@ import dev.w0fv1.uclient.value.UserverMailboxData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
+import dev.w0fv1.uclient.value.UserverWallet;
+import dev.w0fv1.uclient.value.UserverWalletTransaction;
+import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
+import dev.w0fv1.uclient.value.UserverCashout;
+import dev.w0fv1.uclient.value.UserverCashoutPage;
 import dev.w0fv1.uclient.value.eunm.Status;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -159,6 +166,26 @@ public class UserverApiClient {
 
     public IResponse<UserverWebsitePayment> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
         return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, UserverWebsitePayment.class);
+    }
+
+    public IResponse<UserverWallet> getWebsiteWallet(Long id, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/wallet", headers, UserverWallet.class);
+    }
+
+    public IResponse<UserverWalletTransactionPage> listWebsiteWalletTransactions(Long id, Map<String, String> headers, Long offset, Integer size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/wallet/transaction?offset=" + offset + "&size=" + size, headers, UserverWalletTransactionPage.class);
+    }
+
+    public IResponse<UserverWalletTransaction> transferWebsiteWallet(Long id, Map<String, String> headers, TransferWebsiteWallet request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer", headers, request, UserverWalletTransaction.class);
+    }
+
+    public IResponse<UserverCashout> createWebsiteCashout(Long id, Map<String, String> headers, CreateWebsiteCashout request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/cashout", headers, request, UserverCashout.class);
+    }
+
+    public IResponse<UserverCashoutPage> listWebsiteCashouts(Long id, Map<String, String> headers, long offset, int size) {
+        return get(config.getApiwUrl(), "/w/" + id + "/wallet/cashout?offset=" + offset + "&size=" + size, headers, UserverCashoutPage.class);
     }
 
     public IResponse<UThreadPage> listUThread(Long id, Map<String, String> headers, String sectionUuid, Integer page, Integer size) {

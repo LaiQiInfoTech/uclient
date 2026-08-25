@@ -26,6 +26,7 @@ import dev.w0fv1.uclient.operation.UserverRssOperation;
 import dev.w0fv1.uclient.operation.UserverThreadOperation;
 import dev.w0fv1.uclient.operation.UserverTrackingOperation;
 import dev.w0fv1.uclient.operation.UserverUserOperation;
+import dev.w0fv1.uclient.operation.UserverWalletOperation;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
@@ -45,6 +46,13 @@ import dev.w0fv1.uclient.value.UserverMailboxData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
+import dev.w0fv1.uclient.value.UserverWallet;
+import dev.w0fv1.uclient.value.UserverWalletTransaction;
+import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
+import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
+import dev.w0fv1.uclient.value.UserverCashout;
+import dev.w0fv1.uclient.value.UserverCashoutPage;
 import dev.w0fv1.uclient.value.eunm.AuthType;
 import dev.w0fv1.uclient.value.eunm.Status;
 
@@ -61,6 +69,7 @@ public class Userver {
     private final UserverEventLogOperation eventLogOperation;
     private final UserverTrackingOperation trackingOperation;
     private final UserverRssOperation rssOperation;
+    private final UserverWalletOperation walletOperation;
 
     public Userver(UserverConfig userverConfig) {
         this(userverConfig, new UserverApiClient(userverConfig));
@@ -77,6 +86,7 @@ public class Userver {
         this.eventLogOperation = new UserverEventLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
+        this.walletOperation = new UserverWalletOperation(context);
     }
 
     public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {
@@ -247,6 +257,26 @@ public class Userver {
 
     public Result<UserverWebsitePayment> refundPayment(CreateRefund createRefund) {
         return paymentOperation.refundPayment(createRefund);
+    }
+
+    public Result<UserverWallet> getWebsiteWallet() {
+        return walletOperation.get();
+    }
+
+    public Result<UserverWalletTransactionPage> listWebsiteWalletTransactions(Long offset, Integer size) {
+        return walletOperation.listTransactions(offset, size);
+    }
+
+    public Result<UserverWalletTransaction> transferWebsiteWallet(TransferWebsiteWallet request) {
+        return walletOperation.transfer(request);
+    }
+
+    public Result<UserverCashout> createWebsiteCashout(CreateWebsiteCashout request) {
+        return walletOperation.createCashout(request);
+    }
+
+    public Result<UserverCashoutPage> listWebsiteCashouts(Long offset, Integer size) {
+        return walletOperation.listCashouts(offset, size);
     }
 
     public Result<UserverWebsitePayment> createSystemPayment(CreatePayment createPayment) {

@@ -23,6 +23,8 @@ public class UserverWebsitePayment {
     private String goodsName;
     private BigDecimal orderAmount;
     private BigDecimal receiptAmount;
+    private BigDecimal websiteShareRate;
+    private BigDecimal websiteAmount;
     private BigDecimal refundAmount;
     private BigDecimal reservedRefundAmount;
 

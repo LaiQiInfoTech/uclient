@@ -30,6 +30,10 @@ public class UserverPaymentNotify {
 
     private BigDecimal receiptAmount;
 
+    private BigDecimal websiteShareRate;
+
+    private BigDecimal websiteAmount;
+
     private BigDecimal refundAmount;
 
     private PaymentStatus paymentStatus;
@@ -43,6 +47,8 @@ public class UserverPaymentNotify {
         this.goodsName = userverWebsitePayment.getGoodsName();
         this.orderAmount = userverWebsitePayment.getOrderAmount();
         this.receiptAmount = userverWebsitePayment.getReceiptAmount();
+        this.websiteShareRate = userverWebsitePayment.getWebsiteShareRate();
+        this.websiteAmount = userverWebsitePayment.getWebsiteAmount();
         this.refundAmount = userverWebsitePayment.getRefundAmount();
         this.paymentStatus = userverWebsitePayment.getPaymentStatus();
         this.paymentType = userverWebsitePayment.getPaymentType();
