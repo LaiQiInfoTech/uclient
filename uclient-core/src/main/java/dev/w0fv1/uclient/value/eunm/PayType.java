@@ -11,8 +11,7 @@ public enum PayType {
 
     BANK,
     CASH,
-    POINTS,
-    OTHER;
+    POINTS;
 
     public boolean isAlipay() {
         return this == ALIPAY_PC_WEB_PAY || this == ALIPAY_PHONE_WEB_PAY;

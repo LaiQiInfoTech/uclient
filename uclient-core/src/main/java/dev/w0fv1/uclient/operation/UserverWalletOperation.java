@@ -34,7 +34,7 @@ public class UserverWalletOperation {
             normalizedSize = size;
         }
         return context.userverApiClient().listWebsiteWalletTransactions(
-                credential.getId(), context.authHeaders(), normalizedOffset, normalizedSize).requireData("查询站点资金流水");
+                credential.getId(), context.authHeaders(), normalizedOffset, normalizedSize).requireData("查询站点U点流水");
     }
 
     public Result<UserverWalletTransaction> transfer(TransferWebsiteWallet request) {
