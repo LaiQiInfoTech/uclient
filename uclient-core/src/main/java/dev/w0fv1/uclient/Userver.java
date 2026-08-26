@@ -109,6 +109,10 @@ public class Userver {
         return fileOperation.generateFileUploadUrl(auth, upload);
     }
 
+    public Result<UserverUploadFileUrl> generateFileUploadUrl(String accessId, UserverFileUpload upload) {
+        return fileOperation.generateFileUploadUrl(accessId, upload);
+    }
+
     public Result<UserverUploadFileUrl> generateWebsiteFileUploadUrl(UserverFileUpload upload) {
         return fileOperation.generateWebsiteFileUploadUrl(upload);
     }

@@ -16,11 +16,15 @@ public class UserverFileOperation {
     }
 
     public Result<UserverUploadFileUrl> generateFileUploadUrl(AccessAuth auth, UserverFileUpload upload) {
+        return generateFileUploadUrl(auth.getAccessId(), upload);
+    }
+
+    public Result<UserverUploadFileUrl> generateFileUploadUrl(String accessId, UserverFileUpload upload) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().generateFileUploadUrl(
                 credential.getId(),
                 context.authHeaders(),
-                new GenerateFileUploadUrl(auth.getAccessId(), upload.getMimeType(), upload.getOriginalFilename(), upload.getSize()))
+                new GenerateFileUploadUrl(accessId, upload.getMimeType(), upload.getOriginalFilename(), upload.getSize()))
                 .requireData("获取文件上传URL");
     }
 
