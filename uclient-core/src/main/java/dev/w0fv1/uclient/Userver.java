@@ -38,6 +38,7 @@ import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverFileUpload;
+import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverLoginData;
 import dev.w0fv1.uclient.value.UserverMailData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
@@ -115,6 +116,10 @@ public class Userver {
 
     public Result<UserverUploadFileUrl> generateWebsiteFileUploadUrl(UserverFileUpload upload) {
         return fileOperation.generateWebsiteFileUploadUrl(upload);
+    }
+
+    public Result<List<UserverFileData>> resolveFiles(String accessId, List<Long> fileIds) {
+        return fileOperation.resolveFiles(accessId, fileIds);
     }
 
     public Result<Void> deleteWebsiteFile(Long fileId, String downloadUrl) {

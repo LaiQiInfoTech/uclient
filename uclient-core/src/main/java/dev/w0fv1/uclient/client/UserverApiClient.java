@@ -13,6 +13,7 @@ import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
 import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
+import dev.w0fv1.uclient.dto.ResolveUserverFiles;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
@@ -40,6 +41,7 @@ import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
 import dev.w0fv1.uclient.value.UserverMailboxData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
+import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.UserverWallet;
@@ -102,6 +104,10 @@ public class UserverApiClient {
 
     public IResponse<UserverUploadFileUrl> generateFileUploadUrl(Long id, Map<String, String> headers, GenerateFileUploadUrl upload) {
         return post(config.getApiwUrl(), "/w/" + id + "/file/upload-url", headers, upload, UserverUploadFileUrl.class);
+    }
+
+    public IResponse<List<UserverFileData>> resolveFiles(Long id, Map<String, String> headers, ResolveUserverFiles request) {
+        return postList(config.getApiwUrl(), "/w/" + id + "/file/resolve", headers, request, UserverFileData.class);
     }
 
     public IResponse<Void> deleteFile(Long id, Map<String, String> headers, DeleteFile deleteFile) {
