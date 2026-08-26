@@ -1,6 +1,6 @@
 package dev.w0fv1.uclient.value;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import dev.w0fv1.uclient.value.eunm.ResponseAttachmentType;
 import org.junit.jupiter.api.Test;
 
