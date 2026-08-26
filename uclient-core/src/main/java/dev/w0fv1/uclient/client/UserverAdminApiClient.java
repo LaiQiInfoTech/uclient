@@ -1,7 +1,8 @@
 package dev.w0fv1.uclient.client;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.dto.SaveWebsiteDto;
 import dev.w0fv1.uclient.value.IResponse;
@@ -24,7 +25,7 @@ public class UserverAdminApiClient {
     private final ObjectMapper objectMapper;
 
     public UserverAdminApiClient(UserverConfig config) {
-        this(config, new OkHttpClient.Builder().build(), new ObjectMapper().findAndRegisterModules());
+        this(config, new OkHttpClient.Builder().build(), JsonMapper.shared());
     }
 
     public UserverAdminApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
