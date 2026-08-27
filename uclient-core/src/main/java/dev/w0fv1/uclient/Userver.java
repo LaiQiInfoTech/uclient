@@ -34,6 +34,7 @@ import dev.w0fv1.uclient.value.UThreadSectionData;
 import dev.w0fv1.uclient.value.UThreadSectionPage;
 import dev.w0fv1.uclient.value.UThreadData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
@@ -336,8 +337,21 @@ public class Userver {
         return threadOperation.listUThreadMessage(threadUuid, page, size);
     }
 
+    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, String viewerAccessId, Integer page, Integer size) {
+        return threadOperation.listUThreadMessage(threadUuid, viewerAccessId, page, size);
+    }
+
     public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage createUThreadMessage) {
         return threadOperation.createUThreadMessage(threadUuid, createUThreadMessage);
+    }
+
+    public Result<UThreadMessageLikeState> setUThreadMessageLike(
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        return threadOperation.setUThreadMessageLike(threadUuid, messageUuid, accessId, liked);
     }
 
     public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {

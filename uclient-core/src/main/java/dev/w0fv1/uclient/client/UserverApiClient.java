@@ -31,6 +31,7 @@ import dev.w0fv1.uclient.value.MediaTypeEnum;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
@@ -235,8 +236,12 @@ public class UserverApiClient {
         return patch(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid, headers, updateUThread, UThreadData.class);
     }
 
-    public IResponse<UThreadMessagePage> listUThreadMessage(Long id, Map<String, String> headers, String threadUuid, Integer page, Integer size) {
-        return get(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message?page=" + page + "&size=" + size, headers, UThreadMessagePage.class);
+    public IResponse<UThreadMessagePage> listUThreadMessage(Long id, Map<String, String> headers, String threadUuid, String viewerAccessId, Integer page, Integer size) {
+        String path = "/w/" + id + "/thread/" + threadUuid + "/message?page=" + page + "&size=" + size;
+        if (viewerAccessId != null && !viewerAccessId.isBlank()) {
+            path += "&viewerAccessId=" + URLEncoder.encode(viewerAccessId, StandardCharsets.UTF_8);
+        }
+        return get(config.getApiwUrl(), path, headers, UThreadMessagePage.class);
     }
 
     public IResponse<List<UThreadAiteUserData>> listUThreadAiteUser(Long id, Map<String, String> headers, String threadUuid) {
@@ -245,6 +250,22 @@ public class UserverApiClient {
 
     public IResponse<UThreadMessageData> createUThreadMessage(Long id, Map<String, String> headers, String threadUuid, CreateUThreadMessage createUThreadMessage) {
         return post(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message", headers, createUThreadMessage, UThreadMessageData.class);
+    }
+
+    public IResponse<UThreadMessageLikeState> setUThreadMessageLike(
+            Long id,
+            Map<String, String> headers,
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        String path = "/w/" + id + "/thread/" + threadUuid + "/message/" + messageUuid
+                + "/like?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8);
+        if (liked) {
+            return put(config.getApiwUrl(), path, headers, null, UThreadMessageLikeState.class);
+        }
+        return delete(config.getApiwUrl(), path, headers, null, UThreadMessageLikeState.class);
     }
 
     public IResponse<UThreadMessageData> updateUThreadMessageStatus(Long id, Map<String, String> headers, String messageUuid, Status status) {
@@ -303,6 +324,10 @@ public class UserverApiClient {
 
     private <T> IResponse<T> post(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
         return request("POST", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<T> put(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("PUT", baseUrl, path, headers, body, dataType);
     }
 
     public IResponse<Void> updateUserRoles(

@@ -19,6 +19,8 @@ public class UThreadMessageData {
     private String authorAccessId;
     private String authorName;
     private String authorAvatar;
+    private long likeCount;
+    private boolean likedByViewer;
     private Status status;
     private OffsetDateTime createdTime;
     private OffsetDateTime updatedTime;

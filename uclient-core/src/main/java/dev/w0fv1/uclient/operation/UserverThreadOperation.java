@@ -9,6 +9,7 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
@@ -97,9 +98,13 @@ public class UserverThreadOperation {
     }
 
     public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, Integer page, Integer size) {
+        return listUThreadMessage(threadUuid, null, page, size);
+    }
+
+    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, String viewerAccessId, Integer page, Integer size) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().listUThreadMessage(
-                credential.getId(), context.authHeaders(), threadUuid, Objects.requireNonNullElse(page, 0), Objects.requireNonNullElse(size, 50)).requireData("查询回复");
+                credential.getId(), context.authHeaders(), threadUuid, viewerAccessId, Objects.requireNonNullElse(page, 0), Objects.requireNonNullElse(size, 50)).requireData("查询回复");
     }
 
     public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage create) {
@@ -109,6 +114,18 @@ public class UserverThreadOperation {
         }
         return context.userverApiClient().createUThreadMessage(
                 credential.getId(), context.authHeaders(), threadUuid, create).requireData("创建回复");
+    }
+
+    public Result<UThreadMessageLikeState> setUThreadMessageLike(
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().setUThreadMessageLike(
+                credential.getId(), context.authHeaders(), threadUuid, messageUuid, accessId, liked)
+                .requireData(liked ? "点赞回复" : "取消回复点赞");
     }
 
     public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {
