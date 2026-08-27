@@ -2,6 +2,7 @@ package dev.w0fv1.uclient.value;
 
 import dev.w0fv1.uclient.value.eunm.Status;
 import dev.w0fv1.uclient.value.eunm.UThreadAccessMode;
+import dev.w0fv1.uclient.value.eunm.UThreadKind;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
@@ -24,6 +25,8 @@ public class UThreadData {
     private OffsetDateTime lastMessageTime;
     private Boolean pinned;
     private Boolean locked;
+    private UThreadKind kind;
+    private List<String> memberAccessIds = List.of();
     private UThreadAccessMode accessMode;
     private String allowedAccessIds;
     private Status status;

@@ -8,6 +8,7 @@ import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.DeleteFile;
@@ -30,6 +31,7 @@ import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.MediaTypeEnum;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
@@ -226,6 +228,24 @@ public class UserverApiClient {
 
     public IResponse<UThreadData> createUThread(Long id, Map<String, String> headers, CreateUThread createUThread) {
         return post(config.getApiwUrl(), "/w/" + id + "/thread", headers, createUThread, UThreadData.class);
+    }
+
+    public IResponse<UThreadData> createDirectUThread(Long id, Map<String, String> headers, CreateDirectUThread createUThread) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/direct", headers, createUThread, UThreadData.class);
+    }
+
+    public IResponse<List<UThreadInboxData>> listDirectUThreadInbox(Long id, Map<String, String> headers, String accessId) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/thread/direct/inbox?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, UThreadInboxData.class);
+    }
+
+    public IResponse<Void> markUThreadRead(Long id, Map<String, String> headers, String threadUuid, String accessId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
+
+    public IResponse<UThreadData> closeUThread(Long id, Map<String, String> headers, String threadUuid) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/close", headers, null, UThreadData.class);
     }
 
     public IResponse<UThreadData> getUThread(Long id, Map<String, String> headers, String threadUuid) {

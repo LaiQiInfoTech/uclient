@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.UpdateUThread;
@@ -8,6 +9,7 @@ import dev.w0fv1.uclient.dto.UpdateUThreadSection;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
@@ -80,6 +82,36 @@ public class UserverThreadOperation {
         }
         return context.userverApiClient().createUThread(
                 credential.getId(), context.authHeaders(), create).requireData("创建主题");
+    }
+
+    public Result<UThreadData> createDirectUThread(CreateDirectUThread create) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        if (create == null) {
+            return Result.fail("私聊主题不能为空");
+        }
+        return context.userverApiClient().createDirectUThread(
+                credential.getId(), context.authHeaders(), create).requireData("创建私聊主题");
+    }
+
+    public Result<List<UThreadInboxData>> listDirectUThreadInbox(String accessId) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        if (accessId == null || accessId.isBlank()) {
+            return Result.fail("用户不能为空");
+        }
+        return context.userverApiClient().listDirectUThreadInbox(
+                credential.getId(), context.authHeaders(), accessId).dataOrElse("查询私聊", List.of());
+    }
+
+    public Result<Void> markUThreadRead(String threadUuid, String accessId) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().markUThreadRead(
+                credential.getId(), context.authHeaders(), threadUuid, accessId).toResult("标记主题已读");
+    }
+
+    public Result<UThreadData> closeUThread(String threadUuid) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().closeUThread(
+                credential.getId(), context.authHeaders(), threadUuid).requireData("关闭主题");
     }
 
     public Result<UThreadData> getUThread(String uuid) {

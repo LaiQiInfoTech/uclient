@@ -6,6 +6,7 @@ import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.PostEmailData;
@@ -33,6 +34,7 @@ import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadSectionData;
 import dev.w0fv1.uclient.value.UThreadSectionPage;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
@@ -323,6 +325,22 @@ public class Userver {
 
     public Result<UThreadData> createUThread(CreateUThread createUThread) {
         return threadOperation.createUThread(createUThread);
+    }
+
+    public Result<UThreadData> createDirectUThread(CreateDirectUThread createUThread) {
+        return threadOperation.createDirectUThread(createUThread);
+    }
+
+    public Result<List<UThreadInboxData>> listDirectUThreadInbox(String accessId) {
+        return threadOperation.listDirectUThreadInbox(accessId);
+    }
+
+    public Result<Void> markUThreadRead(String threadUuid, String accessId) {
+        return threadOperation.markUThreadRead(threadUuid, accessId);
+    }
+
+    public Result<UThreadData> closeUThread(String threadUuid) {
+        return threadOperation.closeUThread(threadUuid);
     }
 
     public Result<UThreadData> getUThread(String threadUuid) {
