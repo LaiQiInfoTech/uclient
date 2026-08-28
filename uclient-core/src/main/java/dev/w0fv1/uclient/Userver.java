@@ -51,9 +51,9 @@ import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransaction;
 import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
-import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
@@ -279,8 +279,13 @@ public class Userver {
         return walletOperation.listTransactions(offset, size);
     }
 
-    public Result<UserverWalletTransaction> transferWebsiteWallet(TransferWebsiteWallet request) {
-        return walletOperation.transfer(request);
+    public Result<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
+            CreateWebsiteUserTransferRequest request) {
+        return walletOperation.createUserTransferRequest(request);
+    }
+
+    public Result<UserverWalletTransferRequest> transferWebsiteUserRequestIfSufficient(String requestUuid) {
+        return walletOperation.transferUserRequestIfSufficient(requestUuid);
     }
 
     public Result<UserverCashout> createWebsiteCashout(CreateWebsiteCashout request) {

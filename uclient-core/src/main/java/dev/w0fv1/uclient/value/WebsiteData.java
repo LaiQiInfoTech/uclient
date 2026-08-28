@@ -43,6 +43,10 @@ public class WebsiteData {
         return resolveCallbackUrl("mail");
     }
 
+    public String walletTransferCallbackUrl() {
+        return resolveCallbackUrl("wallet-transfer");
+    }
+
     public String resolveCallbackUrl(String eventPath) {
         String configuredDomain = StringUtils.trimToNull(domain);
         String configuredPrefix = StringUtils.trimToNull(callbackPathPrefix);

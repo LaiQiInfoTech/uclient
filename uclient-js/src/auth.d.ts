@@ -64,6 +64,7 @@ declare global {
     fetch: typeof fetch
     buildLoginLink(redirect?: string): string
     buildAccountLink(redirect?: string): string
+    buildWalletLink(redirect?: string): string
     checkTokenStatus(): string
     getState(): UserverAuthState
     on(type: "change", listener: (state: UserverAuthState) => void): () => void

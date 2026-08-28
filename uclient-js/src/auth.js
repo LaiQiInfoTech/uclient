@@ -351,6 +351,12 @@ export function createUserverAuth(input) {
     return url.toString();
   }
 
+  function buildWalletLink(redirect) {
+    const url = new URL(buildLoginLink(redirect));
+    url.searchParams.set("view", "wallet");
+    return url.toString();
+  }
+
   function login(options) {
     const url = buildLoginLink(options && options.redirect);
     root.location.assign(url);
@@ -487,6 +493,7 @@ export function createUserverAuth(input) {
     fetch: authenticatedFetch,
     buildLoginLink: buildLoginLink,
     buildAccountLink: buildAccountLink,
+    buildWalletLink: buildWalletLink,
     checkTokenStatus: checkTokenStatus,
     getState: getState,
     on: on,

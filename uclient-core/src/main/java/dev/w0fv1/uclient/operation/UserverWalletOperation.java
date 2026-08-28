@@ -1,10 +1,10 @@
 package dev.w0fv1.uclient.operation;
 
-import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransaction;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
@@ -37,10 +37,16 @@ public class UserverWalletOperation {
                 credential.getId(), context.authHeaders(), normalizedOffset, normalizedSize).requireData("查询站点U点流水");
     }
 
-    public Result<UserverWalletTransaction> transfer(TransferWebsiteWallet request) {
+    public Result<UserverWalletTransferRequest> createUserTransferRequest(CreateWebsiteUserTransferRequest request) {
         UserverWebsiteCredential credential = context.websiteCredential();
-        return context.userverApiClient().transferWebsiteWallet(
-                credential.getId(), context.authHeaders(), request).requireData("发放站点返佣");
+        return context.userverApiClient().createWebsiteUserTransferRequest(
+                credential.getId(), context.authHeaders(), request).requireData("创建用户转账请求");
+    }
+
+    public Result<UserverWalletTransferRequest> transferUserRequestIfSufficient(String requestUuid) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().transferWebsiteUserRequestIfSufficient(
+                credential.getId(), context.authHeaders(), requestUuid).requireData("执行用户转账请求");
     }
 
     public Result<UserverCashout> createCashout(CreateWebsiteCashout request) {

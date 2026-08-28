@@ -15,6 +15,7 @@ type AuthFactory = (config: Record<string, unknown>) => {
   login(options?: { redirect?: string }): string;
   logout(options?: { redirect?: string | false }): Promise<void>;
   buildAccountLink(redirect?: string): string;
+  buildWalletLink(redirect?: string): string;
   on(type: "change" | "event", listener: (value: unknown) => void): () => void;
   off(type: "change" | "event", listener: (value: unknown) => void): void;
   handleCallback(): Promise<{
@@ -299,6 +300,17 @@ describe("Userver browser auth SDK", () => {
     expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/regen/i");
     expect(accountUrl.searchParams.get("view")).toBe("home");
     expect(accountUrl.searchParams.get("topSafeArea")).toBe("24");
+  });
+
+  it("builds a site-scoped wallet link", () => {
+    const browser = createBrowser("http://localhost/app/bounty/");
+    const auth = loadFactory(browser)(config("bounty", 12));
+
+    const walletUrl = new URL(auth.buildWalletLink("/app/bounty/"));
+
+    expect(walletUrl.searchParams.get("id")).toBe("12");
+    expect(walletUrl.searchParams.get("redirect")).toBe("http://localhost/app/bounty/");
+    expect(walletUrl.searchParams.get("view")).toBe("wallet");
   });
 
   it("cleans callback credentials when redirect validation fails", async () => {

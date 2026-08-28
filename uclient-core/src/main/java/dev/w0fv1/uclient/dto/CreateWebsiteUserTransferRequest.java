@@ -10,7 +10,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 @Data
-public class TransferWebsiteWallet {
+public class CreateWebsiteUserTransferRequest {
     @NotBlank
     @Size(max = 256)
     private String userAccessId;

@@ -7,6 +7,7 @@ import dev.w0fv1.uclient.value.UserverMailNotify;
 import dev.w0fv1.uclient.value.UserverPaymentNotify;
 import dev.w0fv1.uclient.value.UserverThreadNotify;
 import dev.w0fv1.uclient.value.UserverUserUpdate;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
@@ -41,10 +42,12 @@ public final class UserverSiteRoutes {
             routes.GET(callback + "/user-update", UserverSiteRoutes::ping);
             routes.GET(callback + "/thread", UserverSiteRoutes::ping);
             routes.GET(callback + "/mail", UserverSiteRoutes::ping);
+            routes.GET(callback + "/wallet-transfer", UserverSiteRoutes::ping);
             routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
             routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
             routes.POST(callback + "/thread", request -> thread(request, site, siteCallbacks));
             routes.POST(callback + "/mail", request -> mail(request, site, siteCallbacks));
+            routes.POST(callback + "/wallet-transfer", request -> walletTransfer(request, site, siteCallbacks));
         }
         return routes.build();
     }
@@ -142,6 +145,24 @@ public final class UserverSiteRoutes {
             return ServerResponse.badRequest().body("fail: mail notify is invalid");
         }
         return execute(() -> callbacks.handleMail(notify));
+    }
+
+    private static ServerResponse walletTransfer(
+            ServerRequest request,
+            UserverSite site,
+            UserverSiteCallbacks callbacks) {
+        ServerResponse authenticationFailure = authenticate(request, site);
+        if (authenticationFailure != null) {
+            return authenticationFailure;
+        }
+        if (!callbacks.supportsWalletTransfer()) {
+            return unsupported(site, "wallet-transfer");
+        }
+        UserverWalletTransferRequest notify = body(request, UserverWalletTransferRequest.class);
+        if (notify == null || notify.getUuid() == null || notify.getUuid().isBlank()) {
+            return ServerResponse.badRequest().body("fail: wallet transfer notify is invalid");
+        }
+        return execute(() -> callbacks.handleWalletTransfer(notify));
     }
 
     private static ServerResponse authenticate(ServerRequest request, UserverSite site) {

@@ -7,6 +7,7 @@ import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.UserverUserUpdate;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -212,6 +213,28 @@ class UserverSiteRoutesTest {
                 dev.w0fv1.uclient.value.eunm.Role.ADMIN);
         assertThat(handled.get().websiteUserStatus())
                 .isEqualTo(dev.w0fv1.uclient.value.eunm.Status.PREVIEW);
+    }
+
+    @Test
+    void walletTransferCallbackIsSiteScoped() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<UserverWalletTransferRequest> handled = new AtomicReference<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha", callbacks -> callbacks.walletTransfer(notify -> {
+                    handled.set(notify);
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+
+        mvc.perform(post("/api/alpha/userver/callback/wallet-transfer")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"uuid\":\"transfer-1\",\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+
+        assertThat(handled.get().getUuid()).isEqualTo("transfer-1");
     }
 
     @Test

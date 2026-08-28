@@ -19,7 +19,7 @@ import dev.w0fv1.uclient.dto.ResolveUserverFiles;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
-import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
@@ -49,8 +49,8 @@ import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransaction;
 import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
 import dev.w0fv1.uclient.value.eunm.Status;
@@ -186,8 +186,17 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/wallet/transaction?offset=" + offset + "&size=" + size, headers, UserverWalletTransactionPage.class);
     }
 
-    public IResponse<UserverWalletTransaction> transferWebsiteWallet(Long id, Map<String, String> headers, TransferWebsiteWallet request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer", headers, request, UserverWalletTransaction.class);
+    public IResponse<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
+            Long id, Map<String, String> headers, CreateWebsiteUserTransferRequest request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user", headers,
+                request, UserverWalletTransferRequest.class);
+    }
+
+    public IResponse<UserverWalletTransferRequest> transferWebsiteUserRequestIfSufficient(
+            Long id, Map<String, String> headers, String requestUuid) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user/"
+                + requestUuid + "/transfer-if-sufficient", headers, null,
+                UserverWalletTransferRequest.class);
     }
 
     public IResponse<UserverCashout> createWebsiteCashout(Long id, Map<String, String> headers, CreateWebsiteCashout request) {
