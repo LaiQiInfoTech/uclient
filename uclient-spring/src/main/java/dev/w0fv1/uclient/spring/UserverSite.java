@@ -24,6 +24,7 @@ public final class UserverSite extends Userver {
     private final String apiPrefix;
     private final String callbackPathPrefix;
     private final String publicUserverOrigin;
+    private final boolean mainSite;
     private final UserverConfig config;
     private final UserverApiClient apiClient;
     private final UserverAdminApiClient adminApiClient;
@@ -36,6 +37,7 @@ public final class UserverSite extends Userver {
         this.apiPrefix = builder.apiPrefix;
         this.callbackPathPrefix = builder.callbackPathPrefix;
         this.publicUserverOrigin = builder.publicUserverOrigin;
+        this.mainSite = builder.mainSite;
         this.config = builder.config;
         this.apiClient = apiClient;
         this.adminApiClient = new UserverAdminApiClient(builder.config);
@@ -68,6 +70,10 @@ public final class UserverSite extends Userver {
 
     public String publicUserverOrigin() {
         return publicUserverOrigin;
+    }
+
+    public boolean mainSite() {
+        return mainSite;
     }
 
     public UserverConfig config() {
@@ -166,6 +172,7 @@ public final class UserverSite extends Userver {
         private String callbackPathPrefix;
         private String publicUserverOrigin;
         private UserverApiClient apiClient;
+        private boolean mainSite;
 
         private Builder(
                 String name,
@@ -192,6 +199,11 @@ public final class UserverSite extends Userver {
 
         public Builder publicUserverOrigin(String publicUserverOrigin) {
             this.publicUserverOrigin = requireOrigin(publicUserverOrigin);
+            return this;
+        }
+
+        Builder mainSite() {
+            this.mainSite = true;
             return this;
         }
 

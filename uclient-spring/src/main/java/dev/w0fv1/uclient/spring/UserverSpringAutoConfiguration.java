@@ -3,6 +3,7 @@ package dev.w0fv1.uclient.spring;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -17,6 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import java.util.List;
 import java.time.Clock;
 import java.time.Duration;
+import org.springframework.core.Ordered;
 
 @AutoConfiguration
 @ConditionalOnClass(WebMvcConfigurer.class)
@@ -74,5 +76,19 @@ public class UserverSpringAutoConfiguration {
             List<UserverSite> sites,
             List<UserverCallbackContributor> contributors) {
         return UserverSiteRoutes.create(sites, contributors);
+    }
+
+    @Bean
+    public FilterRegistrationBean<UserverContentLogFilter> userverContentLogFilter(
+            List<UserverSite> sites,
+            @Value("${userver.content-log.enabled:true}") boolean enabled) {
+        UserverSite mainSite = enabled
+                ? sites.stream().filter(UserverSite::mainSite).findFirst().orElse(null)
+                : null;
+        FilterRegistrationBean<UserverContentLogFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new UserverContentLogFilter(mainSite));
+        registration.addUrlPatterns("/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 30);
+        return registration;
     }
 }

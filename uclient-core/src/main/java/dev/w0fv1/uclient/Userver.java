@@ -3,6 +3,7 @@ package dev.w0fv1.uclient;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
@@ -20,6 +21,7 @@ import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
 import dev.w0fv1.uclient.operation.UserverEventLogOperation;
+import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
 import dev.w0fv1.uclient.operation.UserverFileOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
@@ -71,6 +73,7 @@ public class Userver {
     private final UserverPaymentOperation paymentOperation;
     private final UserverThreadOperation threadOperation;
     private final UserverEventLogOperation eventLogOperation;
+    private final UserverHttpContentLogOperation httpContentLogOperation;
     private final UserverTrackingOperation trackingOperation;
     private final UserverRssOperation rssOperation;
     private final UserverWalletOperation walletOperation;
@@ -88,6 +91,7 @@ public class Userver {
         this.paymentOperation = new UserverPaymentOperation(context);
         this.threadOperation = new UserverThreadOperation(context);
         this.eventLogOperation = new UserverEventLogOperation(context);
+        this.httpContentLogOperation = new UserverHttpContentLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
@@ -387,6 +391,10 @@ public class Userver {
 
     public Result<Void> createEventLog(CreateEventLog createEventLog) {
         return eventLogOperation.createEventLog(createEventLog);
+    }
+
+    public Result<Void> createHttpContentLog(CreateHttpContentLog log) {
+        return httpContentLogOperation.create(log);
     }
 
     public Result<Void> track(String key) {

@@ -44,5 +44,6 @@ class UserverSiteFactoryTest {
 
         assertThat(site.apiPrefix()).isEqualTo("/api/userver");
         assertThat(site.callbackPathPrefix()).isEqualTo("/userver/callback");
+        assertThat(site.mainSite()).isTrue();
     }
 }

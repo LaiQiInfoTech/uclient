@@ -5,6 +5,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
@@ -303,6 +304,10 @@ public class UserverApiClient {
 
     public IResponse<Void> createEventLog(Long id, Map<String, String> headers, CreateEventLog createEventLog) {
         return post(config.getApiwUrl(), "/w/" + id + "/event_log", headers, createEventLog, Void.class);
+    }
+
+    public IResponse<Void> createHttpContentLog(Long id, Map<String, String> headers, CreateHttpContentLog log) {
+        return post(config.getApiwUrl(), "/w/" + id + "/http_content_log", headers, log, Void.class);
     }
 
     public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
