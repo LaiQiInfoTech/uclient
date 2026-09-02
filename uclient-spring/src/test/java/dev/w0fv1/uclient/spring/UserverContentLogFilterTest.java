@@ -8,11 +8,14 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,7 +43,7 @@ class UserverContentLogFilterTest {
         });
 
         ArgumentCaptor<CreateHttpContentLog> captor = ArgumentCaptor.forClass(CreateHttpContentLog.class);
-        verify(site).createHttpContentLog(captor.capture());
+        verify(site, timeout(1000)).createHttpContentLog(captor.capture());
         CreateHttpContentLog log = captor.getValue();
         assertThat(log.getPath()).isEqualTo("/api/order");
         assertThat(log.getRequestBody()).contains("tester").doesNotContain("secret");
@@ -74,9 +77,34 @@ class UserverContentLogFilterTest {
                 wrappedRequest.getParameter("message"));
 
         ArgumentCaptor<CreateHttpContentLog> captor = ArgumentCaptor.forClass(CreateHttpContentLog.class);
-        verify(site).createHttpContentLog(captor.capture());
+        verify(site, timeout(1000)).createHttpContentLog(captor.capture());
         assertThat(captor.getValue().getRequestBody())
                 .contains("type=REPORT", "message=test", "token=[REDACTED]")
                 .doesNotContain("token=secret");
+    }
+
+    @Test
+    void doesNotBlockTheBusinessResponseWhileUserverIsSlow() throws Exception {
+        CountDownLatch submissionStarted = new CountDownLatch(1);
+        CountDownLatch releaseSubmission = new CountDownLatch(1);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/ping");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(site.createHttpContentLog(any())).thenAnswer(invocation -> {
+            submissionStarted.countDown();
+            releaseSubmission.await(5, TimeUnit.SECONDS);
+            return Result.success(null);
+        });
+
+        try {
+            long started = System.nanoTime();
+            filter.doFilter(request, response,
+                    (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("pong"));
+
+            assertThat(submissionStarted.await(1, TimeUnit.SECONDS)).isTrue();
+            assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)).isLessThan(1000);
+            assertThat(response.getContentAsString()).isEqualTo("pong");
+        } finally {
+            releaseSubmission.countDown();
+        }
     }
 }

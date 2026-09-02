@@ -23,6 +23,10 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 public final class UserverContentLogFilter extends OncePerRequestFilter {
@@ -33,9 +37,18 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
     private static final Pattern FORM_SECRET = Pattern.compile(
             "(?i)(^|&)(password|token|secret|code|authorization|cookie|session)=[^&]*");
     private final UserverSite site;
+    private final ExecutorService submissionExecutor;
 
     public UserverContentLogFilter(UserverSite site) {
         this.site = site;
+        submissionExecutor = new ThreadPoolExecutor(
+                1,
+                4,
+                60,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(128),
+                Thread.ofVirtual().name("userver-content-log-", 0).factory(),
+                new ThreadPoolExecutor.AbortPolicy());
     }
 
     @Override
@@ -74,19 +87,7 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
             byte[] responseBytes = cachedResponse.getContentAsByteArray();
             CreateHttpContentLog contentLog = buildLog(cachedRequest, cachedResponse, responseBytes, started);
             cachedResponse.copyBodyToResponse();
-            try {
-                Result<Void> result = site.createHttpContentLog(contentLog);
-                if (result.isFailed()) {
-                    log.error(
-                            "Userver HTTP content log submission failed: method={}, path={}, code={}, message={}",
-                            request.getMethod(),
-                            request.getRequestURI(),
-                            result.getCode(),
-                            result.getMessage());
-                }
-            } catch (RuntimeException exception) {
-                log.error("Userver HTTP content log submission failed: method={}, path={}", request.getMethod(), request.getRequestURI(), exception);
-            }
+            submit(contentLog, request.getMethod(), request.getRequestURI());
         }
         if (failure instanceof IOException exception) {
             throw exception;
@@ -99,6 +100,41 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         }
         if (failure instanceof Error error) {
             throw error;
+        }
+    }
+
+    @Override
+    public void destroy() {
+        submissionExecutor.shutdown();
+        try {
+            if (!submissionExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                submissionExecutor.shutdownNow();
+            }
+        } catch (InterruptedException exception) {
+            submissionExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void submit(CreateHttpContentLog contentLog, String method, String path) {
+        try {
+            submissionExecutor.execute(() -> {
+                try {
+                    Result<Void> result = site.createHttpContentLog(contentLog);
+                    if (result.isFailed()) {
+                        log.error(
+                                "Userver HTTP content log submission failed: method={}, path={}, code={}, message={}",
+                                method,
+                                path,
+                                result.getCode(),
+                                result.getMessage());
+                    }
+                } catch (RuntimeException exception) {
+                    log.error("Userver HTTP content log submission failed: method={}, path={}", method, path, exception);
+                }
+            });
+        } catch (RuntimeException exception) {
+            log.error("Userver HTTP content log submission rejected: method={}, path={}", method, path, exception);
         }
     }
 
