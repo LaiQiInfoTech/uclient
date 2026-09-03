@@ -78,8 +78,23 @@ class UserverContentLogFilterTest {
     void excludesUserverInfrastructureEndpoints() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apiw/w/1/http_content_log");
         MockHttpServletResponse response = new MockHttpServletResponse();
+        when(site.isContentLogPathExcluded("/apiw/w/1/http_content_log")).thenReturn(true);
 
         filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("ok"));
+
+        verify(site, never()).createHttpContentLog(any());
+        assertThat(response.getContentAsString()).isEqualTo("ok");
+    }
+
+    @Test
+    void excludesApplicationConfiguredContentLogPaths() throws Exception {
+        String path = "/api/clash/node/0123456789abcdef0123456789abcdef/authorization";
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(site.isContentLogPathExcluded(path)).thenReturn(true);
+
+        filter.doFilter(request, response,
+                (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("ok"));
 
         verify(site, never()).createHttpContentLog(any());
         assertThat(response.getContentAsString()).isEqualTo("ok");

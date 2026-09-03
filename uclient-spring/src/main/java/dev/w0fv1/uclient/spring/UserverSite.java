@@ -10,14 +10,28 @@ import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.http.server.PathContainer;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public final class UserverSite extends Userver {
+    private static final List<PathPattern> DEFAULT_CONTENT_LOG_EXCLUSIONS = List.of(
+            "/apiw/**",
+            "/apim/**",
+            "/static/**",
+            "/assets/**",
+            "/VAADIN/**",
+            "/favicon.ico",
+            "/ping",
+            "/health").stream().map(PathPatternParser.defaultInstance::parse).toList();
     private static final String USER_INFO_CACHE_KEY = "user-info";
     private static final String RESPONSE_ATTACHMENT_CACHE_KEY = "response-attachment";
     private final String name;
@@ -30,6 +44,7 @@ public final class UserverSite extends Userver {
     private final UserverAdminApiClient adminApiClient;
     private final Cache userInfoCache;
     private final Cache responseAttachmentCache;
+    private final ConcurrentMap<String, PathPattern> contentLogExclusions = new ConcurrentHashMap<>();
 
     private UserverSite(Builder builder, UserverApiClient apiClient) {
         super(builder.config, apiClient);
@@ -86,6 +101,22 @@ public final class UserverSite extends Userver {
 
     public UserverAdminApiClient adminApiClient() {
         return adminApiClient;
+    }
+
+    public UserverSite addExcludeContentLogPath(String pathPattern) {
+        String value = pathPattern == null ? null : pathPattern.trim();
+        if (value == null || value.isEmpty() || !value.startsWith("/") || value.startsWith("//")
+                || value.contains("?") || value.contains("#")) {
+            throw new IllegalArgumentException("contentLogPathPattern is invalid");
+        }
+        contentLogExclusions.computeIfAbsent(value, PathPatternParser.defaultInstance::parse);
+        return this;
+    }
+
+    boolean isContentLogPathExcluded(String path) {
+        PathContainer requestPath = PathContainer.parsePath(path);
+        return DEFAULT_CONTENT_LOG_EXCLUSIONS.stream().anyMatch(pattern -> pattern.matches(requestPath))
+                || contentLogExclusions.values().stream().anyMatch(pattern -> pattern.matches(requestPath));
     }
 
     public String buildLoginLink(String fallbackOrigin, String redirect) {

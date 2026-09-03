@@ -61,14 +61,7 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         if (path == null) {
             return true;
         }
-        return path.startsWith("/apiw/")
-                || path.startsWith("/apim/")
-                || path.startsWith("/static/")
-                || path.startsWith("/assets/")
-                || path.startsWith("/VAADIN/")
-                || path.equals("/favicon.ico")
-                || path.equals("/ping")
-                || path.equals("/health");
+        return site.isContentLogPathExcluded(path);
     }
 
     @Override
