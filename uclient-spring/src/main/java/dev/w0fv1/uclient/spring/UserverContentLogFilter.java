@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
+import dev.w0fv1.uclient.util.HttpContentLogText;
 import dev.w0fv1.uclient.value.Result;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -182,9 +183,11 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         }
         String value = new String(bytes, charset);
         if (contentType.toLowerCase(Locale.ROOT).startsWith("application/x-www-form-urlencoded")) {
-            return maskForm(value);
+            value = maskForm(value);
+        } else {
+            value = JSON_SECRET.matcher(value).replaceAll("$1\"[REDACTED]\"");
         }
-        return JSON_SECRET.matcher(value).replaceAll("$1\"[REDACTED]\"");
+        return HttpContentLogText.escapeNullCharacters(value);
     }
 
     private boolean isText(String contentType) {

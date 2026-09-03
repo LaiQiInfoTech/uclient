@@ -53,6 +53,28 @@ class UserverContentLogFilterTest {
     }
 
     @Test
+    void escapesNullCharactersInCapturedBodiesWithoutChangingResponse() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/content");
+        request.setContentType("text/plain");
+        request.setContent(new byte[]{'r', 0, 'q'});
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        byte[] responseBody = new byte[]{'a', 0, 'b'};
+        when(site.createHttpContentLog(any())).thenReturn(Result.success(null));
+
+        filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> {
+            wrappedRequest.getInputStream().readAllBytes();
+            wrappedResponse.setContentType("text/plain");
+            wrappedResponse.getOutputStream().write(responseBody);
+        });
+
+        ArgumentCaptor<CreateHttpContentLog> captor = ArgumentCaptor.forClass(CreateHttpContentLog.class);
+        verify(site, timeout(1000)).createHttpContentLog(captor.capture());
+        assertThat(captor.getValue().getRequestBody()).isEqualTo("r\\u0000q");
+        assertThat(captor.getValue().getResponseBody()).isEqualTo("a\\u0000b");
+        assertThat(response.getContentAsByteArray()).containsExactly(responseBody);
+    }
+
+    @Test
     void excludesUserverInfrastructureEndpoints() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apiw/w/1/http_content_log");
         MockHttpServletResponse response = new MockHttpServletResponse();
