@@ -23,15 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public final class UserverSite extends Userver {
-    private static final List<PathPattern> DEFAULT_CONTENT_LOG_EXCLUSIONS = List.of(
-            "/apiw/**",
-            "/apim/**",
-            "/static/**",
-            "/assets/**",
-            "/VAADIN/**",
-            "/favicon.ico",
-            "/ping",
-            "/health").stream().map(PathPatternParser.defaultInstance::parse).toList();
     private static final String USER_INFO_CACHE_KEY = "user-info";
     private static final String RESPONSE_ATTACHMENT_CACHE_KEY = "response-attachment";
     private final String name;
@@ -115,8 +106,7 @@ public final class UserverSite extends Userver {
 
     boolean isContentLogPathExcluded(String path) {
         PathContainer requestPath = PathContainer.parsePath(path);
-        return DEFAULT_CONTENT_LOG_EXCLUSIONS.stream().anyMatch(pattern -> pattern.matches(requestPath))
-                || contentLogExclusions.values().stream().anyMatch(pattern -> pattern.matches(requestPath));
+        return contentLogExclusions.values().stream().anyMatch(pattern -> pattern.matches(requestPath));
     }
 
     public String buildLoginLink(String fallbackOrigin, String redirect) {

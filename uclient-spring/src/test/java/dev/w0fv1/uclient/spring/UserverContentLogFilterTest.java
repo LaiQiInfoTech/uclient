@@ -87,6 +87,35 @@ class UserverContentLogFilterTest {
     }
 
     @Test
+    void excludesPageAndStaticResourceRequests() throws Exception {
+        for (String path : new String[]{"/manage/", "/page/index", "/uauth/assets/index.css"}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            filter.doFilter(request, response,
+                    (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("page"));
+
+            assertThat(response.getContentAsString()).isEqualTo("page");
+        }
+
+        verify(site, never()).isContentLogPathExcluded(any());
+        verify(site, never()).createHttpContentLog(any());
+    }
+
+    @Test
+    void doesNotTreatAnApiPrefixLookalikeAsAnApiRequest() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/apiary/catalog");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response,
+                (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("page"));
+
+        verify(site, never()).isContentLogPathExcluded(any());
+        verify(site, never()).createHttpContentLog(any());
+        assertThat(response.getContentAsString()).isEqualTo("page");
+    }
+
+    @Test
     void excludesApplicationConfiguredContentLogPaths() throws Exception {
         String path = "/api/clash/node/0123456789abcdef0123456789abcdef/authorization";
         MockHttpServletRequest request = new MockHttpServletRequest("GET", path);

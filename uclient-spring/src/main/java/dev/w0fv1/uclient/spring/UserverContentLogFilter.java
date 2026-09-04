@@ -61,6 +61,9 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         if (path == null) {
             return true;
         }
+        if (!path.startsWith("/api/")) {
+            return true;
+        }
         return site.isContentLogPathExcluded(path);
     }
 
