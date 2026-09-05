@@ -22,8 +22,8 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
     static final String SITE_ATTRIBUTE =
             UserverSiteAccessTokenArgumentResolver.class.getName() + ".site";
     private final Map<String, UserverSite> sitesByName;
-    private final AccessTokenUtils tokenUtils = new AccessTokenUtils();
-    private final AccessAuthorizer authorizer = new AccessAuthorizer();
+    private static final AccessTokenUtils tokenUtils = new AccessTokenUtils();
+    private static final AccessAuthorizer authorizer = new AccessAuthorizer();
 
     public UserverSiteAccessTokenArgumentResolver(List<UserverSite> sites) {
         Map<String, UserverSite> bindings = new LinkedHashMap<>();
@@ -55,6 +55,14 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         }
 
         String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
+        AccessAuth auth = authenticate(site, token, webRequest.getHeader(UserverRequestHeaders.DEVICE_ID), access.role());
+        webRequest.setAttribute(AUTH_ATTRIBUTE, auth, NativeWebRequest.SCOPE_REQUEST);
+        webRequest.setAttribute(SITE_ATTRIBUTE, site, NativeWebRequest.SCOPE_REQUEST);
+        return auth;
+    }
+
+    static AccessAuth authenticate(UserverSite site, String token, String deviceId,
+                                   dev.w0fv1.uclient.value.eunm.Role role) {
         AccessAuth auth = AccessAuth.AnonymousAccessAuth();
         if (token != null && !token.isBlank()) {
             auth = tokenUtils.decodeAuthorizationHeader(
@@ -62,16 +70,14 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
                     UserverTokenAudience.website(site.config().getWebsiteCredential().getUuid()),
                     site.config().getUserTokenSecret());
         }
-        auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));
+        auth.setDeviceId(deviceId);
 
         AccessAuthorizer.AuthResult result = authorizer.authorize(
                 auth,
-                access.role());
+                role);
         if (result != AccessAuthorizer.AuthResult.PASS) {
             throw new AccessControlException(result);
         }
-        webRequest.setAttribute(AUTH_ATTRIBUTE, auth, NativeWebRequest.SCOPE_REQUEST);
-        webRequest.setAttribute(SITE_ATTRIBUTE, site, NativeWebRequest.SCOPE_REQUEST);
         return auth;
     }
 }

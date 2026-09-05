@@ -37,6 +37,24 @@ type AuthConnector = (config: Record<string, unknown>) => Promise<{
 }>;
 
 describe("Userver browser auth SDK", () => {
+  it("automatically binds the native device after a login callback and detaches before logout", async () => {
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    const browser = createBrowser("http://localhost/app/regen/?access_token=" + token);
+    Object.assign(browser, { webShell: { jiguang: { getState: async () => ({
+      enabled: true, privacyConsent: "granted", notificationPermission: "granted",
+      installationId: "install", registrationId: "push",
+    }) } } });
+    const fetcher = vi.fn(async () => new Response('{"isf":false}'));
+    const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost",
+      storagePrefix: "regen", redirect: "/app/regen/", notificationDevicePath: "/api/regen/userver/notification/device", fetch: fetcher });
+    await auth.handleCallback();
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(fetcher.mock.calls[0]).toBeDefined();
+    await auth.logout({ redirect: false });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
+  });
+
   it("exports the public API from the npm module entry", () => {
     expect(createUserverAuth).toBeTypeOf("function");
     expect(connectUserverAuth).toBeTypeOf("function");

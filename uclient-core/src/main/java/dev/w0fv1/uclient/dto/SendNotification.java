@@ -1,0 +1,16 @@
+package dev.w0fv1.uclient.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record SendNotification(
+        @NotBlank @Size(max = 256) String accessId,
+        @NotBlank @Size(max = 255) String eventId,
+        @NotBlank @Size(max = 255) String title,
+        @NotBlank @Size(max = 2000) String body,
+        @NotBlank @Size(max = 1000) String path,
+        @Size(max = 255) String coalescingKey) {
+    public SendNotification(String accessId, String eventId, String title, String body, String path) {
+        this(accessId, eventId, title, body, path, null);
+    }
+}

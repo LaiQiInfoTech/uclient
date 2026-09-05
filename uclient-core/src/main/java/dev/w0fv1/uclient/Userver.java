@@ -1,5 +1,11 @@
 package dev.w0fv1.uclient;
 
+import dev.w0fv1.uclient.operation.UserverNotificationOperation;
+import dev.w0fv1.uclient.dto.SendNotification;
+import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
+import dev.w0fv1.uclient.value.UserverNotification;
+import java.util.UUID;
+
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
@@ -66,6 +72,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public class Userver {
+    private final UserverNotificationOperation notificationOperation;
     private final UserverCallbackOperation callbackOperation;
     private final UserverFileOperation fileOperation;
     private final UserverUserOperation userOperation;
@@ -84,6 +91,7 @@ public class Userver {
 
     public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         UserverContext context = new UserverContext(userverConfig, userverApiClient);
+        this.notificationOperation = new UserverNotificationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
         this.userOperation = new UserverUserOperation(context);
@@ -95,6 +103,30 @@ public class Userver {
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
+    }
+
+    public Result<UUID> sendNotification(SendNotification notification) {
+        return notificationOperation.send(notification);
+    }
+
+    public Result<Void> bindNotificationDevice(String accessId, RegisterNotificationDevice device) {
+        return notificationOperation.bind(accessId, device);
+    }
+
+    public Result<Boolean> disableNotificationDevice(String accessId, String application, String installation) {
+        return notificationOperation.disable(accessId, application, installation);
+    }
+
+    public Result<List<UserverNotification>> notificationInbox(String accessId, int offset, int limit) {
+        return notificationOperation.inbox(accessId, offset, limit);
+    }
+
+    public Result<Long> unreadNotifications(String accessId) {
+        return notificationOperation.unread(accessId);
+    }
+
+    public Result<Boolean> readNotification(String accessId, UUID id) {
+        return notificationOperation.read(accessId, id);
     }
 
     public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {

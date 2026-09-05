@@ -1,5 +1,6 @@
 import { createUserverTracker } from "./tracking.js";
 import { getUserverDeviceId } from "./device.js";
+import { createNotificationBinding } from "./notifications.js";
 
 const root = typeof window === "undefined" ? globalThis : window;
 
@@ -61,6 +62,8 @@ export async function connectUserverAuth(input) {
       expirationWindow: settings.expirationWindow,
       topSafeArea: topSafeArea,
       fetch: fetcher,
+      notificationDevicePath: body.data.notificationDevicePath,
+      notificationApplication: settings.notificationApplication || "android",
     });
     const result = await auth.start();
     if (result.handled && result.redirect) {
@@ -94,6 +97,16 @@ export function createUserverAuth(input) {
   const tokenKey = config.storagePrefix + ":access_token";
   const infoKey = config.storagePrefix + ":info";
   let loginStarted = false;
+  const notificationBinding = createNotificationBinding({
+    root, path: config.notificationDevicePath, application: config.notificationApplication,
+    tokenHeader: config.tokenHeader, fetch: config.fetch,
+    credentials: () => {
+      const token = getAccessToken();
+      const payload = token && decodeJwtPayload(token);
+      if (!payload?.accessId || typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) return null;
+      return { token, owner: payload.accessId };
+    },
+  });
 
   function getAccessToken() {
     return normalizeText(root.localStorage.getItem(tokenKey));
@@ -364,6 +377,7 @@ export function createUserverAuth(input) {
   }
 
   async function logout(options) {
+    await notificationBinding.detach();
     clear();
     const redirect =
       !options || options.redirect === undefined
@@ -379,6 +393,7 @@ export function createUserverAuth(input) {
   async function handleCallback() {
     const url = new URL(root.location.href);
     if (url.searchParams.get("userver_logout") === "1") {
+      await notificationBinding.detach();
       clear();
       url.searchParams.delete("userver_logout");
       return {
@@ -414,6 +429,7 @@ export function createUserverAuth(input) {
 
   async function start() {
     const callback = await handleCallback();
+    void notificationBinding.sync();
     if (callback.handled) {
       return callback;
     }
@@ -456,6 +472,7 @@ export function createUserverAuth(input) {
   }
 
   function emit() {
+    void notificationBinding.sync();
     const state = getState();
     changeListeners.forEach(function (listener) {
       listener(state);
@@ -537,6 +554,9 @@ function normalizeConfig(input) {
     expirationWindow: expirationWindow,
     topSafeArea: normalizeTopSafeArea(input.topSafeArea),
     fetch: input.fetch || root.fetch.bind(root),
+    notificationDevicePath: input.notificationDevicePath
+      ? requireLocalPath(input.notificationDevicePath, "notificationDevicePath") : null,
+    notificationApplication: input.notificationApplication || "android",
   });
 }
 

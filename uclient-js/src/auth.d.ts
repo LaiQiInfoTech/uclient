@@ -14,6 +14,14 @@ export function getUserverDeviceIdentity(): Promise<UserverDeviceIdentity>
 
 export function getUserverDeviceId(): Promise<string>
 
+export type UserverNotificationBinding = {
+  sync(): Promise<void>
+  detach(): Promise<void>
+  dispose(): void
+}
+
+export function createUserverNotificationBinding(config: Record<string, unknown>): UserverNotificationBinding
+
 export type UserverBehavior = {
   key: string
 }
@@ -81,6 +89,7 @@ declare global {
       websiteId: number
       userverOrigin: string
       trackPath: string
+      notificationDevicePath: string
     }
   }
 
@@ -93,6 +102,7 @@ declare global {
     tokenHeader?: string
     expirationWindow?: number
     topSafeArea?: number
+    notificationApplication?: string
     fetch?: typeof fetch
   }
 

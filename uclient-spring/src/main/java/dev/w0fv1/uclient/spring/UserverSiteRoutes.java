@@ -38,6 +38,8 @@ public final class UserverSiteRoutes {
             String callback = site.callbackPathPrefix();
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
             routes.POST(api + "/track", request -> track(request, site));
+            routes.PUT(api + "/notification/device", request -> notificationDevice(request, site));
+            routes.DELETE(api + "/notification/device", request -> notificationDevice(request, site));
             routes.GET(callback + "/payment", UserverSiteRoutes::ping);
             routes.GET(callback + "/user-update", UserverSiteRoutes::ping);
             routes.GET(callback + "/thread", UserverSiteRoutes::ping);
@@ -59,7 +61,31 @@ public final class UserverSiteRoutes {
         }
         Long websiteId = site.config().getWebsiteCredential().getId();
         return ServerResponse.ok().body(IResponse.success(
-                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track")));
+                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track", site.apiPrefix() + "/notification/device")));
+    }
+
+    private static ServerResponse notificationDevice(ServerRequest request, UserverSite site) {
+        try {
+            var auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.ACCESS_AUTHORIZATION),
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.DEVICE_ID),
+                    dev.w0fv1.uclient.value.eunm.Role.USER);
+            if (request.method() == org.springframework.http.HttpMethod.DELETE) {
+                String application = request.param("application").orElse("");
+                String installation = request.param("installation").orElse("");
+                if (application.isBlank() || application.length() > 64 || installation.isBlank() || installation.length() > 64) {
+                    return ServerResponse.badRequest().body(IResponse.fail("bad_request", "设备标识无效"));
+                }
+                return ServerResponse.ok().body(IResponse.fromResult(site.disableNotificationDevice(auth.getAccessId(), application, installation)));
+            }
+            var device = body(request, dev.w0fv1.uclient.dto.RegisterNotificationDevice.class);
+            if (device == null) {
+                return ServerResponse.badRequest().body(IResponse.fail("bad_request", "设备信息无效"));
+            }
+            return ServerResponse.ok().body(IResponse.fromResult(site.bindNotificationDevice(auth.getAccessId(), device)));
+        } catch (dev.w0fv1.uclient.authorizer.AccessControlException failure) {
+            return ServerResponse.status(HttpStatus.UNAUTHORIZED).body(IResponse.fail(failure.getCode(), failure.getMessage()));
+        }
     }
 
     private static ServerResponse track(ServerRequest request, UserverSite site) {

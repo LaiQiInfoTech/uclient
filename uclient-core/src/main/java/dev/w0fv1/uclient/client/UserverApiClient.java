@@ -18,6 +18,10 @@ import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.ResolveUserverFiles;
 import dev.w0fv1.uclient.dto.TrackBehavior;
+import dev.w0fv1.uclient.dto.SendNotification;
+import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
+import dev.w0fv1.uclient.value.UserverNotification;
+import java.util.UUID;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
 import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
@@ -81,6 +85,37 @@ public class UserverApiClient {
         this.config = config;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
+    }
+
+    public IResponse<UUID> sendNotification(Long id, Map<String, String> headers, SendNotification notification) {
+        return post(config.getApiwUrl(), "/w/" + id + "/notification", headers, notification, UUID.class);
+    }
+
+    public IResponse<Void> bindNotificationDevice(Long id, Map<String, String> headers, String accessId, RegisterNotificationDevice device) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/device?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8),
+                headers, device, Void.class);
+    }
+
+    public IResponse<Boolean> disableNotificationDevice(Long id, Map<String, String> headers, String accessId, String application, String installation) {
+        String query = "?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
+                + "&application=" + URLEncoder.encode(application, StandardCharsets.UTF_8)
+                + "&installation=" + URLEncoder.encode(installation, StandardCharsets.UTF_8);
+        return delete(config.getApiwUrl(), "/w/" + id + "/notification/device" + query, headers, null, Boolean.class);
+    }
+
+    public IResponse<List<UserverNotification>> notificationInbox(Long id, Map<String, String> headers, String accessId, int offset, int limit) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/notification?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
+                + "&offset=" + offset + "&limit=" + limit, headers, UserverNotification.class);
+    }
+
+    public IResponse<Long> unreadNotifications(Long id, Map<String, String> headers, String accessId) {
+        return get(config.getApiwUrl(), "/w/" + id + "/notification/unread?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8),
+                headers, Long.class);
+    }
+
+    public IResponse<Boolean> readNotification(Long id, Map<String, String> headers, String accessId, UUID notificationId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/" + notificationId + "/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Boolean.class);
     }
 
     public IResponse<UserverAuthorization> login(Long id, String accessId, Map<String, String> headers) {

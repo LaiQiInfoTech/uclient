@@ -35,6 +35,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRoutesTest {
     @Test
+    void bindsOnlyTheSignedRecipientAndRejectsAnotherSite() throws Exception {
+        var client = mock(UserverApiClient.class);
+        var site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
+                .apiPrefix("/api/alpha/userver").apiClient(client).build();
+        var device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true);
+        when(client.bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device))).thenReturn(IResponse.success());
+        var auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
+                dev.w0fv1.uclient.value.eunm.AuthStatus.NORMAL);
+        var tokens = new dev.w0fv1.uclient.authorizer.AccessTokenUtils();
+        String audience = dev.w0fv1.uclient.value.UserverTokenAudience.website("alpha-uuid");
+        String token = tokens.issueAccessToken(auth, audience, "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
+        MockMvc mvc = mvc(List.of(site), List.of());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device?accessId=bob")
+                .header("Access-Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isf").value(false));
+        verify(client).bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device));
+        String wrongSite = tokens.issueAccessToken(auth, dev.w0fv1.uclient.value.UserverTokenAudience.website("beta-uuid"),
+                "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/alpha/userver/notification/device")
+                .header("Access-Authorization", wrongSite).param("application", "android").param("installation", "i"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void notificationDeviceRequiresAuthenticatedSiteUser() throws Exception {
+        MockMvc mvc = mvc(List.of(site("alpha", 11L, "alpha-uuid", "alpha-secret")), List.of());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void buildsSiteScopedAccountCenterLinkWithReturnUrl() {
         UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
 
