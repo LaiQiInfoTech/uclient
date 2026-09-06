@@ -1,0 +1,24 @@
+# @w0fv1/uclient-js
+
+浏览器与 UniApp 使用同一个包入口。运行环境适配见 [src/runtime.js](src/runtime.js)，公开类型以 [src/auth.d.ts](src/auth.d.ts) 为准。
+
+```ts
+import { connectUserverAuth } from '@w0fv1/uclient-js'
+
+const client = await connectUserverAuth({
+  site: 'nfirco',
+  appBasePath: '/m',
+  baseUrl: 'https://next.firco.cn',
+  loginPage: '/page/account/login',
+  afterLogin: '/m/#/?view=me',
+})
+
+const response = await client.auth.fetch('/api/wallet')
+const wallet = await response.json()
+```
+
+浏览器同源接入可省略 `baseUrl`；UniApp 需提供后端绝对地址及本地登录页路径。密码登录使用 `auth.signIn`，页面订阅 `auth.on('change', listener)` 获取登录状态；订阅返回的函数用于取消监听。
+
+跨端请求使用 `UserverResponse` 契约。浏览器响应可提供流式 `body`，UniApp 请求响应不保证流式读取能力。浏览器通知与设备指纹能力由对应模块管理，微信小程序不使用浏览器原生推送绑定。
+
+接入示例见 [Mfirco 客户端](../../mfirco/src/client.ts)。构建和校验命令见 [package.json](package.json)，运行时、认证与通知测试位于 [tests](tests)。

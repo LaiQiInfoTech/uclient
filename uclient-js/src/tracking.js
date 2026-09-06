@@ -1,3 +1,5 @@
+import { createRuntime } from "./runtime.js";
+
 const behaviorKeyPattern = /^[a-z][a-z0-9_-]{0,31}(\.[a-z][a-z0-9_-]{0,31}){1,7}$/
 
 export function createUserverTracker(input) {
@@ -5,7 +7,7 @@ export function createUserverTracker(input) {
     throw new Error("tracking config is required")
   }
   const trackPath = requireLocalPath(input.trackPath, "trackPath")
-  const transport = input.transport || createFetchTransport(input.fetch)
+  const transport = input.transport || createFetchTransport(createRuntime(input).fetch)
   if (typeof transport !== "function") {
     throw new Error("tracking transport must be a function")
   }

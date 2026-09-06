@@ -1,5 +1,17 @@
 export function createUserverAuth(config: Record<string, unknown>): UserverAuth
 
+export interface UserverResponse {
+  readonly ok: boolean
+  readonly status: number
+  readonly headers: Pick<Headers, "get">
+  readonly body?: ReadableStream<Uint8Array> | null
+  json(): Promise<any>
+  text(): Promise<string>
+  clone(): UserverResponse
+}
+
+export type UserverFetch = (...args: Parameters<typeof fetch>) => Promise<UserverResponse>
+
 export function connectUserverAuth(options: ConnectUserverAuthOptions): Promise<UserverAuthConnection>
 
 export function autoConnectUserverAuth(script: HTMLScriptElement | null): Promise<UserverAuth | null>
@@ -37,6 +49,7 @@ export type UserverTracker = {
 
 export function createUserverTracker(options: {
   trackPath: string
+  baseUrl?: string
   transport?: UserverTrackingTransport
   fetch?: typeof fetch
 }): UserverTracker
@@ -53,6 +66,7 @@ declare global {
   }
 
   type UserverAuthState = {
+    accessId?: string | null
     info: UserverAuthUser | null
     status: string
   }
@@ -65,11 +79,13 @@ declare global {
   }
 
   type UserverAuth = {
+    signIn(credentials: { account: string; password: string }): Promise<UserverAuthState>
+    dispose(): void
     start(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
     logout(options?: { redirect?: string | false }): Promise<void>
     getUserInfo(): UserverAuthUser | null
-    fetch: typeof fetch
+    fetch: UserverFetch
     buildLoginLink(redirect?: string): string
     buildAccountLink(redirect?: string): string
     buildWalletLink(redirect?: string): string
@@ -96,6 +112,8 @@ declare global {
   type ConnectUserverAuthOptions = {
     site: string
     appBasePath: string
+    baseUrl?: string
+    loginPage?: string
     afterLogin?: string
     afterLogout?: string
     bootstrapPath?: string

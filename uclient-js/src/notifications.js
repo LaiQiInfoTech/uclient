@@ -22,7 +22,7 @@ export function createNotificationBinding(config) {
 
   async function reconcile() {
     if (stopped || (!config.path && !config.transport)) return;
-    const native = config.root.webShell?.jiguang;
+    const native = config.root?.webShell?.jiguang;
     if (!native) return;
     const state = await native.getState();
     const session = config.credentials();
@@ -61,7 +61,7 @@ export function createNotificationBinding(config) {
     if (retry) clearTimeout(retry);
     await queue;
     try {
-      const state = await config.root.webShell?.jiguang?.getState();
+      const state = await config.root?.webShell?.jiguang?.getState();
       const session = config.credentials() || bound?.session;
       if (state && session && (config.path || config.transport)) {
         await request("DELETE", session, { application: config.application, installation: state.installationId });
@@ -74,12 +74,12 @@ export function createNotificationBinding(config) {
 
   const events = ["webshell:ready", "webshell:jiguang-state", "online", "focus"];
   for (const event of events) {
-    config.root.addEventListener(event, sync);
+    config.root?.addEventListener(event, sync);
   }
   function dispose() {
     stopped = true;
     if (retry) clearTimeout(retry);
-    for (const event of events) config.root.removeEventListener(event, sync);
+    for (const event of events) config.root?.removeEventListener?.(event, sync);
   }
   return { sync, detach, dispose };
 }

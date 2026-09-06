@@ -1,11 +1,13 @@
-import FingerprintJS from "@fingerprintjs/fingerprintjs";
 
 export const DEVICE_IDENTITY_STORAGE_KEY = "userver:device-identity";
 
 const root = typeof window === "undefined" ? globalThis : window;
 const browserDevice = createUserverDeviceIdentity({
   loadStorage: () => root.localStorage,
-  loadFingerprint: () => FingerprintJS.load({ monitoring: false }),
+  loadFingerprint: async () => {
+    const { default: FingerprintJS } = await import("@fingerprintjs/fingerprintjs");
+    return FingerprintJS.load({ monitoring: false });
+  },
 });
 
 export function createUserverDeviceIdentity(input) {

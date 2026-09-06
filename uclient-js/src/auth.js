@@ -1,27 +1,31 @@
+import { atobPolyfill, btou } from "js-base64";
+import { createRuntime, requestHeaders, URL } from "./runtime.js";
 import { createUserverTracker } from "./tracking.js";
 import { getUserverDeviceId } from "./device.js";
 import { createNotificationBinding } from "./notifications.js";
 
-const root = typeof window === "undefined" ? globalThis : window;
 
 export async function connectUserverAuth(input) {
-  const callbackUrl = new URL(root.location.href);
+  const runtime = createRuntime(input);
+  const root = runtime.browser;
+  if (!runtime.origin) throw new Error("baseUrl is required outside a browser");
+  const callbackUrl = root ? new URL(root.location.href) : null;
   const shouldCleanCallback =
-    callbackUrl.searchParams.has("access_token") ||
-    callbackUrl.searchParams.has("userver_logout");
+    callbackUrl && (callbackUrl.searchParams.has("access_token") ||
+    callbackUrl.searchParams.has("userver_logout"));
   try {
     const settings = input && typeof input === "object" ? input : {};
     const site = requireText(settings.site, "site");
-    const appBasePath = requireLocalPath(settings.appBasePath, "appBasePath");
+    const appBasePath = requireLocalPath(settings.appBasePath, "appBasePath", runtime.origin);
     const afterLogin = requireAppUrl(
       settings.afterLogin || appBasePath + "/",
       appBasePath,
-      "afterLogin",
+      "afterLogin", runtime.origin,
     );
     const afterLogout = requireAppUrl(
       settings.afterLogout || afterLogin,
       appBasePath,
-      "afterLogout",
+      "afterLogout", runtime.origin,
     );
     const topSafeArea = normalizeTopSafeArea(settings.topSafeArea);
     const bootstrapPath =
@@ -29,7 +33,7 @@ export async function connectUserverAuth(input) {
       (site === "nfirco"
         ? "/api/userver/auth-bootstrap"
         : "/api/" + encodeURIComponent(site) + "/userver/auth-bootstrap");
-    const fetcher = settings.fetch || root.fetch.bind(root);
+    const fetcher = runtime.fetch;
     const response = await fetcher(bootstrapPath, {
       headers: { Accept: "application/json" },
     });
@@ -50,9 +54,11 @@ export async function connectUserverAuth(input) {
     }
 
     const callbackPath = appBasePath === "/" ? "/" : appBasePath + "/";
-    const callback = new URL(callbackPath, root.location.origin);
+    const callback = new URL(callbackPath, runtime.origin);
     callback.searchParams.set("redirect", afterLogin);
     const auth = createUserverAuth({
+      runtime,
+      loginPage: settings.loginPage,
       websiteId: body.data.websiteId,
       userverOrigin: body.data.userverOrigin,
       storagePrefix: site,
@@ -67,7 +73,7 @@ export async function connectUserverAuth(input) {
     });
     const result = await auth.start();
     if (result.handled && result.redirect) {
-      requireAppUrl(result.redirect, appBasePath, "callback redirect");
+      requireAppUrl(result.redirect, appBasePath, "callback redirect", runtime.origin);
     }
     const tracker = createUserverTracker({
       trackPath: body.data.trackPath,
@@ -91,7 +97,9 @@ export async function connectUserverAuth(input) {
 }
 
 export function createUserverAuth(input) {
-  const config = normalizeConfig(input);
+  const runtime = input?.runtime || createRuntime(input);
+  const root = runtime.browser;
+  const config = normalizeConfig(input, runtime);
   const changeListeners = new Set();
   const eventListeners = new Set();
   const tokenKey = config.storagePrefix + ":access_token";
@@ -109,11 +117,11 @@ export function createUserverAuth(input) {
   });
 
   function getAccessToken() {
-    return normalizeText(root.localStorage.getItem(tokenKey));
+    return normalizeText(runtime.storage.getItem(tokenKey));
   }
 
   function getUserInfo() {
-    const raw = root.localStorage.getItem(infoKey);
+    const raw = runtime.storage.getItem(infoKey);
     if (!raw) {
       return null;
     }
@@ -121,29 +129,29 @@ export function createUserverAuth(input) {
       const value = JSON.parse(raw);
       return value && typeof value === "object" ? value : null;
     } catch (error) {
-      root.localStorage.removeItem(infoKey);
+      runtime.storage.removeItem(infoKey);
       return null;
     }
   }
 
   function setCredentials(token, userInfo) {
-    root.localStorage.setItem(tokenKey, token);
+    runtime.storage.setItem(tokenKey, token);
     if (userInfo) {
-      root.localStorage.setItem(infoKey, JSON.stringify(userInfo));
+      runtime.storage.setItem(infoKey, JSON.stringify(userInfo));
     } else {
-      root.localStorage.removeItem(infoKey);
+      runtime.storage.removeItem(infoKey);
     }
     emit();
   }
 
   function setAccessToken(token) {
-    root.localStorage.setItem(tokenKey, token);
+    runtime.storage.setItem(tokenKey, token);
     emit();
   }
 
   function clear() {
-    root.localStorage.removeItem(tokenKey);
-    root.localStorage.removeItem(infoKey);
+    runtime.storage.removeItem(tokenKey);
+    runtime.storage.removeItem(infoKey);
     emit();
   }
 
@@ -167,7 +175,9 @@ export function createUserverAuth(input) {
   }
 
   function getState() {
+    const token = getAccessToken();
     return {
+      accessId: token ? decodeJwtPayload(token)?.accessId || null : null,
       info: getUserInfo(),
       status: checkTokenStatus(),
     };
@@ -175,24 +185,28 @@ export function createUserverAuth(input) {
 
   async function authenticatedFetch(input, request) {
     const init = Object.assign({}, request || {});
-    const headers = new Headers(init.headers || {});
-    let requestToken = getAccessToken();
+    const target = input?.url || String(input);
+    if (new URL(target, runtime.origin).origin !== runtime.origin) {
+      return config.fetch(input, init);
+    }
+    const headers = requestHeaders(init.headers || input?.headers);
+    const requestToken = getAccessToken();
     const status = checkTokenStatus();
     if (status === "invalid" || status === "expired") {
-      clear();
-      requestToken = null;
+      startLogin();
+      throw Object.assign(new Error("登录已失效，请重新登录"), { code: "needLogin" });
     }
     let deviceId = null;
     try {
-      deviceId = await getUserverDeviceId();
+      if (root) deviceId = await getUserverDeviceId();
     } catch {
       deviceId = null;
     }
     if (deviceId) {
-      headers.set("Userver-Device-Id", deviceId);
+      headers["userver-device-id"] = deviceId;
     }
     if (requestToken) {
-      headers.set(config.tokenHeader, requestToken);
+      headers[config.tokenHeader.toLowerCase()] = requestToken;
     }
     init.headers = headers;
     const response = await config.fetch(input, init);
@@ -334,11 +348,8 @@ export function createUserverAuth(input) {
       return;
     }
     loginStarted = true;
-    clear();
-    const current = new URL(root.location.href);
-    login({
-      redirect: current.pathname + current.search + current.hash,
-    });
+    const current = root ? new URL(root.location.href) : null;
+    login({ redirect: current ? current.pathname + current.search + current.hash : undefined });
   }
 
   function buildLoginLink(redirect) {
@@ -350,7 +361,7 @@ export function createUserverAuth(input) {
     url.searchParams.set("id", String(config.websiteId));
     url.searchParams.set(
       "redirect",
-      new URL(target, root.location.origin).toString(),
+      new URL(target, runtime.origin).toString(),
     );
     if (config.topSafeArea !== null) {
       url.searchParams.set("topSafeArea", String(config.topSafeArea));
@@ -371,9 +382,26 @@ export function createUserverAuth(input) {
   }
 
   function login(options) {
-    const url = buildLoginLink(options && options.redirect);
-    root.location.assign(url);
+    const url = root ? buildLoginLink(options && options.redirect) : config.loginPage;
+    if (!url) throw new Error("loginPage is required for UniApp login");
+    runtime.navigate(url);
     return url;
+  }
+
+  async function signIn(credentials) {
+    const response = await config.fetch(new URL(`/api/w/${config.websiteId}/login`, config.userverOrigin).toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ authType: "PASSWORD", account: requireText(credentials.account, "account"), password: requireText(credentials.password, "password") }),
+    });
+    const body = await response.json();
+    if (!response.ok || body?.isf) throw new Error(body?.msg || "Login failed");
+    const token = body?.data?.accessToken?.accessToken;
+    const payload = token && decodeJwtPayload(token);
+    if (!payload?.accessId || typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) throw new Error("Login returned invalid credentials");
+    setCredentials(token, body.data.user);
+    loginStarted = false;
+    return getState();
   }
 
   async function logout(options) {
@@ -384,13 +412,12 @@ export function createUserverAuth(input) {
         ? config.afterLogout
         : options.redirect;
     if (redirect !== false) {
-      root.location.assign(
-        new URL(redirect || "/", root.location.origin).toString(),
-      );
+      runtime.navigate(root ? new URL(redirect || "/", runtime.origin).toString() : config.loginPage, true);
     }
   }
 
   async function handleCallback() {
+    if (!root) return { handled: false, redirect: null, cleanUrl: null };
     const url = new URL(root.location.href);
     if (url.searchParams.get("userver_logout") === "1") {
       await notificationBinding.detach();
@@ -432,10 +459,6 @@ export function createUserverAuth(input) {
     void notificationBinding.sync();
     if (callback.handled) {
       return callback;
-    }
-    const status = checkTokenStatus();
-    if (status === "invalid" || status === "expired") {
-      clear();
     }
     return {
       handled: false,
@@ -484,9 +507,9 @@ export function createUserverAuth(input) {
       try {
         listener(event);
       } catch (error) {
-        if (typeof root.reportError === "function") {
+        if (typeof root?.reportError === "function") {
           root.reportError(error);
-        } else if (root.console && typeof root.console.error === "function") {
+        } else if (root?.console && typeof root.console.error === "function") {
           root.console.error(error);
         }
       }
@@ -494,14 +517,21 @@ export function createUserverAuth(input) {
   }
 
   function storageListener(event) {
-    if (event.key === tokenKey || event.key === infoKey) {
+    if (!event?.key || event.key === tokenKey || event.key === infoKey) {
       emit();
     }
   }
 
-  root.addEventListener("storage", storageListener);
+  const unsubscribe = runtime.subscribe(storageListener);
 
   return Object.freeze({
+    signIn,
+    dispose() {
+      unsubscribe();
+      notificationBinding.dispose();
+      changeListeners.clear();
+      eventListeners.clear();
+    },
     start: start,
     handleCallback: handleCallback,
     login: login,
@@ -518,7 +548,7 @@ export function createUserverAuth(input) {
   });
 }
 
-function normalizeConfig(input) {
+function normalizeConfig(input, runtime) {
   if (!input || typeof input !== "object") {
     throw new Error("auth config is required");
   }
@@ -528,13 +558,13 @@ function normalizeConfig(input) {
   }
   const userverOrigin = new URL(
     requireText(input.userverOrigin, "userverOrigin"),
-    root.location.origin,
+    runtime.origin,
   ).origin;
   const loginUrl = new URL(
     requireText(input.loginPath || "/login", "loginPath"),
-    root.location.origin,
+    runtime.origin,
   );
-  if (loginUrl.origin !== root.location.origin) {
+  if (loginUrl.origin !== runtime.origin) {
     throw new Error("loginPath must be local");
   }
   const configuredExpirationWindow = Number(input.expirationWindow);
@@ -544,6 +574,7 @@ function normalizeConfig(input) {
       ? configuredExpirationWindow
       : 2 * 60 * 60 * 1000;
   return Object.freeze({
+    loginPage: input.loginPage,
     websiteId: websiteId,
     userverOrigin: userverOrigin,
     loginPath: loginUrl.pathname,
@@ -553,9 +584,9 @@ function normalizeConfig(input) {
     tokenHeader: input.tokenHeader || "Access-Authorization",
     expirationWindow: expirationWindow,
     topSafeArea: normalizeTopSafeArea(input.topSafeArea),
-    fetch: input.fetch || root.fetch.bind(root),
+    fetch: runtime.fetch,
     notificationDevicePath: input.notificationDevicePath
-      ? requireLocalPath(input.notificationDevicePath, "notificationDevicePath") : null,
+      ? requireLocalPath(input.notificationDevicePath, "notificationDevicePath", runtime.origin) : null,
     notificationApplication: input.notificationApplication || "android",
   });
 }
@@ -596,13 +627,7 @@ function decodeUserInfo(value) {
 }
 
 function decodeBase64Url(value) {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-  const binary = root.atob(padded);
-  const bytes = Uint8Array.from(binary, function (character) {
-    return character.charCodeAt(0);
-  });
-  return new TextDecoder().decode(bytes);
+  return btou(atobPolyfill(value.replace(/-/g, "+").replace(/_/g, "/")));
 }
 
 function normalizeText(value) {
@@ -617,11 +642,11 @@ function requireText(value, name) {
   return text;
 }
 
-function requireLocalPath(value, name) {
+function requireLocalPath(value, name, origin) {
   const path = requireText(value, name);
-  const url = new URL(path, root.location.origin);
+  const url = new URL(path, origin);
   if (
-    url.origin !== root.location.origin ||
+    url.origin !== origin ||
     !url.pathname.startsWith("/") ||
     url.search ||
     url.hash
@@ -633,10 +658,10 @@ function requireLocalPath(value, name) {
     : url.pathname;
 }
 
-function requireAppUrl(value, appBasePath, name) {
-  const url = new URL(requireText(value, name), root.location.origin);
+function requireAppUrl(value, appBasePath, name, origin) {
+  const url = new URL(requireText(value, name), origin);
   if (
-    url.origin !== root.location.origin ||
+    url.origin !== origin ||
     (appBasePath !== "/" &&
       url.pathname !== appBasePath &&
       !url.pathname.startsWith(appBasePath + "/"))
@@ -647,6 +672,7 @@ function requireAppUrl(value, appBasePath, name) {
 }
 
 export async function autoConnectUserverAuth(script) {
+  const root = typeof window !== "undefined" ? window : null;
   if (!script || !script.dataset || !script.dataset.userverSite) {
     return null;
   }
