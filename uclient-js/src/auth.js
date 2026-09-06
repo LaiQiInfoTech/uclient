@@ -389,10 +389,13 @@ export function createUserverAuth(input) {
   }
 
   async function signIn(credentials) {
+    const loginData = credentials.authType === "WECHAT_MINIAPP"
+      ? { authType: "WECHAT_MINIAPP", code: requireText(credentials.code, "code") }
+      : { authType: "PASSWORD", account: requireText(credentials.account, "account"), password: requireText(credentials.password, "password") };
     const response = await config.fetch(new URL(`/api/w/${config.websiteId}/login`, config.userverOrigin).toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ authType: "PASSWORD", account: requireText(credentials.account, "account"), password: requireText(credentials.password, "password") }),
+      body: JSON.stringify(loginData),
     });
     const body = await response.json();
     if (!response.ok || body?.isf) throw new Error(body?.msg || "Login failed");

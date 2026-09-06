@@ -79,7 +79,7 @@ declare global {
   }
 
   type UserverAuth = {
-    signIn(credentials: { account: string; password: string }): Promise<UserverAuthState>
+    signIn(credentials: { authType?: 'PASSWORD'; account: string; password: string } | { authType: 'WECHAT_MINIAPP'; code: string }): Promise<UserverAuthState>
     dispose(): void
     start(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
