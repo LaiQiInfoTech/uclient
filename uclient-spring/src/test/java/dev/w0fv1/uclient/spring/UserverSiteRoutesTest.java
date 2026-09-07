@@ -35,6 +35,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRoutesTest {
     @Test
+    void refundCallbackAuthenticatesSiteAndPreservesProcessingStatus() throws Exception {
+        var site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<dev.w0fv1.uclient.value.UserverRefund> received = new AtomicReference<>();
+        var contributor = UserverCallbackContributor.forSite("alpha", callbacks -> callbacks.refund(refund -> {
+            received.set(refund);
+            return Result.success();
+        }));
+        MockMvc mvc = mvc(List.of(site), List.of(contributor));
+        String body = "{\"uuid\":\"refund\",\"paymentUuid\":\"payment\",\"requestId\":\"request\",\"amount\":10.00,\"status\":\"PROCESSING\",\"revision\":0}";
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "wrong").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        assertThat(received.get()).isNull();
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "alpha-secret").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(content().string("success"));
+        assertThat(received.get().status()).isEqualTo(dev.w0fv1.uclient.value.eunm.RefundStatus.PROCESSING);
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "alpha-secret").contentType(MediaType.APPLICATION_JSON).content(body.replace("10.00", "0")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void bindsOnlyTheSignedRecipientAndRejectsAnotherSite() throws Exception {
         var client = mock(UserverApiClient.class);
         var site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())

@@ -303,8 +303,16 @@ public class Userver {
         return paymentOperation.getPaymentResult(paymentUuid);
     }
 
-    public Result<UserverWebsitePayment> refundPayment(CreateRefund createRefund) {
+    public Result<dev.w0fv1.uclient.value.UserverRefund> refundPayment(CreateRefund createRefund) {
         return paymentOperation.refundPayment(createRefund);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UserverRefund> getRefund(String requestId) {
+        return paymentOperation.getRefund(requestId);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UserverRefund> manualRefund(String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
+        return paymentOperation.manualRefund(requestId, evidence);
     }
 
     public Result<UserverWallet> getWebsiteWallet() {

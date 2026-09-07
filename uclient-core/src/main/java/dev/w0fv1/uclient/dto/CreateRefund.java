@@ -14,6 +14,10 @@ import java.math.BigDecimal;
 @ToString
 @NoArgsConstructor
 public class CreateRefund {
+    @jakarta.validation.constraints.NotBlank
+    @Size(max = 256)
+    private String requestId;
+    private boolean manual;
     @Size(max = 256)
     private String paymentUuid;
 
@@ -26,6 +30,11 @@ public class CreateRefund {
     private String refundReason;
 
     public CreateRefund(String paymentUuid, BigDecimal refundAmount, String refundReason) {
+        this(paymentUuid, refundAmount, refundReason, java.util.UUID.randomUUID().toString());
+    }
+
+    public CreateRefund(String paymentUuid, BigDecimal refundAmount, String refundReason, String requestId) {
+        this.requestId = requestId;
         this.paymentUuid = paymentUuid;
         this.refundAmount = refundAmount;
         this.refundReason = refundReason;

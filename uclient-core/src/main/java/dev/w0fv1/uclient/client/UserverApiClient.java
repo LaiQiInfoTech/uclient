@@ -210,8 +210,16 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/verify", headers, UserverWebsitePayment.class);
     }
 
-    public IResponse<UserverWebsitePayment> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
-        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, UserverWebsitePayment.class);
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, dev.w0fv1.uclient.value.UserverRefund.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> getRefund(Long id, Map<String, String> headers, String requestId) {
+        return get(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId, headers, dev.w0fv1.uclient.value.UserverRefund.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> manualRefund(Long id, Map<String, String> headers, String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
+        return post(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId + "/manual", headers, evidence, dev.w0fv1.uclient.value.UserverRefund.class);
     }
 
     public IResponse<UserverWallet> getWebsiteWallet(Long id, Map<String, String> headers) {

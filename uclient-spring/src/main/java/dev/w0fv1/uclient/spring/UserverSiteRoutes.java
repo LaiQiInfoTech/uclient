@@ -46,6 +46,7 @@ public final class UserverSiteRoutes {
             routes.GET(callback + "/mail", UserverSiteRoutes::ping);
             routes.GET(callback + "/wallet-transfer", UserverSiteRoutes::ping);
             routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
+            routes.POST(callback + "/refund", request -> refund(request, site, siteCallbacks));
             routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
             routes.POST(callback + "/thread", request -> thread(request, site, siteCallbacks));
             routes.POST(callback + "/mail", request -> mail(request, site, siteCallbacks));
@@ -100,6 +101,16 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse ping(ServerRequest request) {
         return ServerResponse.ok().body("success");
+    }
+
+    private static ServerResponse refund(ServerRequest request, UserverSite site, UserverSiteCallbacks callbacks) {
+        ServerResponse failure = authenticate(request, site);
+        if (failure != null) return failure;
+        var notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
+        if (notify == null || notify.requestId() == null || notify.amount() == null || notify.amount().signum() <= 0 || notify.status() == null) {
+            return ServerResponse.badRequest().body("fail: refund notify is invalid");
+        }
+        return execute(() -> callbacks.handleRefund(notify));
     }
 
     private static ServerResponse payment(

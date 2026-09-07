@@ -13,7 +13,17 @@ import java.util.Objects;
 import java.util.function.Function;
 
 public final class UserverSiteCallbacks {
+    private Function<dev.w0fv1.uclient.value.UserverRefund, Result<Void>> refund;
     private Function<UserverPaymentNotify, Result<Void>> payment;
+
+    public void refund(Function<dev.w0fv1.uclient.value.UserverRefund, Result<Void>> handler) {
+        if (refund != null) throw new IllegalStateException("refund callback is already configured");
+        refund = Objects.requireNonNull(handler);
+    }
+
+    Result<Void> handleRefund(dev.w0fv1.uclient.value.UserverRefund notify) {
+        return refund == null ? Result.fail("refund callback is not configured") : refund.apply(notify);
+    }
     private Function<UserverUserUpdate, Result<Void>> userUpdate;
     private Function<UserverMailNotify, Result<Void>> mail;
     private Function<UserverWalletTransferRequest, Result<Void>> walletTransfer;
