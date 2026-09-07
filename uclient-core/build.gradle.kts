@@ -7,7 +7,7 @@ dependencies {
     implementation("com.auth0:java-jwt:4.6.0")
     implementation("tools.jackson.core:jackson-databind")
     implementation("jakarta.validation:jakarta.validation-api")
-    implementation("org.jspecify:jspecify:1.0.0")
+    api("org.jspecify:jspecify")
     implementation("org.apache.commons:commons-lang3")
     implementation("org.slf4j:slf4j-api")
 
