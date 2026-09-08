@@ -399,16 +399,25 @@ export function createUserverAuth(input) {
     return authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token: requireText(getAccessToken(), "accessToken") });
   }
 
-  async function createWebSession() {
-    const token = requireText(getAccessToken(), "accessToken");
+  async function createLoginSession() {
     const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session`, config.userverOrigin).toString(), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: "NORMAL_LINK" }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "NORMAL_LINK" }),
     });
     const body = await response.json();
     if (!response.ok || body?.isf) throw new Error(body?.msg || "Unable to create login session");
-    const sessionId = requireText(body?.data?.sessionId, "sessionId");
+    return requireText(body?.data?.sessionId, "sessionId");
+  }
+
+  async function consumeLoginSession(sessionId) {
+    const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session/${encodeURIComponent(requireText(sessionId, "sessionId"))}`, config.userverOrigin).toString());
+    const body = await response.json();
+    if (!response.ok || body?.isf || !body?.data?.auth) throw new Error(body?.msg || "Login session is not authorized");
+    return acceptAuthentication(body.data.auth);
+  }
+
+  async function createWebSession() {
+    const token = requireText(getAccessToken(), "accessToken");
+    const sessionId = await createLoginSession();
     await authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token, sessionId });
     return sessionId;
   }
@@ -421,10 +430,14 @@ export function createUserverAuth(input) {
     });
     const body = await response.json();
     if (!response.ok || body?.isf) throw new Error(body?.msg || "Login failed");
-    const token = body?.data?.accessToken?.accessToken;
+    return acceptAuthentication(body.data);
+  }
+
+  function acceptAuthentication(auth) {
+    const token = auth?.accessToken?.accessToken;
     const payload = token && decodeJwtPayload(token);
     if (!payload?.accessId || typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) throw new Error("Login returned invalid credentials");
-    setCredentials(token, body.data.user);
+    setCredentials(token, auth.user);
     loginStarted = false;
     return getState();
   }
@@ -564,6 +577,8 @@ export function createUserverAuth(input) {
     getUserInfo: getUserInfo,
     refresh: refresh,
     createWebSession: createWebSession,
+    createLoginSession,
+    consumeLoginSession,
     fetch: authenticatedFetch,
     buildLoginLink: buildLoginLink,
     buildAccountLink: buildAccountLink,

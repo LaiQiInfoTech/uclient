@@ -45,6 +45,7 @@ describe('UniApp runtime through the shared SDK entry', () => {
       if (url.endsWith('/auth-bootstrap')) data = { websiteId: 1, userverOrigin: 'https://example.com', trackPath: '/api/userver/track', notificationDevicePath: '/api/userver/notification/device' }
       else if (url.endsWith('/login')) data = { accessToken: { accessToken: first }, user: { accessId: 'alice', nickname: '小明' } }
       else if (url.endsWith('/user-session')) data = { sessionId: 'one-time-session' }
+      else if (url.endsWith('/user-session/one-time-session')) data = { auth: { accessToken: {accessToken: first}, user: {accessId: 'alice', nickname: '小明'} } }
       else {
         expect(header['access-authorization']).toBe(first)
         success({ statusCode: 200, header: { 'Content-Type': 'application/json' }, data: { isf: false, data: { ok: true }, att: [{ type: 'ACCESS_TOKEN', value: renewed }] } })
@@ -64,6 +65,9 @@ describe('UniApp runtime through the shared SDK entry', () => {
       removeStorageSync: (key: string) => storage.delete(key),
     })
     const { auth } = await connectUserverAuth({ site: 'nfirco', appBasePath: '/m', baseUrl: 'https://example.com', loginPage: '/page/account/index' })
+    expect(await auth.createLoginSession()).toBe('one-time-session')
+    await auth.consumeLoginSession('one-time-session')
+    expect(auth.getUserInfo()?.accessId).toBe('alice')
     await auth.signIn({ account: 'alice', password: 'test-password' })
     await auth.signIn({ authType: 'WECHAT_MINIAPP', appId: 'wx-host', code: 'wx-temporary-code' })
     expect(await auth.createWebSession()).toBe('one-time-session')
