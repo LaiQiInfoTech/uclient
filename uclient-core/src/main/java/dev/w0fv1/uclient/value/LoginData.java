@@ -22,6 +22,8 @@ public class LoginData {
     private AuthType authType;
 
     private String code;
+    @Size(max = 64)
+    private String appId;
     @Size(max = 4096)
     private String token;
     private Long userId;

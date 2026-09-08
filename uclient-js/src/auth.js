@@ -390,8 +390,30 @@ export function createUserverAuth(input) {
 
   async function signIn(credentials) {
     const loginData = credentials.authType === "WECHAT_MINIAPP"
-      ? { authType: "WECHAT_MINIAPP", code: requireText(credentials.code, "code") }
+      ? { authType: "WECHAT_MINIAPP", appId: requireText(credentials.appId, "appId"), code: requireText(credentials.code, "code"), sessionId: credentials.sessionId }
       : { authType: "PASSWORD", account: requireText(credentials.account, "account"), password: requireText(credentials.password, "password") };
+    return authenticate(loginData);
+  }
+
+  async function refresh() {
+    return authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token: requireText(getAccessToken(), "accessToken") });
+  }
+
+  async function createWebSession() {
+    const token = requireText(getAccessToken(), "accessToken");
+    const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session`, config.userverOrigin).toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: "NORMAL_LINK" }),
+    });
+    const body = await response.json();
+    if (!response.ok || body?.isf) throw new Error(body?.msg || "Unable to create login session");
+    const sessionId = requireText(body?.data?.sessionId, "sessionId");
+    await authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token, sessionId });
+    return sessionId;
+  }
+
+  async function authenticate(loginData) {
     const response = await config.fetch(new URL(`/api/w/${config.websiteId}/login`, config.userverOrigin).toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -540,6 +562,8 @@ export function createUserverAuth(input) {
     login: login,
     logout: logout,
     getUserInfo: getUserInfo,
+    refresh: refresh,
+    createWebSession: createWebSession,
     fetch: authenticatedFetch,
     buildLoginLink: buildLoginLink,
     buildAccountLink: buildAccountLink,

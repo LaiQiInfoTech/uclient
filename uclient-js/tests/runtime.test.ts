@@ -44,6 +44,7 @@ describe('UniApp runtime through the shared SDK entry', () => {
       let data: unknown
       if (url.endsWith('/auth-bootstrap')) data = { websiteId: 1, userverOrigin: 'https://example.com', trackPath: '/api/userver/track', notificationDevicePath: '/api/userver/notification/device' }
       else if (url.endsWith('/login')) data = { accessToken: { accessToken: first }, user: { accessId: 'alice', nickname: '小明' } }
+      else if (url.endsWith('/user-session')) data = { sessionId: 'one-time-session' }
       else {
         expect(header['access-authorization']).toBe(first)
         success({ statusCode: 200, header: { 'Content-Type': 'application/json' }, data: { isf: false, data: { ok: true }, att: [{ type: 'ACCESS_TOKEN', value: renewed }] } })
@@ -64,9 +65,14 @@ describe('UniApp runtime through the shared SDK entry', () => {
     })
     const { auth } = await connectUserverAuth({ site: 'nfirco', appBasePath: '/m', baseUrl: 'https://example.com', loginPage: '/page/account/index' })
     await auth.signIn({ account: 'alice', password: 'test-password' })
-    await auth.signIn({ authType: 'WECHAT_MINIAPP', code: 'wx-temporary-code' })
+    await auth.signIn({ authType: 'WECHAT_MINIAPP', appId: 'wx-host', code: 'wx-temporary-code' })
+    expect(await auth.createWebSession()).toBe('one-time-session')
+    await auth.refresh()
     const sent = request.mock.calls.map(([options]) => options as { url: string; data?: string })
     expect(sent.some(options => options.url.endsWith('/login') && JSON.parse(options.data || '{}').authType === 'WECHAT_MINIAPP')).toBe(true)
+    expect(sent.some(options => options.url.endsWith('/login') && JSON.parse(options.data || '{}').appId === 'wx-host')).toBe(true)
+    expect(sent.some(options => options.url.endsWith('/login') && JSON.parse(options.data || '{}').sessionId === 'one-time-session' && JSON.parse(options.data || '{}').token === first)).toBe(true)
+    expect(sent.every(options => !options.url.includes(first))).toBe(true)
     expect(auth.getState().info?.nickname).toBe('小明')
     await auth.fetch('/api/orders')
     expect(storage.get('nfirco:access_token')).toBe(renewed)
