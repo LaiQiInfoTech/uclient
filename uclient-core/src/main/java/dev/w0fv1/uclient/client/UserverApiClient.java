@@ -113,6 +113,11 @@ public class UserverApiClient {
                 headers, Long.class);
     }
 
+    public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Integer.class);
+    }
+
     public IResponse<Boolean> readNotification(Long id, Map<String, String> headers, String accessId, UUID notificationId) {
         return put(config.getApiwUrl(), "/w/" + id + "/notification/" + notificationId + "/read?accessId="
                 + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Boolean.class);

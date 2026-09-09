@@ -125,6 +125,10 @@ public class Userver {
         return notificationOperation.unread(accessId);
     }
 
+    public Result<Integer> readAllNotifications(String accessId) {
+        return notificationOperation.readAll(accessId);
+    }
+
     public Result<Boolean> readNotification(String accessId, UUID id) {
         return notificationOperation.read(accessId, id);
     }

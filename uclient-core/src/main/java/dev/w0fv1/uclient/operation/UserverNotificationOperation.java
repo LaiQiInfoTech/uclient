@@ -40,6 +40,11 @@ public class UserverNotificationOperation {
                 .toResult("读取未读数量");
     }
 
+    public Result<Integer> readAll(String accessId) {
+        return context.userverApiClient().readAllNotifications(context.websiteCredential().getId(), context.authHeaders(), accessId)
+                .toResult("全部通知标为已读");
+    }
+
     public Result<Boolean> read(String accessId, UUID id) {
         return context.userverApiClient().readNotification(context.websiteCredential().getId(), context.authHeaders(), accessId, id)
                 .toResult("标记通知已读");

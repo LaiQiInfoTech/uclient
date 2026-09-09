@@ -9,8 +9,13 @@ public record SendNotification(
         @NotBlank @Size(max = 255) String title,
         @NotBlank @Size(max = 2000) String body,
         @NotBlank @Size(max = 1000) String path,
-        @Size(max = 255) String coalescingKey) {
+        @Size(max = 255) String coalescingKey,
+        @Size(max = 256) String senderAccessId) {
+    public SendNotification(String accessId, String eventId, String title, String body, String path, String coalescingKey) {
+        this(accessId, eventId, title, body, path, coalescingKey, null);
+    }
+
     public SendNotification(String accessId, String eventId, String title, String body, String path) {
-        this(accessId, eventId, title, body, path, null);
+        this(accessId, eventId, title, body, path, null, null);
     }
 }
