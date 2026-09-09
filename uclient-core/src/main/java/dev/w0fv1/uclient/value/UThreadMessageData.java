@@ -13,6 +13,7 @@ public class UThreadMessageData {
     private Long websiteId;
     private String threadUuid;
     private String content;
+    private String agentUuid;
     private List<UThreadAttachmentData> files = List.of();
     private List<UThreadAttachmentData> images = List.of();
     private List<UThreadAiteUserData> aiteList = List.of();

@@ -72,6 +72,12 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public class Userver {
+    private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
+
+    public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {
+        return agentOperation;
+    }
+
     private final UserverNotificationOperation notificationOperation;
     private final UserverCallbackOperation callbackOperation;
     private final UserverFileOperation fileOperation;
@@ -91,6 +97,7 @@ public class Userver {
 
     public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         UserverContext context = new UserverContext(userverConfig, userverApiClient);
+        this.agentOperation = new dev.w0fv1.uclient.operation.UserverAgentOperation(context);
         this.notificationOperation = new UserverNotificationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
@@ -346,6 +353,10 @@ public class Userver {
 
     public Result<UserverWebsitePayment> createSystemPayment(CreatePayment createPayment) {
         return paymentOperation.createSystemPayment(createPayment);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(String threadUuid, String userAccessId, String agentUuid) {
+        return threadOperation.getUThreadSubscription(threadUuid, userAccessId, agentUuid);
     }
 
     public Result<UThreadPage> listUThread(Integer page, Integer size) {

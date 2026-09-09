@@ -10,7 +10,15 @@ public record SendNotification(
         @NotBlank @Size(max = 2000) String body,
         @NotBlank @Size(max = 1000) String path,
         @Size(max = 255) String coalescingKey,
-        @Size(max = 256) String senderAccessId) {
+        @Size(max = 256) String senderAccessId,
+        @Size(max = 256) String threadUuid) {
+    public SendNotification(String accessId, String eventId, String title, String body, String path, String coalescingKey, String senderAccessId) {
+        this(accessId, eventId, title, body, path, coalescingKey, senderAccessId, null);
+    }
+
+    public SendNotification withThread(String uuid) {
+        return new SendNotification(accessId, eventId, title, body, path, coalescingKey, senderAccessId, uuid);
+    }
     public SendNotification(String accessId, String eventId, String title, String body, String path, String coalescingKey) {
         this(accessId, eventId, title, body, path, coalescingKey, null);
     }

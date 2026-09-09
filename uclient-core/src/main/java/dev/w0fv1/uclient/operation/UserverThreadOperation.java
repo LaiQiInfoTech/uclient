@@ -29,6 +29,11 @@ public class UserverThreadOperation {
         this.context = context;
     }
 
+    public Result<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(String threadUuid, String userAccessId, String agentUuid) {
+        return context.userverApiClient().getUThreadSubscription(context.websiteCredential().getId(),
+                context.authHeaders(), threadUuid, userAccessId, agentUuid).requireData("创建主题监听链接");
+    }
+
     public Result<UThreadPage> listUThread(Integer page, Integer size) {
         return listUThread(null, page, size);
     }

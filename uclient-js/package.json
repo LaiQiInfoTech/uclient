@@ -10,7 +10,15 @@
       "types": "./src/auth.d.ts",
       "import": "./src/index.js"
     },
-    "./auth.js": "./dist/auth.js"
+    "./auth.js": "./dist/auth.js",
+    "./agent": {
+      "types": "./src/agent.d.ts",
+      "import": "./src/agent.js"
+    },
+    "./thread": {
+      "types": "./src/thread.d.ts",
+      "import": "./src/thread.js"
+    }
   },
   "files": [
     "dist",
@@ -24,9 +32,11 @@
   },
   "devDependencies": {
     "@types/node": "^26.1.1",
+    "@types/ws": "^8.18.1",
     "esbuild": "^0.28.0",
     "typescript": "6.0.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.10",
+    "ws": "^8.21.3"
   },
   "packageManager": "pnpm@10.33.4",
   "pnpm": {

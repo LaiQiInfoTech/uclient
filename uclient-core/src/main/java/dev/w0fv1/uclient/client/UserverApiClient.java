@@ -113,6 +113,36 @@ public class UserverApiClient {
                 headers, Long.class);
     }
 
+    public IResponse<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(Long id, Map<String, String> headers,
+            String threadUuid, String userAccessId, String agentUuid) {
+        String path = "/w/" + id + "/thread" + (threadUuid == null ? "" : "/" + URLEncoder.encode(threadUuid, StandardCharsets.UTF_8))
+                + "/subscription?userAccessId=" + URLEncoder.encode(userAccessId, StandardCharsets.UTF_8);
+        if (agentUuid != null) path += "&agentUuid=" + URLEncoder.encode(agentUuid, StandardCharsets.UTF_8);
+        return get(config.getApiwUrl(), path, headers, dev.w0fv1.uclient.value.UThreadSubscription.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> createAgent(Long id, Map<String, String> headers, dev.w0fv1.uclient.dto.CreateUserAgent request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/agent", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
+    }
+
+    public IResponse<List<dev.w0fv1.uclient.value.UserAgentData>> listAgents(Long id, Map<String, String> headers) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/agent", headers, dev.w0fv1.uclient.value.UserAgentData.class);
+    }
+
+    public IResponse<Void> revokeAgent(Long id, Map<String, String> headers, String uuid) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> authorizeAgent(Long id, Map<String, String> headers,
+            String uuid, dev.w0fv1.uclient.dto.AuthorizeUserAgent request) {
+        return put(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)
+                + "/authorization", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers, null, dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
     public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId) {
         return put(config.getApiwUrl(), "/w/" + id + "/notification/read?accessId="
                 + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Integer.class);
