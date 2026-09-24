@@ -2,6 +2,7 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.value.Result;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -23,6 +24,76 @@ class UserverContentLogFilterTest {
 
     private final UserverSite site = mock(UserverSite.class);
     private final UserverContentLogFilter filter = new UserverContentLogFilter(site);
+
+    @Test
+    void excludesTrackingRequestBeforeCapturingContent() throws Exception {
+        for (String path : new String[]{"/api/userver/track", "/api/bounty/userver/track", "/api/custom/bounty/userver/track"}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("tracked"));
+            assertThat(response.getContentAsString()).isEqualTo("tracked");
+        }
+        verify(site, never()).createHttpContentLog(any());
+    }
+
+    @Test
+    void excludesFailedResponses() throws Exception {
+        for (int status : new int[]{400, 404, 500}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/missing");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> {
+                ((HttpServletResponse) wrappedResponse).setStatus(status);
+                wrappedResponse.getWriter().write("failure");
+            });
+
+            assertThat(response.getStatus()).isEqualTo(status);
+            assertThat(response.getContentAsString()).isEqualTo("failure");
+        }
+        verify(site, never()).createHttpContentLog(any());
+    }
+
+    @Test
+    void excludesRequestsThatThrowBeforeSettingFailureStatus() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/order");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> {
+                    throw new IllegalStateException("failed");
+                }));
+
+        verify(site, never()).createHttpContentLog(any());
+    }
+
+    @Test
+    void retainsRedirectResponses() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/order");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(site.createHttpContentLog(any())).thenReturn(Result.success(null));
+
+        filter.doFilter(request, response, (wrappedRequest, wrappedResponse) ->
+                ((HttpServletResponse) wrappedResponse).sendRedirect("/order/1"));
+
+        ArgumentCaptor<CreateHttpContentLog> captor = ArgumentCaptor.forClass(CreateHttpContentLog.class);
+        verify(site, timeout(1000)).createHttpContentLog(captor.capture());
+        assertThat(captor.getValue().getResponseStatus()).isEqualTo(302);
+    }
+
+    @Test
+    void retainsWebSocketUpgradeResponses() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/events/ws");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(site.createHttpContentLog(any())).thenReturn(Result.success(null));
+
+        filter.doFilter(request, response, (wrappedRequest, wrappedResponse) ->
+                ((HttpServletResponse) wrappedResponse).setStatus(101));
+
+        ArgumentCaptor<CreateHttpContentLog> captor = ArgumentCaptor.forClass(CreateHttpContentLog.class);
+        verify(site, timeout(1000)).createHttpContentLog(captor.capture());
+        assertThat(captor.getValue().getResponseStatus()).isEqualTo(101);
+    }
 
     @Test
     void capturesAndMasksTextRequestAndResponse() throws Exception {

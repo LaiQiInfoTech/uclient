@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
+import dev.w0fv1.uclient.util.HttpContentLogPolicy;
 import dev.w0fv1.uclient.util.HttpContentLogText;
 import dev.w0fv1.uclient.value.Result;
 import jakarta.servlet.FilterChain;
@@ -58,10 +59,7 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
             return true;
         }
         String path = request.getRequestURI();
-        if (path == null) {
-            return true;
-        }
-        if (!path.startsWith("/api/")) {
+        if (!HttpContentLogPolicy.shouldCapturePath(path)) {
             return true;
         }
         return site.isContentLogPathExcluded(path);
@@ -81,10 +79,15 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         } catch (Throwable throwable) {
             failure = throwable;
         } finally {
-            byte[] responseBytes = cachedResponse.getContentAsByteArray();
-            CreateHttpContentLog contentLog = buildLog(cachedRequest, cachedResponse, responseBytes, started);
+            CreateHttpContentLog contentLog = null;
+            if (failure == null && HttpContentLogPolicy.shouldRecord(request.getRequestURI(), cachedResponse.getStatus())) {
+                byte[] responseBytes = cachedResponse.getContentAsByteArray();
+                contentLog = buildLog(cachedRequest, cachedResponse, responseBytes, started);
+            }
             cachedResponse.copyBodyToResponse();
-            submit(contentLog, request.getMethod(), request.getRequestURI());
+            if (contentLog != null) {
+                submit(contentLog, request.getMethod(), request.getRequestURI());
+            }
         }
         if (failure instanceof IOException exception) {
             throw exception;
