@@ -15,6 +15,7 @@ type AuthFactory = (config: Record<string, unknown>) => {
   login(options?: { redirect?: string }): string;
   logout(options?: { redirect?: string | false }): Promise<void>;
   buildAccountLink(redirect?: string): string;
+  buildWalletLink(redirect?: string): string;
   on(type: "change" | "event", listener: (value: unknown) => void): () => void;
   off(type: "change" | "event", listener: (value: unknown) => void): void;
   handleCallback(): Promise<{
@@ -36,6 +37,34 @@ type AuthConnector = (config: Record<string, unknown>) => Promise<{
 }>;
 
 describe("Userver browser auth SDK", () => {
+  it("keeps site credentials and response attachments scoped to the configured origin", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    browser.localStorage.setItem("regen:access_token", token);
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ att: [{ type: "ACCESS_TOKEN", value: "foreign-token" }] }), { headers: { "content-type": "application/json" } }));
+    const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost", storagePrefix: "regen", redirect: "/app/regen/", fetch: fetcher });
+    await auth.fetch("https://other.example/api");
+    expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("access-authorization")).toBeNull();
+    expect(browser.localStorage.getItem("regen:access_token")).toBe(token);
+  });
+  it("automatically binds the native device after a login callback and detaches before logout", async () => {
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    const browser = createBrowser("http://localhost/app/regen/?access_token=" + token);
+    Object.assign(browser, { webShell: { jiguang: { getState: async () => ({
+      enabled: true, privacyConsent: "granted", notificationPermission: "granted",
+      installationId: "install", registrationId: "push",
+    }) } } });
+    const fetcher = vi.fn(async () => new Response('{"isf":false}'));
+    const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost",
+      storagePrefix: "regen", redirect: "/app/regen/", notificationDevicePath: "/api/regen/userver/notification/device", fetch: fetcher });
+    await auth.handleCallback();
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(fetcher.mock.calls[0]).toBeDefined();
+    await auth.logout({ redirect: false });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
+  });
+
   it("exports the public API from the npm module entry", () => {
     expect(createUserverAuth).toBeTypeOf("function");
     expect(connectUserverAuth).toBeTypeOf("function");
@@ -299,6 +328,17 @@ describe("Userver browser auth SDK", () => {
     expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/regen/i");
     expect(accountUrl.searchParams.get("view")).toBe("home");
     expect(accountUrl.searchParams.get("topSafeArea")).toBe("24");
+  });
+
+  it("builds a site-scoped wallet link", () => {
+    const browser = createBrowser("http://localhost/app/bounty/");
+    const auth = loadFactory(browser)(config("bounty", 12));
+
+    const walletUrl = new URL(auth.buildWalletLink("/app/bounty/"));
+
+    expect(walletUrl.searchParams.get("id")).toBe("12");
+    expect(walletUrl.searchParams.get("redirect")).toBe("http://localhost/app/bounty/");
+    expect(walletUrl.searchParams.get("view")).toBe("wallet");
   });
 
   it("cleans callback credentials when redirect validation fails", async () => {
@@ -641,28 +681,24 @@ describe("Userver browser auth SDK", () => {
     expect(events).toEqual([]);
   });
 
-  it("clears expired credentials and starts login after a protected API rejects anonymous access", async () => {
+  it("rejects repeated purchases with expired credentials without sending anonymous requests", async () => {
     const expired = jwt({
       exp: Math.floor(Date.now() / 1000) - 60,
       accessId: "regen-user",
     });
     const browser = createBrowser("http://localhost/app/regen/i");
     browser.localStorage.setItem("regen:access_token", expired);
+    const transport = vi.fn();
     const auth = loadFactory(browser)({
       ...config("regen", 2),
-      fetch: async () => new Response(JSON.stringify({
-        code: "needLogin",
-        isf: true,
-        msg: "请先登录",
-      }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      }),
+      fetch: transport,
     });
 
-    await auth.fetch("/api/regen/answer/my");
+    await expect(auth.fetch("/api/order", { method: "POST" })).rejects.toMatchObject({ code: "needLogin" });
+    await expect(auth.fetch("/api/order", { method: "POST" })).rejects.toMatchObject({ code: "needLogin" });
 
-    expect(browser.localStorage.getItem("regen:access_token")).toBeNull();
+    expect(transport).not.toHaveBeenCalled();
+    expect(browser.localStorage.getItem("regen:access_token")).toBe(expired);
     expect(browser.location.href).toContain("http://localhost:9999/login?");
     expect(browser.location.href).toContain(
       "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2Fi",

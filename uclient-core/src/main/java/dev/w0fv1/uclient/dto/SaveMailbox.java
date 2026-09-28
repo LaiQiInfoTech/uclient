@@ -21,7 +21,7 @@ public class SaveMailbox implements MailboxProviderPresetAware {
     private String imapHost;
     private Integer imapPort;
     private Boolean imapSsl;
-    private MailboxProviderPreset providerPreset = MailboxProviderPreset.CUSTOM;
+    private MailboxProviderPreset providerPreset;
     private MailboxAuthType authType;
     private String capability;
     private Boolean listenerEnabled;
@@ -30,6 +30,3 @@ public class SaveMailbox implements MailboxProviderPresetAware {
     private Boolean healthCheckExcluded;
     private Status status;
 }
-
-
-

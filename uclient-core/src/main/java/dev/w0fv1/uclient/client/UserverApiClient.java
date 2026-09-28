@@ -1,22 +1,30 @@
 package dev.w0fv1.uclient.client;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
 import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
+import dev.w0fv1.uclient.dto.ResolveUserverFiles;
 import dev.w0fv1.uclient.dto.TrackBehavior;
+import dev.w0fv1.uclient.dto.SendNotification;
+import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
+import dev.w0fv1.uclient.value.UserverNotification;
+import java.util.UUID;
 import dev.w0fv1.uclient.dto.UpdateUThread;
 import dev.w0fv1.uclient.dto.UpdateUThreadSection;
-import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
@@ -28,7 +36,9 @@ import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.MediaTypeEnum;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
@@ -40,11 +50,12 @@ import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
 import dev.w0fv1.uclient.value.UserverMailboxData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
+import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransaction;
 import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
 import dev.w0fv1.uclient.value.eunm.Status;
@@ -67,13 +78,79 @@ public class UserverApiClient {
     private final ObjectMapper objectMapper;
 
     public UserverApiClient(UserverConfig config) {
-        this(config, new OkHttpClient.Builder().build(), new ObjectMapper().findAndRegisterModules());
+        this(config, new OkHttpClient.Builder().build(), JsonMapper.shared());
     }
 
     public UserverApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
         this.config = config;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
+    }
+
+    public IResponse<UUID> sendNotification(Long id, Map<String, String> headers, SendNotification notification) {
+        return post(config.getApiwUrl(), "/w/" + id + "/notification", headers, notification, UUID.class);
+    }
+
+    public IResponse<Void> bindNotificationDevice(Long id, Map<String, String> headers, String accessId, RegisterNotificationDevice device) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/device?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8),
+                headers, device, Void.class);
+    }
+
+    public IResponse<Boolean> disableNotificationDevice(Long id, Map<String, String> headers, String accessId, String application, String installation) {
+        String query = "?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
+                + "&application=" + URLEncoder.encode(application, StandardCharsets.UTF_8)
+                + "&installation=" + URLEncoder.encode(installation, StandardCharsets.UTF_8);
+        return delete(config.getApiwUrl(), "/w/" + id + "/notification/device" + query, headers, null, Boolean.class);
+    }
+
+    public IResponse<List<UserverNotification>> notificationInbox(Long id, Map<String, String> headers, String accessId, int offset, int limit) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/notification?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
+                + "&offset=" + offset + "&limit=" + limit, headers, UserverNotification.class);
+    }
+
+    public IResponse<Long> unreadNotifications(Long id, Map<String, String> headers, String accessId) {
+        return get(config.getApiwUrl(), "/w/" + id + "/notification/unread?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8),
+                headers, Long.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(Long id, Map<String, String> headers,
+            String threadUuid, String userAccessId, String agentUuid) {
+        String path = "/w/" + id + "/thread" + (threadUuid == null ? "" : "/" + URLEncoder.encode(threadUuid, StandardCharsets.UTF_8))
+                + "/subscription?userAccessId=" + URLEncoder.encode(userAccessId, StandardCharsets.UTF_8);
+        if (agentUuid != null) path += "&agentUuid=" + URLEncoder.encode(agentUuid, StandardCharsets.UTF_8);
+        return get(config.getApiwUrl(), path, headers, dev.w0fv1.uclient.value.UThreadSubscription.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> createAgent(Long id, Map<String, String> headers, dev.w0fv1.uclient.dto.CreateUserAgent request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/agent", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
+    }
+
+    public IResponse<List<dev.w0fv1.uclient.value.UserAgentData>> listAgents(Long id, Map<String, String> headers) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/agent", headers, dev.w0fv1.uclient.value.UserAgentData.class);
+    }
+
+    public IResponse<Void> revokeAgent(Long id, Map<String, String> headers, String uuid) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> authorizeAgent(Long id, Map<String, String> headers,
+            String uuid, dev.w0fv1.uclient.dto.AuthorizeUserAgent request) {
+        return put(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)
+                + "/authorization", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers) {
+        return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers, null, dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
+    public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Integer.class);
+    }
+
+    public IResponse<Boolean> readNotification(Long id, Map<String, String> headers, String accessId, UUID notificationId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/notification/" + notificationId + "/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Boolean.class);
     }
 
     public IResponse<UserverAuthorization> login(Long id, String accessId, Map<String, String> headers) {
@@ -102,6 +179,10 @@ public class UserverApiClient {
 
     public IResponse<UserverUploadFileUrl> generateFileUploadUrl(Long id, Map<String, String> headers, GenerateFileUploadUrl upload) {
         return post(config.getApiwUrl(), "/w/" + id + "/file/upload-url", headers, upload, UserverUploadFileUrl.class);
+    }
+
+    public IResponse<List<UserverFileData>> resolveFiles(Long id, Map<String, String> headers, ResolveUserverFiles request) {
+        return postList(config.getApiwUrl(), "/w/" + id + "/file/resolve", headers, request, UserverFileData.class);
     }
 
     public IResponse<Void> deleteFile(Long id, Map<String, String> headers, DeleteFile deleteFile) {
@@ -164,8 +245,16 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/verify", headers, UserverWebsitePayment.class);
     }
 
-    public IResponse<UserverWebsitePayment> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
-        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, UserverWebsitePayment.class);
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, dev.w0fv1.uclient.value.UserverRefund.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> getRefund(Long id, Map<String, String> headers, String requestId) {
+        return get(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId, headers, dev.w0fv1.uclient.value.UserverRefund.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.UserverRefund> manualRefund(Long id, Map<String, String> headers, String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
+        return post(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId + "/manual", headers, evidence, dev.w0fv1.uclient.value.UserverRefund.class);
     }
 
     public IResponse<UserverWallet> getWebsiteWallet(Long id, Map<String, String> headers) {
@@ -176,8 +265,17 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/wallet/transaction?offset=" + offset + "&size=" + size, headers, UserverWalletTransactionPage.class);
     }
 
-    public IResponse<UserverWalletTransaction> transferWebsiteWallet(Long id, Map<String, String> headers, TransferWebsiteWallet request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer", headers, request, UserverWalletTransaction.class);
+    public IResponse<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
+            Long id, Map<String, String> headers, CreateWebsiteUserTransferRequest request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user", headers,
+                request, UserverWalletTransferRequest.class);
+    }
+
+    public IResponse<UserverWalletTransferRequest> transferWebsiteUserRequestIfSufficient(
+            Long id, Map<String, String> headers, String requestUuid) {
+        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user/"
+                + requestUuid + "/transfer-if-sufficient", headers, null,
+                UserverWalletTransferRequest.class);
     }
 
     public IResponse<UserverCashout> createWebsiteCashout(Long id, Map<String, String> headers, CreateWebsiteCashout request) {
@@ -220,6 +318,24 @@ public class UserverApiClient {
         return post(config.getApiwUrl(), "/w/" + id + "/thread", headers, createUThread, UThreadData.class);
     }
 
+    public IResponse<UThreadData> createDirectUThread(Long id, Map<String, String> headers, CreateDirectUThread createUThread) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/direct", headers, createUThread, UThreadData.class);
+    }
+
+    public IResponse<List<UThreadInboxData>> listDirectUThreadInbox(Long id, Map<String, String> headers, String accessId) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/thread/direct/inbox?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, UThreadInboxData.class);
+    }
+
+    public IResponse<Void> markUThreadRead(Long id, Map<String, String> headers, String threadUuid, String accessId) {
+        return put(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/read?accessId="
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
+
+    public IResponse<UThreadData> closeUThread(Long id, Map<String, String> headers, String threadUuid) {
+        return post(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/close", headers, null, UThreadData.class);
+    }
+
     public IResponse<UThreadData> getUThread(Long id, Map<String, String> headers, String threadUuid) {
         return get(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid, headers, UThreadData.class);
     }
@@ -228,8 +344,12 @@ public class UserverApiClient {
         return patch(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid, headers, updateUThread, UThreadData.class);
     }
 
-    public IResponse<UThreadMessagePage> listUThreadMessage(Long id, Map<String, String> headers, String threadUuid, Integer page, Integer size) {
-        return get(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message?page=" + page + "&size=" + size, headers, UThreadMessagePage.class);
+    public IResponse<UThreadMessagePage> listUThreadMessage(Long id, Map<String, String> headers, String threadUuid, String viewerAccessId, Integer page, Integer size) {
+        String path = "/w/" + id + "/thread/" + threadUuid + "/message?page=" + page + "&size=" + size;
+        if (viewerAccessId != null && !viewerAccessId.isBlank()) {
+            path += "&viewerAccessId=" + URLEncoder.encode(viewerAccessId, StandardCharsets.UTF_8);
+        }
+        return get(config.getApiwUrl(), path, headers, UThreadMessagePage.class);
     }
 
     public IResponse<List<UThreadAiteUserData>> listUThreadAiteUser(Long id, Map<String, String> headers, String threadUuid) {
@@ -240,12 +360,32 @@ public class UserverApiClient {
         return post(config.getApiwUrl(), "/w/" + id + "/thread/" + threadUuid + "/message", headers, createUThreadMessage, UThreadMessageData.class);
     }
 
+    public IResponse<UThreadMessageLikeState> setUThreadMessageLike(
+            Long id,
+            Map<String, String> headers,
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        String path = "/w/" + id + "/thread/" + threadUuid + "/message/" + messageUuid
+                + "/like?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8);
+        if (liked) {
+            return put(config.getApiwUrl(), path, headers, null, UThreadMessageLikeState.class);
+        }
+        return delete(config.getApiwUrl(), path, headers, null, UThreadMessageLikeState.class);
+    }
+
     public IResponse<UThreadMessageData> updateUThreadMessageStatus(Long id, Map<String, String> headers, String messageUuid, Status status) {
         return patch(config.getApiwUrl(), "/w/" + id + "/thread/message/" + messageUuid + "/status?status=" + status, headers, null, UThreadMessageData.class);
     }
 
     public IResponse<Void> createEventLog(Long id, Map<String, String> headers, CreateEventLog createEventLog) {
         return post(config.getApiwUrl(), "/w/" + id + "/event_log", headers, createEventLog, Void.class);
+    }
+
+    public IResponse<Void> createHttpContentLog(Long id, Map<String, String> headers, CreateHttpContentLog log) {
+        return post(config.getApiwUrl(), "/w/" + id + "/http_content_log", headers, log, Void.class);
     }
 
     public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
@@ -296,6 +436,10 @@ public class UserverApiClient {
 
     private <T> IResponse<T> post(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
         return request("POST", baseUrl, path, headers, body, dataType);
+    }
+
+    private <T> IResponse<T> put(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request("PUT", baseUrl, path, headers, body, dataType);
     }
 
     public IResponse<Void> updateUserRoles(

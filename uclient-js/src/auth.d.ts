@@ -1,5 +1,17 @@
 export function createUserverAuth(config: Record<string, unknown>): UserverAuth
 
+export interface UserverResponse {
+  readonly ok: boolean
+  readonly status: number
+  readonly headers: Pick<Headers, "get">
+  readonly body?: ReadableStream<Uint8Array> | null
+  json(): Promise<any>
+  text(): Promise<string>
+  clone(): UserverResponse
+}
+
+export type UserverFetch = (...args: Parameters<typeof fetch>) => Promise<UserverResponse>
+
 export function connectUserverAuth(options: ConnectUserverAuthOptions): Promise<UserverAuthConnection>
 
 export function autoConnectUserverAuth(script: HTMLScriptElement | null): Promise<UserverAuth | null>
@@ -13,6 +25,14 @@ export type UserverDeviceIdentity = {
 export function getUserverDeviceIdentity(): Promise<UserverDeviceIdentity>
 
 export function getUserverDeviceId(): Promise<string>
+
+export type UserverNotificationBinding = {
+  sync(): Promise<void>
+  detach(): Promise<void>
+  dispose(): void
+}
+
+export function createUserverNotificationBinding(config: Record<string, unknown>): UserverNotificationBinding
 
 export type UserverBehavior = {
   key: string
@@ -29,6 +49,7 @@ export type UserverTracker = {
 
 export function createUserverTracker(options: {
   trackPath: string
+  baseUrl?: string
   transport?: UserverTrackingTransport
   fetch?: typeof fetch
 }): UserverTracker
@@ -45,6 +66,7 @@ declare global {
   }
 
   type UserverAuthState = {
+    accessId?: string | null
     info: UserverAuthUser | null
     status: string
   }
@@ -57,13 +79,20 @@ declare global {
   }
 
   type UserverAuth = {
+    signIn(credentials: { authType?: 'PASSWORD'; account: string; password: string } | { authType: 'WECHAT_MINIAPP'; appId: string; code: string; sessionId?: string }): Promise<UserverAuthState>
+    refresh(): Promise<UserverAuthState>
+    createWebSession(): Promise<string>
+    createLoginSession(): Promise<string>
+    consumeLoginSession(sessionId: string): Promise<UserverAuthState>
+    dispose(): void
     start(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
     logout(options?: { redirect?: string | false }): Promise<void>
     getUserInfo(): UserverAuthUser | null
-    fetch: typeof fetch
+    fetch: UserverFetch
     buildLoginLink(redirect?: string): string
     buildAccountLink(redirect?: string): string
+    buildWalletLink(redirect?: string): string
     checkTokenStatus(): string
     getState(): UserverAuthState
     on(type: "change", listener: (state: UserverAuthState) => void): () => void
@@ -80,18 +109,22 @@ declare global {
       websiteId: number
       userverOrigin: string
       trackPath: string
+      notificationDevicePath: string
     }
   }
 
   type ConnectUserverAuthOptions = {
     site: string
     appBasePath: string
+    baseUrl?: string
+    loginPage?: string
     afterLogin?: string
     afterLogout?: string
     bootstrapPath?: string
     tokenHeader?: string
     expirationWindow?: number
     topSafeArea?: number
+    notificationApplication?: string
     fetch?: typeof fetch
   }
 

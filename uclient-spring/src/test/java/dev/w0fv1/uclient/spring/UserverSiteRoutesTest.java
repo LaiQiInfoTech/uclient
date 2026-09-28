@@ -7,6 +7,7 @@ import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.UserverUserUpdate;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -33,6 +34,65 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserverSiteRoutesTest {
+    @Test
+    void refundCallbackAuthenticatesSiteAndPreservesProcessingStatus() throws Exception {
+        var site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<dev.w0fv1.uclient.value.UserverRefund> received = new AtomicReference<>();
+        var contributor = UserverCallbackContributor.forSite("alpha", callbacks -> callbacks.refund(refund -> {
+            received.set(refund);
+            return Result.success();
+        }));
+        MockMvc mvc = mvc(List.of(site), List.of(contributor));
+        String body = "{\"uuid\":\"refund\",\"paymentUuid\":\"payment\",\"requestId\":\"request\",\"amount\":10.00,\"status\":\"PROCESSING\",\"revision\":0}";
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "wrong").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        assertThat(received.get()).isNull();
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "alpha-secret").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(content().string("success"));
+        assertThat(received.get().status()).isEqualTo(dev.w0fv1.uclient.value.eunm.RefundStatus.PROCESSING);
+        mvc.perform(post("/api/alpha/userver/callback/refund").header("Website-Uuid", "alpha-uuid")
+                .header("Website-Secret", "alpha-secret").contentType(MediaType.APPLICATION_JSON).content(body.replace("10.00", "0")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bindsOnlyTheSignedRecipientAndRejectsAnotherSite() throws Exception {
+        var client = mock(UserverApiClient.class);
+        var site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
+                .apiPrefix("/api/alpha/userver").apiClient(client).build();
+        var device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true);
+        when(client.bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device))).thenReturn(IResponse.success());
+        var auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
+                dev.w0fv1.uclient.value.eunm.AuthStatus.NORMAL);
+        var tokens = new dev.w0fv1.uclient.authorizer.AccessTokenUtils();
+        String audience = dev.w0fv1.uclient.value.UserverTokenAudience.website("alpha-uuid");
+        String token = tokens.issueAccessToken(auth, audience, "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
+        MockMvc mvc = mvc(List.of(site), List.of());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device?accessId=bob")
+                .header("Access-Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isf").value(false));
+        verify(client).bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device));
+        String wrongSite = tokens.issueAccessToken(auth, dev.w0fv1.uclient.value.UserverTokenAudience.website("beta-uuid"),
+                "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/alpha/userver/notification/device")
+                .header("Access-Authorization", wrongSite).param("application", "android").param("installation", "i"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void notificationDeviceRequiresAuthenticatedSiteUser() throws Exception {
+        MockMvc mvc = mvc(List.of(site("alpha", 11L, "alpha-uuid", "alpha-secret")), List.of());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     void buildsSiteScopedAccountCenterLinkWithReturnUrl() {
         UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
@@ -212,6 +272,28 @@ class UserverSiteRoutesTest {
                 dev.w0fv1.uclient.value.eunm.Role.ADMIN);
         assertThat(handled.get().websiteUserStatus())
                 .isEqualTo(dev.w0fv1.uclient.value.eunm.Status.PREVIEW);
+    }
+
+    @Test
+    void walletTransferCallbackIsSiteScoped() throws Exception {
+        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        AtomicReference<UserverWalletTransferRequest> handled = new AtomicReference<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha", callbacks -> callbacks.walletTransfer(notify -> {
+                    handled.set(notify);
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+
+        mvc.perform(post("/api/alpha/userver/callback/wallet-transfer")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"uuid\":\"transfer-1\",\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+
+        assertThat(handled.get().getUuid()).isEqualTo("transfer-1");
     }
 
     @Test

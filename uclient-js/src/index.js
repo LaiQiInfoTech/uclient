@@ -10,3 +10,4 @@ export {
 } from "./device.js";
 
 export { createUserverTracker } from "./tracking.js";
+export { createNotificationBinding as createUserverNotificationBinding } from "./notifications.js";

@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.UpdateUThread;
@@ -8,7 +9,9 @@ import dev.w0fv1.uclient.dto.UpdateUThreadSection;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
@@ -24,6 +27,11 @@ public class UserverThreadOperation {
 
     public UserverThreadOperation(UserverContext context) {
         this.context = context;
+    }
+
+    public Result<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(String threadUuid, String userAccessId, String agentUuid) {
+        return context.userverApiClient().getUThreadSubscription(context.websiteCredential().getId(),
+                context.authHeaders(), threadUuid, userAccessId, agentUuid).requireData("创建主题监听链接");
     }
 
     public Result<UThreadPage> listUThread(Integer page, Integer size) {
@@ -81,6 +89,36 @@ public class UserverThreadOperation {
                 credential.getId(), context.authHeaders(), create).requireData("创建主题");
     }
 
+    public Result<UThreadData> createDirectUThread(CreateDirectUThread create) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        if (create == null) {
+            return Result.fail("私聊主题不能为空");
+        }
+        return context.userverApiClient().createDirectUThread(
+                credential.getId(), context.authHeaders(), create).requireData("创建私聊主题");
+    }
+
+    public Result<List<UThreadInboxData>> listDirectUThreadInbox(String accessId) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        if (accessId == null || accessId.isBlank()) {
+            return Result.fail("用户不能为空");
+        }
+        return context.userverApiClient().listDirectUThreadInbox(
+                credential.getId(), context.authHeaders(), accessId).dataOrElse("查询私聊", List.of());
+    }
+
+    public Result<Void> markUThreadRead(String threadUuid, String accessId) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().markUThreadRead(
+                credential.getId(), context.authHeaders(), threadUuid, accessId).toResult("标记主题已读");
+    }
+
+    public Result<UThreadData> closeUThread(String threadUuid) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().closeUThread(
+                credential.getId(), context.authHeaders(), threadUuid).requireData("关闭主题");
+    }
+
     public Result<UThreadData> getUThread(String uuid) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().getUThread(
@@ -97,9 +135,13 @@ public class UserverThreadOperation {
     }
 
     public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, Integer page, Integer size) {
+        return listUThreadMessage(threadUuid, null, page, size);
+    }
+
+    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, String viewerAccessId, Integer page, Integer size) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().listUThreadMessage(
-                credential.getId(), context.authHeaders(), threadUuid, Objects.requireNonNullElse(page, 0), Objects.requireNonNullElse(size, 50)).requireData("查询回复");
+                credential.getId(), context.authHeaders(), threadUuid, viewerAccessId, Objects.requireNonNullElse(page, 0), Objects.requireNonNullElse(size, 50)).requireData("查询回复");
     }
 
     public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage create) {
@@ -109,6 +151,18 @@ public class UserverThreadOperation {
         }
         return context.userverApiClient().createUThreadMessage(
                 credential.getId(), context.authHeaders(), threadUuid, create).requireData("创建回复");
+    }
+
+    public Result<UThreadMessageLikeState> setUThreadMessageLike(
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().setUThreadMessageLike(
+                credential.getId(), context.authHeaders(), threadUuid, messageUuid, accessId, liked)
+                .requireData(liked ? "点赞回复" : "取消回复点赞");
     }
 
     public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {

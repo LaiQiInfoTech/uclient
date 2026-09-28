@@ -51,6 +51,7 @@ public final class UserverSiteFactory {
         return UserverSite.builder(name, config(connection), cacheManager)
                 .apiPrefix("/api/userver")
                 .callbackPathPrefix("/userver/callback")
+                .mainSite()
                 .build();
     }
 

@@ -1,7 +1,8 @@
 package dev.w0fv1.uclient;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.apache.commons.lang3.StringUtils;
 
@@ -12,7 +13,7 @@ public record UserverConnection(
         String websiteSecret,
         String userTokenSecret) {
     private static final int CURRENT_VERSION = 1;
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.shared();
 
     public UserverConnection {
         if (version != CURRENT_VERSION) {
@@ -33,7 +34,7 @@ public record UserverConnection(
         }
         try {
             return JSON.readValue(json, UserverConnection.class);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             if (exception.getCause() instanceof IllegalArgumentException cause) {
                 throw new IllegalArgumentException(cause.getMessage(), cause);
             }
@@ -57,7 +58,7 @@ public record UserverConnection(
     public String toJson() {
         try {
             return JSON.writeValueAsString(this);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("userver connection cannot be serialized", exception);
         }
     }

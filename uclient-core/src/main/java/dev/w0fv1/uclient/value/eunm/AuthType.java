@@ -9,6 +9,7 @@ public enum AuthType {
     TOKEN,
     CODE,
     WECHAT,
+    WECHAT_MINIAPP,
     WECHAT_OPEN_ID,
     QQ,
     QQ_ANDROID,

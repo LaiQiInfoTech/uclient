@@ -61,3 +61,11 @@ await cp(resolve(sourceRoot, "auth.d.ts"), resolve(distRoot, "auth.d.ts"));
 await mkdir(resolve(staticRoot, "js"), { recursive: true });
 await cp(resolve(distRoot, "auth.js"), resolve(staticRoot, "js/auth.js"));
 await cp(resolve(distRoot, "auth.d.ts"), resolve(staticRoot, "auth.d.ts"));
+await build({
+  entryPoints: [resolve(sourceRoot, "notifications.js")],
+  outfile: resolve(distRoot, "notifications.js"),
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+});
+await cp(resolve(distRoot, "notifications.js"), resolve(staticRoot, "js/notifications.js"));

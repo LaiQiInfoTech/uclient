@@ -7,6 +7,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UserverSiteFactoryTest {
     private final UserverSiteFactory factory = new UserverSiteFactory(
@@ -44,5 +45,20 @@ class UserverSiteFactoryTest {
 
         assertThat(site.apiPrefix()).isEqualTo("/api/userver");
         assertThat(site.callbackPathPrefix()).isEqualTo("/userver/callback");
+        assertThat(site.mainSite()).isTrue();
+    }
+
+    @Test
+    void excludesContentLogPathsWithSpringPathPatterns() {
+        UserverSite site = factory.mainSite("nfirco", connection)
+                .addExcludeContentLogPath("/api/clash/node/{nodeKey}/authorization")
+                .addExcludeContentLogPath("/internal/**");
+
+        assertThat(site.isContentLogPathExcluded(
+                "/api/clash/node/0123456789abcdef0123456789abcdef/authorization")).isTrue();
+        assertThat(site.isContentLogPathExcluded("/internal/jobs/nightly/run")).isTrue();
+        assertThat(site.isContentLogPathExcluded("/api/clash/node/key/subscription")).isFalse();
+        assertThatThrownBy(() -> site.addExcludeContentLogPath("api/clash/**"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

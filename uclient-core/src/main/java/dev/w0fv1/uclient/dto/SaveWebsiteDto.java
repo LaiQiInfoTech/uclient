@@ -4,6 +4,7 @@ import dev.w0fv1.uclient.value.eunm.Status;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import java.util.List;
 
 @Data
 @ToString
@@ -17,6 +18,7 @@ public class SaveWebsiteDto {
     private String accessTokenSecret;
     private String secret;
     private String domain;
+    private List<String> allowedRedirectOrigins;
     private String userAgreementUrl;
     private String userPrivacyPolicyUrl;
     private String callbackPathPrefix;

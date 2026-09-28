@@ -7,6 +7,7 @@ import dev.w0fv1.uclient.value.UserverMailNotify;
 import dev.w0fv1.uclient.value.UserverPaymentNotify;
 import dev.w0fv1.uclient.value.UserverThreadNotify;
 import dev.w0fv1.uclient.value.UserverUserUpdate;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
@@ -37,14 +38,19 @@ public final class UserverSiteRoutes {
             String callback = site.callbackPathPrefix();
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
             routes.POST(api + "/track", request -> track(request, site));
+            routes.PUT(api + "/notification/device", request -> notificationDevice(request, site));
+            routes.DELETE(api + "/notification/device", request -> notificationDevice(request, site));
             routes.GET(callback + "/payment", UserverSiteRoutes::ping);
             routes.GET(callback + "/user-update", UserverSiteRoutes::ping);
             routes.GET(callback + "/thread", UserverSiteRoutes::ping);
             routes.GET(callback + "/mail", UserverSiteRoutes::ping);
+            routes.GET(callback + "/wallet-transfer", UserverSiteRoutes::ping);
             routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
+            routes.POST(callback + "/refund", request -> refund(request, site, siteCallbacks));
             routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
             routes.POST(callback + "/thread", request -> thread(request, site, siteCallbacks));
             routes.POST(callback + "/mail", request -> mail(request, site, siteCallbacks));
+            routes.POST(callback + "/wallet-transfer", request -> walletTransfer(request, site, siteCallbacks));
         }
         return routes.build();
     }
@@ -56,7 +62,31 @@ public final class UserverSiteRoutes {
         }
         Long websiteId = site.config().getWebsiteCredential().getId();
         return ServerResponse.ok().body(IResponse.success(
-                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track")));
+                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track", site.apiPrefix() + "/notification/device")));
+    }
+
+    private static ServerResponse notificationDevice(ServerRequest request, UserverSite site) {
+        try {
+            var auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.ACCESS_AUTHORIZATION),
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.DEVICE_ID),
+                    dev.w0fv1.uclient.value.eunm.Role.USER);
+            if (request.method() == org.springframework.http.HttpMethod.DELETE) {
+                String application = request.param("application").orElse("");
+                String installation = request.param("installation").orElse("");
+                if (application.isBlank() || application.length() > 64 || installation.isBlank() || installation.length() > 64) {
+                    return ServerResponse.badRequest().body(IResponse.fail("bad_request", "设备标识无效"));
+                }
+                return ServerResponse.ok().body(IResponse.fromResult(site.disableNotificationDevice(auth.getAccessId(), application, installation)));
+            }
+            var device = body(request, dev.w0fv1.uclient.dto.RegisterNotificationDevice.class);
+            if (device == null) {
+                return ServerResponse.badRequest().body(IResponse.fail("bad_request", "设备信息无效"));
+            }
+            return ServerResponse.ok().body(IResponse.fromResult(site.bindNotificationDevice(auth.getAccessId(), device)));
+        } catch (dev.w0fv1.uclient.authorizer.AccessControlException failure) {
+            return ServerResponse.status(HttpStatus.UNAUTHORIZED).body(IResponse.fail(failure.getCode(), failure.getMessage()));
+        }
     }
 
     private static ServerResponse track(ServerRequest request, UserverSite site) {
@@ -71,6 +101,16 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse ping(ServerRequest request) {
         return ServerResponse.ok().body("success");
+    }
+
+    private static ServerResponse refund(ServerRequest request, UserverSite site, UserverSiteCallbacks callbacks) {
+        ServerResponse failure = authenticate(request, site);
+        if (failure != null) return failure;
+        var notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
+        if (notify == null || notify.requestId() == null || notify.amount() == null || notify.amount().signum() <= 0 || notify.status() == null) {
+            return ServerResponse.badRequest().body("fail: refund notify is invalid");
+        }
+        return execute(() -> callbacks.handleRefund(notify));
     }
 
     private static ServerResponse payment(
@@ -142,6 +182,24 @@ public final class UserverSiteRoutes {
             return ServerResponse.badRequest().body("fail: mail notify is invalid");
         }
         return execute(() -> callbacks.handleMail(notify));
+    }
+
+    private static ServerResponse walletTransfer(
+            ServerRequest request,
+            UserverSite site,
+            UserverSiteCallbacks callbacks) {
+        ServerResponse authenticationFailure = authenticate(request, site);
+        if (authenticationFailure != null) {
+            return authenticationFailure;
+        }
+        if (!callbacks.supportsWalletTransfer()) {
+            return unsupported(site, "wallet-transfer");
+        }
+        UserverWalletTransferRequest notify = body(request, UserverWalletTransferRequest.class);
+        if (notify == null || notify.getUuid() == null || notify.getUuid().isBlank()) {
+            return ServerResponse.badRequest().body("fail: wallet transfer notify is invalid");
+        }
+        return execute(() -> callbacks.handleWalletTransfer(notify));
     }
 
     private static ServerResponse authenticate(ServerRequest request, UserverSite site) {

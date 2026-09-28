@@ -7,6 +7,7 @@ import okhttp3.HttpUrl;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -20,6 +21,7 @@ public class WebsiteData {
     private String userTokenSecret;
     private String secret;
     private String domain;
+    private List<String> allowedRedirectOrigins;
     private String userAgreementUrl;
     private String userPrivacyPolicyUrl;
     private String callbackPathPrefix;
@@ -41,6 +43,10 @@ public class WebsiteData {
 
     public String mailCallbackUrl() {
         return resolveCallbackUrl("mail");
+    }
+
+    public String walletTransferCallbackUrl() {
+        return resolveCallbackUrl("wallet-transfer");
     }
 
     public String resolveCallbackUrl(String eventPath) {

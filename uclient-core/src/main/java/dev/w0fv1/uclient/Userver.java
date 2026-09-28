@@ -1,11 +1,19 @@
 package dev.w0fv1.uclient;
 
+import dev.w0fv1.uclient.operation.UserverNotificationOperation;
+import dev.w0fv1.uclient.dto.SendNotification;
+import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
+import dev.w0fv1.uclient.value.UserverNotification;
+import java.util.UUID;
+
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
+import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
+import dev.w0fv1.uclient.dto.CreateDirectUThread;
 import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.CreateUThreadMessage;
 import dev.w0fv1.uclient.dto.PostEmailData;
@@ -19,6 +27,7 @@ import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
 import dev.w0fv1.uclient.operation.UserverEventLogOperation;
+import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
 import dev.w0fv1.uclient.operation.UserverFileOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
@@ -33,11 +42,14 @@ import dev.w0fv1.uclient.value.UThreadAiteUserData;
 import dev.w0fv1.uclient.value.UThreadSectionData;
 import dev.w0fv1.uclient.value.UThreadSectionPage;
 import dev.w0fv1.uclient.value.UThreadData;
+import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
+import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverFileUpload;
+import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverLoginData;
 import dev.w0fv1.uclient.value.UserverMailData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
@@ -47,9 +59,9 @@ import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransaction;
 import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
-import dev.w0fv1.uclient.dto.TransferWebsiteWallet;
+import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
@@ -60,6 +72,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public class Userver {
+    private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
+
+    public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {
+        return agentOperation;
+    }
+
+    private final UserverNotificationOperation notificationOperation;
     private final UserverCallbackOperation callbackOperation;
     private final UserverFileOperation fileOperation;
     private final UserverUserOperation userOperation;
@@ -67,6 +86,7 @@ public class Userver {
     private final UserverPaymentOperation paymentOperation;
     private final UserverThreadOperation threadOperation;
     private final UserverEventLogOperation eventLogOperation;
+    private final UserverHttpContentLogOperation httpContentLogOperation;
     private final UserverTrackingOperation trackingOperation;
     private final UserverRssOperation rssOperation;
     private final UserverWalletOperation walletOperation;
@@ -77,6 +97,8 @@ public class Userver {
 
     public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         UserverContext context = new UserverContext(userverConfig, userverApiClient);
+        this.agentOperation = new dev.w0fv1.uclient.operation.UserverAgentOperation(context);
+        this.notificationOperation = new UserverNotificationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
         this.userOperation = new UserverUserOperation(context);
@@ -84,9 +106,38 @@ public class Userver {
         this.paymentOperation = new UserverPaymentOperation(context);
         this.threadOperation = new UserverThreadOperation(context);
         this.eventLogOperation = new UserverEventLogOperation(context);
+        this.httpContentLogOperation = new UserverHttpContentLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
+    }
+
+    public Result<UUID> sendNotification(SendNotification notification) {
+        return notificationOperation.send(notification);
+    }
+
+    public Result<Void> bindNotificationDevice(String accessId, RegisterNotificationDevice device) {
+        return notificationOperation.bind(accessId, device);
+    }
+
+    public Result<Boolean> disableNotificationDevice(String accessId, String application, String installation) {
+        return notificationOperation.disable(accessId, application, installation);
+    }
+
+    public Result<List<UserverNotification>> notificationInbox(String accessId, int offset, int limit) {
+        return notificationOperation.inbox(accessId, offset, limit);
+    }
+
+    public Result<Long> unreadNotifications(String accessId) {
+        return notificationOperation.unread(accessId);
+    }
+
+    public Result<Integer> readAllNotifications(String accessId) {
+        return notificationOperation.readAll(accessId);
+    }
+
+    public Result<Boolean> readNotification(String accessId, UUID id) {
+        return notificationOperation.read(accessId, id);
     }
 
     public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {
@@ -115,6 +166,10 @@ public class Userver {
 
     public Result<UserverUploadFileUrl> generateWebsiteFileUploadUrl(UserverFileUpload upload) {
         return fileOperation.generateWebsiteFileUploadUrl(upload);
+    }
+
+    public Result<List<UserverFileData>> resolveFiles(String accessId, List<Long> fileIds) {
+        return fileOperation.resolveFiles(accessId, fileIds);
     }
 
     public Result<Void> deleteWebsiteFile(Long fileId, String downloadUrl) {
@@ -259,8 +314,16 @@ public class Userver {
         return paymentOperation.getPaymentResult(paymentUuid);
     }
 
-    public Result<UserverWebsitePayment> refundPayment(CreateRefund createRefund) {
+    public Result<dev.w0fv1.uclient.value.UserverRefund> refundPayment(CreateRefund createRefund) {
         return paymentOperation.refundPayment(createRefund);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UserverRefund> getRefund(String requestId) {
+        return paymentOperation.getRefund(requestId);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UserverRefund> manualRefund(String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
+        return paymentOperation.manualRefund(requestId, evidence);
     }
 
     public Result<UserverWallet> getWebsiteWallet() {
@@ -271,8 +334,13 @@ public class Userver {
         return walletOperation.listTransactions(offset, size);
     }
 
-    public Result<UserverWalletTransaction> transferWebsiteWallet(TransferWebsiteWallet request) {
-        return walletOperation.transfer(request);
+    public Result<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
+            CreateWebsiteUserTransferRequest request) {
+        return walletOperation.createUserTransferRequest(request);
+    }
+
+    public Result<UserverWalletTransferRequest> transferWebsiteUserRequestIfSufficient(String requestUuid) {
+        return walletOperation.transferUserRequestIfSufficient(requestUuid);
     }
 
     public Result<UserverCashout> createWebsiteCashout(CreateWebsiteCashout request) {
@@ -285,6 +353,10 @@ public class Userver {
 
     public Result<UserverWebsitePayment> createSystemPayment(CreatePayment createPayment) {
         return paymentOperation.createSystemPayment(createPayment);
+    }
+
+    public Result<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(String threadUuid, String userAccessId, String agentUuid) {
+        return threadOperation.getUThreadSubscription(threadUuid, userAccessId, agentUuid);
     }
 
     public Result<UThreadPage> listUThread(Integer page, Integer size) {
@@ -319,6 +391,22 @@ public class Userver {
         return threadOperation.createUThread(createUThread);
     }
 
+    public Result<UThreadData> createDirectUThread(CreateDirectUThread createUThread) {
+        return threadOperation.createDirectUThread(createUThread);
+    }
+
+    public Result<List<UThreadInboxData>> listDirectUThreadInbox(String accessId) {
+        return threadOperation.listDirectUThreadInbox(accessId);
+    }
+
+    public Result<Void> markUThreadRead(String threadUuid, String accessId) {
+        return threadOperation.markUThreadRead(threadUuid, accessId);
+    }
+
+    public Result<UThreadData> closeUThread(String threadUuid) {
+        return threadOperation.closeUThread(threadUuid);
+    }
+
     public Result<UThreadData> getUThread(String threadUuid) {
         return threadOperation.getUThread(threadUuid);
     }
@@ -331,8 +419,21 @@ public class Userver {
         return threadOperation.listUThreadMessage(threadUuid, page, size);
     }
 
+    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, String viewerAccessId, Integer page, Integer size) {
+        return threadOperation.listUThreadMessage(threadUuid, viewerAccessId, page, size);
+    }
+
     public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage createUThreadMessage) {
         return threadOperation.createUThreadMessage(threadUuid, createUThreadMessage);
+    }
+
+    public Result<UThreadMessageLikeState> setUThreadMessageLike(
+            String threadUuid,
+            String messageUuid,
+            String accessId,
+            boolean liked
+    ) {
+        return threadOperation.setUThreadMessageLike(threadUuid, messageUuid, accessId, liked);
     }
 
     public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {
@@ -345,6 +446,10 @@ public class Userver {
 
     public Result<Void> createEventLog(CreateEventLog createEventLog) {
         return eventLogOperation.createEventLog(createEventLog);
+    }
+
+    public Result<Void> createHttpContentLog(CreateHttpContentLog log) {
+        return httpContentLogOperation.create(log);
     }
 
     public Result<Void> track(String key) {

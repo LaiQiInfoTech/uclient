@@ -3,11 +3,19 @@ package dev.w0fv1.uclient.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import jakarta.validation.constraints.NotNull;
+import dev.w0fv1.uclient.value.eunm.UThreadAttachmentAccess;
 
 import java.util.List;
 
 @Data
 public class CreateUThread {
+    @NotNull
+    private dev.w0fv1.uclient.value.eunm.Status status = dev.w0fv1.uclient.value.eunm.Status.HIDDEN;
+
+    @NotNull
+    private UThreadAttachmentAccess attachmentAccess = UThreadAttachmentAccess.THREAD;
+
     @NotBlank
     @Size(max = 256)
     private String title;

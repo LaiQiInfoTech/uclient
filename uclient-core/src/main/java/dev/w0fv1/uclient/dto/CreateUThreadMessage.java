@@ -9,6 +9,9 @@ public class CreateUThreadMessage {
     private String content;
 
     private String accessId;
+    private String agentUuid;
+    @jakarta.validation.constraints.Size(max = 256)
+    private String idempotencyKey;
 
     private List<Long> fileIds = List.of();
 
