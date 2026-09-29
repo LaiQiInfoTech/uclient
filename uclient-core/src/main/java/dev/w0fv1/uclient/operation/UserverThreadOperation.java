@@ -13,6 +13,7 @@ import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
+import dev.w0fv1.uclient.value.UThreadMessageSlice;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
 import dev.w0fv1.uclient.value.UThreadSectionPage;
@@ -180,4 +181,13 @@ public class UserverThreadOperation {
                 credential.getId(), context.authHeaders(), threadUuid).dataOrElse("查询可艾特用户", List.of());
     }
 
+    public Result<UThreadMessageSlice> listDirectUThreadMessages(String threadUuid, String accessId, String before, int limit) {
+        return context.userverApiClient().listDirectUThreadMessages(context.websiteCredential().getId(),
+                context.authHeaders(), threadUuid, accessId, before, limit).requireData("读取私聊历史");
+    }
+
+    public Result<Void> markUThreadReadThrough(String threadUuid, String accessId, String messageUuid) {
+        return context.userverApiClient().markUThreadReadThrough(context.websiteCredential().getId(),
+                context.authHeaders(), threadUuid, accessId, messageUuid).toResult("确认会话已读位置");
+    }
 }

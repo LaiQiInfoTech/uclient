@@ -40,6 +40,7 @@ import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
+import dev.w0fv1.uclient.value.UThreadMessageSlice;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UThreadSectionData;
 import dev.w0fv1.uclient.value.UThreadSectionPage;
@@ -529,4 +530,18 @@ public class UserverApiClient {
         }
     }
 
+    public IResponse<UThreadMessageSlice> listDirectUThreadMessages(Long id, Map<String, String> headers,
+            String threadUuid, String accessId, String before, int limit) {
+        String path = "/w/" + id + "/thread/" + URLEncoder.encode(threadUuid, StandardCharsets.UTF_8)
+                + "/history?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8) + "&limit=" + limit;
+        if (before != null) path += "&before=" + URLEncoder.encode(before, StandardCharsets.UTF_8);
+        return get(config.getApiwUrl(), path, headers, UThreadMessageSlice.class);
+    }
+
+    public IResponse<Void> markUThreadReadThrough(Long id, Map<String, String> headers, String threadUuid, String accessId, String messageUuid) {
+        String path = "/w/" + id + "/thread/" + URLEncoder.encode(threadUuid, StandardCharsets.UTF_8)
+                + "/read-through?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
+                + "&messageUuid=" + URLEncoder.encode(messageUuid, StandardCharsets.UTF_8);
+        return put(config.getApiwUrl(), path, headers, null, Void.class);
+    }
 }

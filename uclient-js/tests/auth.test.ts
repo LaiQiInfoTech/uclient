@@ -219,6 +219,25 @@ describe("Userver browser auth SDK", () => {
     expect(browser.location.href).toBe("http://localhost/create_zone_request");
   });
 
+  it("cleans callback credentials without restoring a stale SPA route or history state", async () => {
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 86400 });
+    const browser = createBrowser(`http://localhost/app/mfirco/?access_token=${token}#/page/entry/index?view=me`);
+    const sdk = loadSdk(browser);
+    const replacement = vi.spyOn(browser.history, "replaceState");
+    const fetcher = async () => {
+      const current = new URL(browser.location.href);
+      current.hash = "#/?view=me";
+      browser.location.href = current.toString();
+      return new Response(JSON.stringify({ isf: false, data: {
+        websiteId: 52, userverOrigin: "http://localhost", trackPath: "/api/userver/track",
+      } }), { headers: { "Content-Type": "application/json" } });
+    };
+    const connection = await sdk.connect({ site: "nfirco", appBasePath: "/app/mfirco", fetch: fetcher });
+    expect(connection.auth.getState().status).toBe("valid");
+    expect(browser.location.href).toBe("http://localhost/app/mfirco/#/?view=me");
+    expect(replacement).toHaveBeenLastCalledWith(browser.history.state, "", "http://localhost/app/mfirco/#/?view=me");
+  });
+
   it("connects a site with derived bootstrap and callback paths", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const sdk = loadSdk(browser);

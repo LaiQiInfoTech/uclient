@@ -46,6 +46,7 @@ import dev.w0fv1.uclient.value.UThreadInboxData;
 import dev.w0fv1.uclient.value.UThreadMessageData;
 import dev.w0fv1.uclient.value.UThreadMessageLikeState;
 import dev.w0fv1.uclient.value.UThreadMessagePage;
+import dev.w0fv1.uclient.value.UThreadMessageSlice;
 import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverFileUpload;
@@ -458,5 +459,12 @@ public class Userver {
 
     public String buildPayUrl(String paymentUuid) {
         return paymentOperation.buildPayUrl(paymentUuid);
+    }
+    public Result<UThreadMessageSlice> listDirectUThreadMessages(String threadUuid, String accessId, String before, int limit) {
+        return threadOperation.listDirectUThreadMessages(threadUuid, accessId, before, limit);
+    }
+
+    public Result<Void> markUThreadReadThrough(String threadUuid, String accessId, String messageUuid) {
+        return threadOperation.markUThreadReadThrough(threadUuid, accessId, messageUuid);
     }
 }
