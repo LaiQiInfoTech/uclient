@@ -21,9 +21,10 @@ describe('read-only thread WebSocket', () => {
     try {
       await client.listen({ signal: controller.signal,
         checkpoint: () => ({ load: () => 0, save: cursor => { if (cursor === 2) controller.abort(); } }),
+        onConnected: async () => { await new Promise(resolve => setTimeout(resolve, 10)); received.push('snapshot'); },
         receive: async event => { received.push(event.threadUuid); },
       });
-      expect(received).toEqual(['first', 'second']);
+      expect(received).toEqual(['snapshot', 'first', 'second']);
     } finally {
       controller.abort();
       for (const socket of server.clients) socket.terminate();

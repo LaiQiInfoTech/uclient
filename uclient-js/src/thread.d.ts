@@ -4,6 +4,7 @@ export type UThreadSubscription = {
   url: string;
   expiresAt: string;
   websiteId: number;
+  cursor?: number;
   threadUuid: string | null;
   userAccessId: string;
   agentUuid?: string;
@@ -17,5 +18,6 @@ export class UserverThreadClient {
     receive(event: UThreadEvent, subscription: UThreadSubscription): Promise<void>;
     signal: AbortSignal;
     onError?(error: unknown): void;
+    onConnected?(subscription: UThreadSubscription): Promise<void>;
   }): Promise<void>;
 }

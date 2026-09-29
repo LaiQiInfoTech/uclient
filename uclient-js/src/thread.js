@@ -30,7 +30,7 @@ export class UserverThreadClient {
     } });
   }
 
-  async listen({ checkpoint, receive, signal, onError = () => {} }) {
+  async listen({ checkpoint, receive, signal, onError = () => {}, onConnected = async () => {} }) {
     let delay = 1000;
     while (!signal.aborted) {
       try {
@@ -59,7 +59,13 @@ export class UserverThreadClient {
         const expires = setTimeout(stop, lifetime);
         const handshake = setTimeout(() => { failure = new Error('WebSocket connection timed out'); stop(); }, 30000);
         signal.addEventListener('abort', stop, { once: true });
-        socket.onopen = () => { clearTimeout(handshake); delay = 1000; };
+        socket.onopen = () => {
+          clearTimeout(handshake);
+          delay = 1000;
+          queue = queue.then(async () => {
+            if (active && !signal.aborted) await onConnected(subscription);
+          }).catch(error => { failure = error; stop(); });
+        };
         socket.onclose = stop;
         socket.onerror = () => { failure = new Error('Thread WebSocket disconnected'); stop(); };
         socket.onmessage = message => {

@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.value;
 
 import dev.w0fv1.uclient.value.eunm.Status;
+import dev.w0fv1.uclient.value.eunm.UThreadKind;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
@@ -8,6 +9,7 @@ import java.util.List;
 
 @Data
 public class UThreadPublicData {
+    private UThreadKind kind;
     private String uuid;
     private String sectionUuid;
     private String sectionName;

@@ -87,11 +87,12 @@ export async function connectUserverAuth(input) {
     });
   } finally {
     if (shouldCleanCallback && root.history && root.history.replaceState) {
-      callbackUrl.searchParams.delete("access_token");
-      callbackUrl.searchParams.delete("user_info");
-      callbackUrl.searchParams.delete("redirect");
-      callbackUrl.searchParams.delete("userver_logout");
-      root.history.replaceState(root.history.state, "", callbackUrl.toString());
+      const cleanUrl = new URL(root.location.href);
+      cleanUrl.searchParams.delete("access_token");
+      cleanUrl.searchParams.delete("user_info");
+      cleanUrl.searchParams.delete("redirect");
+      cleanUrl.searchParams.delete("userver_logout");
+      root.history.replaceState(root.history.state, "", cleanUrl.toString());
     }
   }
 }
