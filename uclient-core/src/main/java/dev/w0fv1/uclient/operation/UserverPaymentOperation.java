@@ -19,6 +19,11 @@ public class UserverPaymentOperation {
                 credential.getId(), context.authHeaders(), createPayment).requireData("创建支付单");
     }
 
+    public Result<UserverWebsitePayment> cancelPayment(String paymentUuid) {
+        return context.userverApiClient().cancelPayment(context.websiteCredential().getId(), context.authHeaders(), paymentUuid)
+                .requireData("取消支付单");
+    }
+
     public Result<UserverWebsitePayment> getPaymentResult(String paymentUuid) {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().getPaymentResult(

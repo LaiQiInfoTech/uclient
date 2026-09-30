@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.dto;
 
+import dev.w0fv1.uclient.value.eunm.PaymentTerm;
+
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -19,6 +21,10 @@ public class CreatePayment {
     @NotBlank
     @Size(max = 256)
     private String orderId;
+    @NotNull
+    private PaymentTerm paymentTerm = PaymentTerm.SHORT;
+    @Size(max = 2048)
+    private String restartUrl;
 
     @Size(max = 256)
     private String userAccessId;
