@@ -242,6 +242,10 @@ public class UserverApiClient {
         return post(config.getApiwUrl(), "/w/" + id + "/payment", headers, createPayment, UserverWebsitePayment.class);
     }
 
+    public IResponse<UserverWebsitePayment> cancelPayment(Long id, Map<String, String> headers, String uuid) {
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/cancel", headers, null, UserverWebsitePayment.class);
+    }
+
     public IResponse<UserverWebsitePayment> getPaymentResult(Long id, Map<String, String> headers, String uuid) {
         return get(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/verify", headers, UserverWebsitePayment.class);
     }

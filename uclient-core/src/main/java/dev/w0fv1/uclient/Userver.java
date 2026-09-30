@@ -311,6 +311,10 @@ public class Userver {
         return paymentOperation.createPayment(createPayment);
     }
 
+    public Result<UserverWebsitePayment> cancelPayment(String paymentUuid) {
+        return paymentOperation.cancelPayment(paymentUuid);
+    }
+
     public Result<UserverWebsitePayment> getPaymentResult(String paymentUuid) {
         return paymentOperation.getPaymentResult(paymentUuid);
     }
