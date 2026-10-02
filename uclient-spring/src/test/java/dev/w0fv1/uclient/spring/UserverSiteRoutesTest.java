@@ -62,7 +62,7 @@ class UserverSiteRoutesTest {
         var client = mock(UserverApiClient.class);
         var site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
                 .apiPrefix("/api/alpha/userver").apiClient(client).build();
-        var device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true);
+        var device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true, java.util.Set.of("frontend"));
         when(client.bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
                 org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device))).thenReturn(IResponse.success());
         var auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
@@ -73,7 +73,7 @@ class UserverSiteRoutesTest {
         MockMvc mvc = mvc(List.of(site), List.of());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device?accessId=bob")
                 .header("Access-Authorization", token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true,\"channels\":[\"frontend\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.isf").value(false));
         verify(client).bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
                 org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device));
@@ -89,7 +89,7 @@ class UserverSiteRoutesTest {
         MockMvc mvc = mvc(List.of(site("alpha", 11L, "alpha-uuid", "alpha-secret")), List.of());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/alpha/userver/notification/device")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true}"))
+                .content("{\"application\":\"android\",\"installation\":\"i\",\"token\":\"t\",\"enabled\":true,\"channels\":[\"frontend\"]}"))
                 .andExpect(status().isUnauthorized());
     }
 

@@ -125,6 +125,7 @@ declare global {
     expirationWindow?: number
     topSafeArea?: number
     notificationApplication?: string
+    notificationChannels?: string[]
     fetch?: typeof fetch
   }
 

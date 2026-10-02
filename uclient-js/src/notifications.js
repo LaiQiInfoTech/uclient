@@ -34,7 +34,7 @@ export function createNotificationBinding(config) {
     }
     if (!state.registrationId) return;
     const device = { application: config.application, installation: state.installationId,
-      token: state.registrationId, enabled: state.notificationPermission === "granted" };
+      channels: config.channels || ["frontend"], token: state.registrationId, enabled: state.notificationPermission === "granted" };
     const key = JSON.stringify([session.owner, device]);
     if (bound?.key === key) {
       bound.session = session;
