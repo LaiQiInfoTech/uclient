@@ -8,10 +8,10 @@ it("uses the same lifecycle for a server session transport and disposes listener
   const transport = vi.fn().mockResolvedValue(undefined);
   const binding = createNotificationBinding({
     root: Object.assign(events, { webShell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
-    application: "magent", credentials: () => ({ owner: "alice" }), transport,
+    application: "magent", channels: ["backend"], credentials: () => ({ owner: "alice" }), transport,
   });
   await binding.sync();
-  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "magent", installation: "i", token: "t", enabled: true });
+  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "magent", installation: "i", token: "t", enabled: true, channels: ["backend"] });
   binding.dispose();
   events.dispatchEvent(new Event("focus"));
   await binding.sync();

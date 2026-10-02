@@ -30,23 +30,23 @@ public class UserverNotificationOperation {
                 .toResult("停用通知设备");
     }
 
-    public Result<List<UserverNotification>> inbox(String accessId, int offset, int limit) {
-        return context.userverApiClient().notificationInbox(context.websiteCredential().getId(), context.authHeaders(), accessId, offset, limit)
+    public Result<List<UserverNotification>> inbox(String accessId, String channel, int offset, int limit) {
+        return context.userverApiClient().notificationInbox(context.websiteCredential().getId(), context.authHeaders(), accessId, channel, offset, limit)
                 .toResult("读取通知");
     }
 
-    public Result<Long> unread(String accessId) {
-        return context.userverApiClient().unreadNotifications(context.websiteCredential().getId(), context.authHeaders(), accessId)
+    public Result<Long> unread(String accessId, String channel) {
+        return context.userverApiClient().unreadNotifications(context.websiteCredential().getId(), context.authHeaders(), accessId, channel)
                 .toResult("读取未读数量");
     }
 
-    public Result<Integer> readAll(String accessId) {
-        return context.userverApiClient().readAllNotifications(context.websiteCredential().getId(), context.authHeaders(), accessId)
+    public Result<Integer> readAll(String accessId, String channel) {
+        return context.userverApiClient().readAllNotifications(context.websiteCredential().getId(), context.authHeaders(), accessId, channel)
                 .toResult("全部通知标为已读");
     }
 
-    public Result<Boolean> read(String accessId, UUID id) {
-        return context.userverApiClient().readNotification(context.websiteCredential().getId(), context.authHeaders(), accessId, id)
+    public Result<Boolean> read(String accessId, String channel, UUID id) {
+        return context.userverApiClient().readNotification(context.websiteCredential().getId(), context.authHeaders(), accessId, channel, id)
                 .toResult("标记通知已读");
     }
 }

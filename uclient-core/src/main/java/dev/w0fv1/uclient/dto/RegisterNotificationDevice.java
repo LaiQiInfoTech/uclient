@@ -7,5 +7,6 @@ public record RegisterNotificationDevice(
         @NotBlank @Size(max = 64) String application,
         @NotBlank @Size(max = 64) String installation,
         @NotBlank @Size(max = 255) String token,
-        boolean enabled) {
+        boolean enabled,
+        @jakarta.validation.constraints.NotEmpty java.util.Set<@NotBlank @Size(max = 64) String> channels) {
 }

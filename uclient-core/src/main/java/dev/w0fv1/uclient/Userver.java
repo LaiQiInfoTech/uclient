@@ -125,20 +125,20 @@ public class Userver {
         return notificationOperation.disable(accessId, application, installation);
     }
 
-    public Result<List<UserverNotification>> notificationInbox(String accessId, int offset, int limit) {
-        return notificationOperation.inbox(accessId, offset, limit);
+    public Result<List<UserverNotification>> notificationInbox(String accessId, String channel, int offset, int limit) {
+        return notificationOperation.inbox(accessId, channel, offset, limit);
     }
 
-    public Result<Long> unreadNotifications(String accessId) {
-        return notificationOperation.unread(accessId);
+    public Result<Long> unreadNotifications(String accessId, String channel) {
+        return notificationOperation.unread(accessId, channel);
     }
 
-    public Result<Integer> readAllNotifications(String accessId) {
-        return notificationOperation.readAll(accessId);
+    public Result<Integer> readAllNotifications(String accessId, String channel) {
+        return notificationOperation.readAll(accessId, channel);
     }
 
-    public Result<Boolean> readNotification(String accessId, UUID id) {
-        return notificationOperation.read(accessId, id);
+    public Result<Boolean> readNotification(String accessId, String channel, UUID id) {
+        return notificationOperation.read(accessId, channel, id);
     }
 
     public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {

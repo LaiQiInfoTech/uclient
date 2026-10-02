@@ -104,13 +104,13 @@ public class UserverApiClient {
         return delete(config.getApiwUrl(), "/w/" + id + "/notification/device" + query, headers, null, Boolean.class);
     }
 
-    public IResponse<List<UserverNotification>> notificationInbox(Long id, Map<String, String> headers, String accessId, int offset, int limit) {
+    public IResponse<List<UserverNotification>> notificationInbox(Long id, Map<String, String> headers, String accessId, String channel, int offset, int limit) {
         return getList(config.getApiwUrl(), "/w/" + id + "/notification?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8)
-                + "&offset=" + offset + "&limit=" + limit, headers, UserverNotification.class);
+                + "&channel=" + URLEncoder.encode(channel, StandardCharsets.UTF_8) + "&offset=" + offset + "&limit=" + limit, headers, UserverNotification.class);
     }
 
-    public IResponse<Long> unreadNotifications(Long id, Map<String, String> headers, String accessId) {
-        return get(config.getApiwUrl(), "/w/" + id + "/notification/unread?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8),
+    public IResponse<Long> unreadNotifications(Long id, Map<String, String> headers, String accessId, String channel) {
+        return get(config.getApiwUrl(), "/w/" + id + "/notification/unread?accessId=" + URLEncoder.encode(accessId, StandardCharsets.UTF_8) + "&channel=" + URLEncoder.encode(channel, StandardCharsets.UTF_8),
                 headers, Long.class);
     }
 
@@ -144,14 +144,14 @@ public class UserverApiClient {
         return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers, null, dev.w0fv1.uclient.value.UserAgentIdentity.class);
     }
 
-    public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId) {
+    public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId, String channel) {
         return put(config.getApiwUrl(), "/w/" + id + "/notification/read?accessId="
-                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Integer.class);
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8) + "&channel=" + URLEncoder.encode(channel, StandardCharsets.UTF_8), headers, null, Integer.class);
     }
 
-    public IResponse<Boolean> readNotification(Long id, Map<String, String> headers, String accessId, UUID notificationId) {
+    public IResponse<Boolean> readNotification(Long id, Map<String, String> headers, String accessId, String channel, UUID notificationId) {
         return put(config.getApiwUrl(), "/w/" + id + "/notification/" + notificationId + "/read?accessId="
-                + URLEncoder.encode(accessId, StandardCharsets.UTF_8), headers, null, Boolean.class);
+                + URLEncoder.encode(accessId, StandardCharsets.UTF_8) + "&channel=" + URLEncoder.encode(channel, StandardCharsets.UTF_8), headers, null, Boolean.class);
     }
 
     public IResponse<UserverAuthorization> login(Long id, String accessId, Map<String, String> headers) {

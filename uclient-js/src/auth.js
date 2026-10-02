@@ -70,6 +70,7 @@ export async function connectUserverAuth(input) {
       fetch: fetcher,
       notificationDevicePath: body.data.notificationDevicePath,
       notificationApplication: settings.notificationApplication || "android",
+      notificationChannels: settings.notificationChannels || ["frontend"],
     });
     const result = await auth.start();
     if (result.handled && result.redirect) {
@@ -107,7 +108,7 @@ export function createUserverAuth(input) {
   const infoKey = config.storagePrefix + ":info";
   let loginStarted = false;
   const notificationBinding = createNotificationBinding({
-    root, path: config.notificationDevicePath, application: config.notificationApplication,
+    root, path: config.notificationDevicePath, application: config.notificationApplication, channels: config.notificationChannels,
     tokenHeader: config.tokenHeader, fetch: config.fetch,
     credentials: () => {
       const token = getAccessToken();
@@ -631,6 +632,7 @@ function normalizeConfig(input, runtime) {
     notificationDevicePath: input.notificationDevicePath
       ? requireLocalPath(input.notificationDevicePath, "notificationDevicePath", runtime.origin) : null,
     notificationApplication: input.notificationApplication || "android",
+    notificationChannels: input.notificationChannels || ["frontend"],
   });
 }
 
