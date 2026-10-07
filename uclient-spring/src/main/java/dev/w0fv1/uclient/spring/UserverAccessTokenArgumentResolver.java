@@ -7,6 +7,11 @@ import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.value.eunm.Role;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Cookie;
+import org.springframework.http.ResponseCookie;
+import java.time.Duration;
+import java.util.UUID;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -59,7 +64,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             }
             auth = tokenUtils.decodeAuthorizationHeader(token, audienceResolver.apply(request), secret);
         }
-        auth.setDeviceId(webRequest.getHeader(UserverRequestHeaders.DEVICE_ID));
+        auth.setDeviceId(resolveDeviceId(request, webRequest.getNativeResponse(HttpServletResponse.class)));
 
         A annotation = parameter.getParameterAnnotation(annotationType);
         AccessAuthorizer.AuthResult result = authorizer.authorize(auth, roleResolver.apply(annotation));
@@ -67,5 +72,37 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             throw new AccessControlException(result);
         }
         return auth;
+    }
+
+    static String resolveDeviceId(HttpServletRequest request, HttpServletResponse response) {
+        String attribute = UserverAccessTokenArgumentResolver.class.getName() + ".deviceId";
+        if (request.getAttribute(attribute) instanceof String existing) return existing;
+        AccessAuth normalized = AccessAuth.AnonymousAccessAuth();
+        normalized.setDeviceId(request.getHeader(UserverRequestHeaders.DEVICE_ID));
+        String deviceId = normalized.getDeviceId();
+        if (deviceId == null && request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if (!"userver-device".equals(cookie.getName())) continue;
+                try {
+                    String value = UUID.fromString(cookie.getValue()).toString();
+                    if (value.equals(cookie.getValue())) deviceId = value;
+                } catch (IllegalArgumentException ignored) {
+                    deviceId = null;
+                }
+                break;
+            }
+        }
+        if (deviceId == null) {
+            deviceId = UUID.randomUUID().toString();
+            if (response != null) {
+                ResponseCookie cookie = ResponseCookie.from("userver-device", deviceId)
+                        .path("/").httpOnly(true).secure(request.isSecure())
+                        .sameSite("Lax").maxAge(Duration.ofDays(365)).build();
+                response.addHeader("Set-Cookie", cookie.toString());
+            }
+        }
+        if (response != null) response.setHeader("Cache-Control", "private, no-store");
+        request.setAttribute(attribute, deviceId);
+        return deviceId;
     }
 }

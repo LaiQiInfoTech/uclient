@@ -6,6 +6,8 @@ import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -55,7 +57,9 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         }
 
         String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
-        AccessAuth auth = authenticate(site, token, webRequest.getHeader(UserverRequestHeaders.DEVICE_ID), access.role());
+        String deviceId = UserverAccessTokenArgumentResolver.resolveDeviceId(
+                webRequest.getNativeRequest(HttpServletRequest.class), webRequest.getNativeResponse(HttpServletResponse.class));
+        AccessAuth auth = authenticate(site, token, deviceId, access.role());
         webRequest.setAttribute(AUTH_ATTRIBUTE, auth, NativeWebRequest.SCOPE_REQUEST);
         webRequest.setAttribute(SITE_ATTRIBUTE, site, NativeWebRequest.SCOPE_REQUEST);
         return auth;

@@ -88,7 +88,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     @Test
-    void keepsMissingDeviceIdOptionalForAuthenticatedRequests() throws Exception {
+    void suppliesDeviceIdForAuthenticatedRequestsWithoutAHeader() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Access-Authorization", token("regen-secret", "regen-uuid", Role.USER));
 
@@ -98,7 +98,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
                 new ServletWebRequest(request),
                 null);
 
-        assertThat(auth.getDeviceId()).isNull();
+        assertThat(java.util.UUID.fromString(auth.getDeviceId())).isNotNull();
     }
 
     @Test
