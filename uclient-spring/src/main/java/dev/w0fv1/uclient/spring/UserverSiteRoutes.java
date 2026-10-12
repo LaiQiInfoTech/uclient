@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.spring;
 
+import org.slf4j.LoggerFactory;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
@@ -230,6 +231,7 @@ public final class UserverSiteRoutes {
         try {
             return request.body(type);
         } catch (Exception exception) {
+            LoggerFactory.getLogger(UserverSiteRoutes.class).warn("读取 Userver 回调请求失败 path={}", request.path(), exception);
             return null;
         }
     }

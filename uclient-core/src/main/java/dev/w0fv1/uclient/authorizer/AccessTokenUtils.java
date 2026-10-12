@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.authorizer;
 
+import org.slf4j.LoggerFactory;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -102,6 +103,7 @@ public class AccessTokenUtils {
             auth.setRoles(new Role[]{Role.ANONYMOUS});
             auth.setStatus(AuthStatus.INVALID);
         } catch (Exception exception) {
+            LoggerFactory.getLogger(AccessTokenUtils.class).warn("解析访问身份失败", exception);
             auth.setRoles(new Role[]{Role.ANONYMOUS});
             auth.setStatus(AuthStatus.INVALID);
 
