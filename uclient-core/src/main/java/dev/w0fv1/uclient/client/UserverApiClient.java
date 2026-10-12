@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.client;
 
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -530,6 +531,7 @@ public class UserverApiClient {
                 return parsed;
             }
         } catch (IOException e) {
+            LoggerFactory.getLogger(UserverApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);
             return IResponse.fail("HTTP_ERROR", e.getMessage());
         }
     }
