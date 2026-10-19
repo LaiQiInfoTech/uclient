@@ -1,11 +1,14 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.Userver;
 import dev.w0fv1.uclient.value.UserverRequestHeaders;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
+import dev.w0fv1.uclient.value.UserverLoginData;
+import dev.w0fv1.uclient.value.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.MethodParameter;
@@ -24,10 +27,15 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
     static final String SITE_ATTRIBUTE =
             UserverSiteAccessTokenArgumentResolver.class.getName() + ".site";
     private final Map<String, UserverSite> sitesByName;
+    private final BasicAuthenticator basicAuthenticator;
     private static final AccessTokenUtils tokenUtils = new AccessTokenUtils();
     private static final AccessAuthorizer authorizer = new AccessAuthorizer();
 
     public UserverSiteAccessTokenArgumentResolver(List<UserverSite> sites) {
+        this(sites, Userver::loginByBasicAuthorization);
+    }
+
+    UserverSiteAccessTokenArgumentResolver(List<UserverSite> sites, BasicAuthenticator basicAuthenticator) {
         Map<String, UserverSite> bindings = new LinkedHashMap<>();
         for (UserverSite site : sites) {
             UserverSite previous = bindings.put(site.name(), site);
@@ -36,6 +44,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             }
         }
         this.sitesByName = Map.copyOf(bindings);
+        this.basicAuthenticator = basicAuthenticator;
     }
 
     @Override
@@ -57,6 +66,17 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         }
 
         String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
+        String basicAuthorization = webRequest.getHeader("Authorization");
+        if (token != null && !token.isBlank() && basicAuthorization != null && !basicAuthorization.isBlank()) {
+            throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
+        }
+        if ((token == null || token.isBlank()) && basicAuthorization != null && !basicAuthorization.isBlank()) {
+            Result<UserverLoginData> login = basicAuthenticator.login(site, basicAuthorization);
+            if (login.isFailed() || login.getData() == null || login.getData().getToken() == null) {
+                throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
+            }
+            token = login.getData().getToken();
+        }
         String deviceId = UserverAccessTokenArgumentResolver.resolveDeviceId(
                 webRequest.getNativeRequest(HttpServletRequest.class), webRequest.getNativeResponse(HttpServletResponse.class));
         AccessAuth auth = authenticate(site, token, deviceId, access.role());
@@ -83,5 +103,10 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             throw new AccessControlException(result);
         }
         return auth;
+    }
+
+    @FunctionalInterface
+    interface BasicAuthenticator {
+        Result<UserverLoginData> login(UserverSite site, String authorization);
     }
 }
