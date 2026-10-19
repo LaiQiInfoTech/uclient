@@ -7,6 +7,8 @@ import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
+import dev.w0fv1.uclient.value.UserverLoginData;
+import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.eunm.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -24,10 +26,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UserverSiteAccessTokenArgumentResolverTest {
+    private final UserverSite regenSite = site("regen", "regen-secret");
     private final UserverSiteAccessTokenArgumentResolver resolver =
-            new UserverSiteAccessTokenArgumentResolver(List.of(
-                    site("nfirco", "nfirco-secret"),
-                    site("regen", "regen-secret")));
+            new UserverSiteAccessTokenArgumentResolver(List.of(site("nfirco", "nfirco-secret"), regenSite),
+                    (site, authorization) -> Result.success(new UserverLoginData(
+                            null, token("regen-secret", "regen-uuid", Role.USER), 3600L)));
 
     @Test
     void resolvesTokenWithTheExplicitSiteSecret() throws Exception {
@@ -109,6 +112,17 @@ class UserverSiteAccessTokenArgumentResolverTest {
                 new ServletWebRequest(new MockHttpServletRequest()),
                 null))
                 .isInstanceOf(AccessControlException.class);
+    }
+
+    @Test
+    void usesBasicAuthorizationToObtainAUserverToken() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Basic dXNlcjpwYXNz");
+
+        AccessAuth auth = resolver.resolveArgument(
+                parameter("regenUser"), null, new ServletWebRequest(request), null);
+
+        assertThat(auth.getAccessId()).isEqualTo("user-1");
     }
 
     private MethodParameter parameter(String methodName) throws Exception {
