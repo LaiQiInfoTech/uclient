@@ -29,7 +29,7 @@ export class FileResource {
   }
 
   async upload(
-    content: ArrayBuffer | Uint8Array | Blob | ReadableStream<Uint8Array> | string,
+    content: ArrayBuffer | Uint8Array | Blob | string,
     options: FileUploadOptions = {},
   ): Promise<Result<UserverFileData>> {
     const size = byteLength(content);
@@ -76,7 +76,7 @@ export class FileResource {
   }
 }
 
-function byteLength(content: ArrayBuffer | Uint8Array | Blob | ReadableStream<Uint8Array> | string): number | null {
+function byteLength(content: ArrayBuffer | Uint8Array | Blob | string): number {
   if (typeof content === "string") {
     return Buffer.byteLength(content);
   }
@@ -86,8 +86,5 @@ function byteLength(content: ArrayBuffer | Uint8Array | Blob | ReadableStream<Ui
   if (content instanceof Uint8Array) {
     return content.byteLength;
   }
-  if (typeof Blob !== "undefined" && content instanceof Blob) {
-    return content.size;
-  }
-  return null;
+  return content.size;
 }

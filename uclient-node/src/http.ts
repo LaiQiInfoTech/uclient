@@ -15,7 +15,7 @@ export interface RequestOptions {
 
 export interface BinaryUpload {
   url: string;
-  body: ArrayBuffer | Uint8Array | Blob | ReadableStream<Uint8Array> | string;
+  body: ArrayBuffer | Uint8Array | Blob | string;
   contentType?: string | null;
   signal?: AbortSignal;
 }
