@@ -187,9 +187,13 @@ label {
   flex-wrap: wrap;
 }
 
-.detail {
+.detail:not([hidden]) {
   display: grid;
   gap: 16px;
+}
+
+.detail > .ghost {
+  justify-self: start;
 }
 
 .detail h2 {

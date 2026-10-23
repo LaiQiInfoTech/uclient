@@ -75,14 +75,38 @@ export async function startFakeUserver(port = 0): Promise<FakeUserver> {
     notifications: [],
   };
   let fileId = 0;
+  const uploads = new Map<string, { bytes: Buffer; mimeType: string }>();
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://fake-userver");
-    const body = await readBody(request);
+    const raw = await readBody(request);
+    const body = raw.length ? raw.toString("utf8") : "";
 
     if (request.method === "PUT" && url.pathname.startsWith("/files/")) {
+      const filename = decodeURIComponent(url.pathname.slice("/files/".length));
+      const record = [...state.files.values()].find((file) => file.filename === filename);
+      if (!record) {
+        sendEnvelope(response, 404, { code: "-1", msg: "not found", data: null, isf: true });
+        return;
+      }
+      uploads.set(filename, { bytes: raw, mimeType: record.mimeType });
       response.writeHead(200);
       response.end();
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/files/")) {
+      const filename = decodeURIComponent(url.pathname.slice("/files/".length));
+      const stored = uploads.get(filename);
+      if (!stored) {
+        sendEnvelope(response, 404, { code: "-1", msg: "not found", data: null, isf: true });
+        return;
+      }
+      response.writeHead(200, {
+        "Content-Type": stored.mimeType,
+        "Content-Length": stored.bytes.length,
+      });
+      response.end(stored.bytes);
       return;
     }
 
@@ -479,11 +503,11 @@ function sendEnvelope(response: ServerResponse, status: number, value: unknown):
   response.end(JSON.stringify(value));
 }
 
-function readBody(request: IncomingMessage): Promise<string> {
+function readBody(request: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
-    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("end", () => resolve(Buffer.concat(chunks)));
     request.on("error", reject);
   });
 }

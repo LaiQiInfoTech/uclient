@@ -32,7 +32,9 @@ export async function startGuestbookServer(config: GuestbookConfig): Promise<Run
   const userver = new Userver(config.userver);
   const guestbook = new Guestbook(userver, config.sectionName, config.notifyEmail);
   const sessions = createSessionCodec(config.sessionSecret, config.sessionTtlMs);
-  const secureCookies = new URL(config.userver.baseUrl).protocol === "https:";
+  const userverOrigin = new URL(config.userver.baseUrl);
+  const secureCookies = userverOrigin.protocol === "https:";
+  const fileOrigin = secureCookies ? null : userverOrigin.origin;
 
   await guestbook.ensureSection();
 
@@ -49,7 +51,7 @@ export async function startGuestbookServer(config: GuestbookConfig): Promise<Run
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? "/", "http://guestbook.local");
-    setSecurityHeaders(response);
+    setSecurityHeaders(response, fileOrigin);
     if (!url.pathname.startsWith("/api/")) {
       await serveStatic(url.pathname, response);
       return;
@@ -209,12 +211,15 @@ async function serveStatic(pathname: string, response: ServerResponse): Promise<
   setTextResponse(response, 200, asset.type, content);
 }
 
-function setSecurityHeaders(response: ServerResponse): void {
+function setSecurityHeaders(response: ServerResponse, fileOrigin: string | null): void {
+  const imageSources = ["'self'", "https:", "data:", ...(fileOrigin ? [fileOrigin] : [])].join(" ");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; connect-src 'self'",
+    "default-src 'self'; img-src " +
+      imageSources +
+      "; style-src 'self'; script-src 'self'; connect-src 'self'",
   );
 }
 
