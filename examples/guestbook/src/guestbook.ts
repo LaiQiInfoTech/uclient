@@ -278,7 +278,7 @@ export class Guestbook {
     const result = await this.userver.mail.send({
       to: [this.notifyEmail],
       subject: "留言板新留言：" + thread.title,
-      content: (thread.authorName ?? "匿名用户") + " 留言：\n\n" + thread.content + "\n\n留言地址：/threads/" + thread.uuid,
+      content: (thread.authorName ?? "匿名用户") + " 留言：\n\n" + thread.content + "\n\n留言编号：" + thread.uuid,
     });
     if (result.isf) {
       console.warn("[guestbook] 邮件提醒失败", result.code, result.msg);
@@ -295,7 +295,7 @@ export class Guestbook {
       eventId: "guestbook-reply",
       title: "有人回复了你的留言",
       body: message.content.slice(0, 120),
-      path: "/threads/" + thread.uuid,
+      path: "/",
     });
     if (result.isf) {
       console.warn("[guestbook] 回复通知失败", result.code, result.msg);

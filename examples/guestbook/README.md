@@ -4,6 +4,8 @@
 
 数据不落在本服务：每条留言是 Userver 的一个主题，回复是主题消息，图片走 Userver 文件上传。本服务只保存 HMAC 签名的会话 Cookie。
 
+需要 Node >= 22.18（直接运行 TypeScript）和已部署的 Userver 站点凭据。
+
 ## 运行
 
 ```bash

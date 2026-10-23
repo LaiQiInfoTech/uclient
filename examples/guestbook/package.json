@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Guestbook built with @w0fv1/uclient",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "build:sdk": "pnpm --dir ../../uclient-node build",
