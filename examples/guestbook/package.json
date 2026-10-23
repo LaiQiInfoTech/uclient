@@ -1,0 +1,27 @@
+{
+  "name": "@w0fv1/guestbook-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guestbook built with @w0fv1/uclient",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:sdk": "pnpm --dir ../../uclient-node build",
+    "prestart": "pnpm build:sdk",
+    "start": "node src/server.ts",
+    "pretest": "pnpm build:sdk",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@w0fv1/uclient": "file:../../uclient-node"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.10"
+  }
+}

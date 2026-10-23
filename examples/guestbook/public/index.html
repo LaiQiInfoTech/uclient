@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>留言板</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>留言板</h1>
+      <div class="session">
+        <span id="who"></span>
+        <button id="logout" type="button" hidden>退出</button>
+        <button id="show-auth" type="button">登录 / 注册</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="auth-panel" class="panel" hidden>
+        <div class="tabs" role="tablist">
+          <button type="button" data-mode="login" class="active">登录</button>
+          <button type="button" data-mode="register">注册</button>
+        </div>
+        <form id="auth-form" class="stack">
+          <label id="username-field" hidden>
+            用户名
+            <input name="username" autocomplete="username" maxlength="64" />
+          </label>
+          <label>
+            账号
+            <input name="account" autocomplete="username" maxlength="64" required />
+          </label>
+          <label>
+            密码
+            <input name="password" type="password" autocomplete="current-password" minlength="6" required />
+          </label>
+          <label id="nickname-field" hidden>
+            昵称
+            <input name="nickname" maxlength="64" />
+          </label>
+          <label id="email-field" hidden>
+            邮箱
+            <input name="email" type="email" maxlength="128" />
+          </label>
+          <p id="auth-error" class="error" hidden></p>
+          <button type="submit">提交</button>
+        </form>
+      </section>
+
+      <section id="compose" class="panel" hidden>
+        <form id="message-form" class="stack">
+          <input name="title" placeholder="标题（可选）" maxlength="256" />
+          <textarea name="content" placeholder="写下你的留言" maxlength="5000" required></textarea>
+          <button type="submit">发布留言</button>
+        </form>
+      </section>
+
+      <p id="message-hint" class="hint">登录后可以发布留言</p>
+      <p id="list-error" class="error" hidden></p>
+
+      <section id="threads" class="threads" aria-live="polite"></section>
+      <section id="detail" class="panel detail" hidden></section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
