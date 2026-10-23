@@ -125,4 +125,4 @@ pnpm build
 pnpm verify
 ```
 
-Tests start a real local HTTP server and assert every endpoint's method, path, query and body, plus upload, result semantics and token verification. The guestbook example at [`examples/guestbook`](../examples/guestbook) exercises users, threads, files, notifications and mail end to end.
+Tests start a real local HTTP server and assert every endpoint's method, path, query and body, plus upload, result semantics and token verification.
