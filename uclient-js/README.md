@@ -1,9 +1,9 @@
-# @w0fv1/uclient-js
+# @laiqi/uclient-js
 
 浏览器与 UniApp 使用同一个包入口。运行环境适配见 [src/runtime.js](src/runtime.js)，公开类型以 [src/auth.d.ts](src/auth.d.ts) 为准。
 
 ```ts
-import { connectUserverAuth } from '@w0fv1/uclient-js'
+import { connectUserverAuth } from '@laiqi/uclient-js'
 
 const client = await connectUserverAuth({
   site: 'nfirco',
