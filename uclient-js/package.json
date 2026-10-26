@@ -10,7 +10,6 @@
       "types": "./src/auth.d.ts",
       "import": "./src/index.js"
     },
-    "./auth.js": "./dist/auth.js",
     "./agent": {
       "types": "./src/agent.d.ts",
       "import": "./src/agent.js"

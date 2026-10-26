@@ -2,6 +2,14 @@
 
 浏览器与 UniApp 使用同一个包入口。运行环境适配见 [src/runtime.js](src/runtime.js)，公开类型以 [src/auth.d.ts](src/auth.d.ts) 为准。
 
+## 安装
+
+```bash
+pnpm add "git+ssh://git@github.com:LaiQiInfoTech/uclient.git#<commit>&path:/uclient-js"
+```
+
+`main` 与各子路径直接指向 `src`，安装后无需构建。`<commit>` 填完整 hash。工作区内引用使用 `file:` 路径，见 [mfirco](../../mfirco/package.json)。
+
 ```ts
 import { connectUserverAuth } from '@laiqi/uclient-js'
 
