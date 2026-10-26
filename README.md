@@ -1,0 +1,66 @@
+# uclient
+
+Userver 各平台 SDK 的单一来源仓库，四个包从同一个提交取用。
+
+| 平台 | 包 | 说明 |
+| --- | --- | --- |
+| Node 服务端 | [`@laiqi/uclient`](uclient-node/README.md) | 站点凭据访问 `/apiw/w/{id}` |
+| 浏览器与 UniApp | [`@laiqi/uclient-js`](uclient-js/README.md) | 站点用户会话 |
+| Java | `dev.w0fv1:uclient-core` | DTO、Value Object、HTTP Client |
+| Spring | `dev.w0fv1:uclient-spring` | `@UserverAccess`、参数解析、站点缓存 |
+
+## 从 GitHub 安装
+
+包都在本仓库的子目录里：Node 侧用 pnpm 的 `&path:` 指定包目录，Java 侧用 Gradle 复合构建把本仓库当源码编译。`<commit>` 填完整 hash，git 依赖不跟随上游。
+
+### Node 服务端
+
+```bash
+pnpm add "git+ssh://git@github.com:LaiQiInfoTech/uclient.git#<commit>&path:/uclient-node"
+```
+
+`dist/` 不入库，安装时由 `prepack` 构建，使用方需放行构建脚本：
+
+```yaml
+# pnpm-workspace.yaml
+onlyBuiltDependencies:
+  - "@laiqi/uclient"
+```
+
+### 浏览器与 UniApp
+
+```bash
+pnpm add "git+ssh://git@github.com:LaiQiInfoTech/uclient.git#<commit>&path:/uclient-js"
+```
+
+各入口直接指向 `src`，安装后无需构建。
+
+### Java 与 Spring
+
+以子模块放入消费项目：
+
+```bash
+git submodule add git@github.com:LaiQiInfoTech/uclient.git third_party/uclient
+```
+
+```kotlin
+// settings.gradle.kts
+includeBuild("third_party/uclient")
+```
+
+```kotlin
+// build.gradle.kts
+dependencies {
+    implementation("dev.w0fv1:uclient-spring")
+}
+```
+
+坐标的 `group` 与模块名由本仓库决定，Gradle 用源码构建替换同名模块，消费方无需声明版本。Java 版本与 Spring Boot BOM 见 [gradle.properties](gradle.properties)，需与消费方运行时一致。
+
+## 构建
+
+```bash
+./gradlew build
+```
+
+Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模块。

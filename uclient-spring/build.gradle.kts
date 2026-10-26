@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":app:uclient:uclient-core"))
+    api(project(":uclient-core"))
     implementation("org.springframework.boot:spring-boot-autoconfigure")
     implementation("org.springframework:spring-webmvc")
     implementation("jakarta.servlet:jakarta.servlet-api")
