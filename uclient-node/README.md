@@ -1,4 +1,4 @@
-# @w0fv1/uclient
+# @laiqi/uclient
 
 Node SDK for Userver site APIs. Mirrors the Java `uclient-core` `Userver` facade: website credentials, `/apiw/w/{id}` endpoints, `{ code, msg, data, isf }` results.
 
@@ -8,20 +8,32 @@ Node SDK for Userver site APIs. Mirrors the Java `uclient-core` `Userver` facade
 
 ## Install
 
+The package lives in `uclient-node` of the `uclient` repository, so `&path:` selects it; the repository is private and reachable over SSH:
+
 ```bash
-pnpm add @w0fv1/uclient
+pnpm add "git+ssh://git@github.com:LaiQiInfoTech/uclient.git#<commit>&path:/uclient-node"
 ```
 
-Workspace usage:
+`dist/` is not committed, so pnpm builds the package through `prepack` and the consumer must allow its build scripts:
+
+```yaml
+# pnpm-workspace.yaml
+onlyBuiltDependencies:
+  - "@laiqi/uclient"
+```
+
+Pin `<commit>` to a full hash: a git dependency never follows upstream branches.
+
+Workspace path:
 
 ```json
-{ "dependencies": { "@w0fv1/uclient": "file:app/uclient/uclient-node" } }
+{ "dependencies": { "@laiqi/uclient": "file:app/uclient/uclient-node" } }
 ```
 
 ## Quick start
 
 ```ts
-import { Userver } from '@w0fv1/uclient'
+import { Userver } from '@laiqi/uclient'
 
 const userver = new Userver({
   baseUrl: 'https://userver.example.com',
@@ -102,7 +114,7 @@ interface Result<T> {
 Site backends can verify the `Access-Authorization` JWT locally:
 
 ```ts
-import { verifyAccessToken, authorizeAccess, userverTokenAudience, Role } from '@w0fv1/uclient'
+import { verifyAccessToken, authorizeAccess, userverTokenAudience, Role } from '@laiqi/uclient'
 
 const auth = verifyAccessToken(token, {
   secret: websiteUserTokenSecret,

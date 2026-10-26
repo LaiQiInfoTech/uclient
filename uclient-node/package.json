@@ -1,5 +1,5 @@
 {
-  "name": "@w0fv1/uclient",
+  "name": "@laiqi/uclient",
   "version": "1.0.0",
   "type": "module",
   "description": "Node SDK for Userver site APIs",
