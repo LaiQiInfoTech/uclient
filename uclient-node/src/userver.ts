@@ -3,6 +3,7 @@ import { UserverConfig } from "./config.js";
 import { HttpClient } from "./http.js";
 import { AdminResource } from "./resources/admin.js";
 import { AgentResource } from "./resources/agent.js";
+import { AiResource } from "./resources/ai.js";
 import { CallbackResource } from "./resources/callback.js";
 import { FileResource } from "./resources/file.js";
 import { EventLogResource, HttpContentLogResource, TrackingResource } from "./resources/log.js";
@@ -27,6 +28,7 @@ export class Userver {
   readonly wallet: WalletResource;
   readonly rss: RssResource;
   readonly agent: AgentResource;
+  readonly ai: AiResource;
   readonly eventLog: EventLogResource;
   readonly httpContentLog: HttpContentLogResource;
   readonly tracking: TrackingResource;
@@ -46,6 +48,7 @@ export class Userver {
     this.wallet = new WalletResource(http);
     this.rss = new RssResource(http);
     this.agent = new AgentResource(http);
+    this.ai = new AiResource(http);
     this.eventLog = new EventLogResource(http);
     this.httpContentLog = new HttpContentLogResource(http);
     this.tracking = new TrackingResource(http);

@@ -32,6 +32,10 @@ Workspace path:
 
 ## Quick start
 
+### Shared text generation (opt-in)
+
+`userver.ai.generateText({ accessId, prompt, maxOutputTokens })` calls the site's `/ai/text` endpoint. The server must enable `userver.ai.enabled`; website credentials and site membership are required. The result includes output text, model, request ID and upstream token usage (nullable). `billingStatus: "NOT_SETTLED"` means usage is reported without wallet settlement. This endpoint does not yet enforce a monetary budget.
+
 ```ts
 import { Userver } from '@laiqi/uclient'
 
