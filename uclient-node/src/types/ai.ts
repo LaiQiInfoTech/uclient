@@ -14,4 +14,5 @@ export interface TextGenerationData {
     totalTokens: number | null;
   } | null;
   billingStatus: "NOT_SETTLED";
+  finishReason: string | null;
 }
