@@ -7,6 +7,7 @@ export type * from "./notification.js";
 export type * from "./thread.js";
 export type * from "./payment.js";
 export type * from "./wallet.js";
+export type * from "./ai.js";
 export type * from "./rss.js";
 export type * from "./agent.js";
 export type * from "./log.js";
