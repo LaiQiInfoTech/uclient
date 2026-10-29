@@ -32,6 +32,32 @@ afterEach(async () => {
 
 const cases: EndpointCase[] = [
   {
+    name: "get AI user policy with query",
+    call: (u) => u.ai.getPolicy(42),
+    method: "GET",
+    path: "/apiw/w/7/ai/policy",
+    query: { userId: "42" },
+  },
+  {
+    name: "get default AI policy without query",
+    call: (u) => u.ai.getPolicy(),
+    method: "GET",
+    path: "/apiw/w/7/ai/policy",
+  },
+  {
+    name: "reverse AI transfer with encoded remark",
+    call: (u) => u.ai.reverseTransfer("ledger 1", "refund & restore"),
+    method: "POST",
+    path: "/apiw/w/7/ai/credit/transfer/ledger%201/reverse",
+    query: { remark: "refund & restore" },
+  },
+  {
+    name: "reverse AI transfer without remark",
+    call: (u) => u.ai.reverseTransfer("ledger-1"),
+    method: "POST",
+    path: "/apiw/w/7/ai/credit/transfer/ledger-1/reverse",
+  },
+  {
     name: "get user info",
     call: (u) => u.user.getUserInfo("a b"),
     method: "GET",
