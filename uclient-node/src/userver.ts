@@ -14,6 +14,7 @@ import { RssResource } from "./resources/rss.js";
 import { ThreadResource } from "./resources/thread.js";
 import { UserResource } from "./resources/user.js";
 import { WalletResource } from "./resources/wallet.js";
+import { AiResource } from "./resources/ai.js";
 
 export class Userver {
   readonly config: UserverConfig;
@@ -25,6 +26,7 @@ export class Userver {
   readonly thread: ThreadResource;
   readonly payment: PaymentResource;
   readonly wallet: WalletResource;
+  readonly ai: AiResource;
   readonly rss: RssResource;
   readonly agent: AgentResource;
   readonly eventLog: EventLogResource;
@@ -44,6 +46,7 @@ export class Userver {
     this.thread = new ThreadResource(http);
     this.payment = new PaymentResource(http, this.config);
     this.wallet = new WalletResource(http);
+    this.ai = new AiResource(http);
     this.rss = new RssResource(http);
     this.agent = new AgentResource(http);
     this.eventLog = new EventLogResource(http);
