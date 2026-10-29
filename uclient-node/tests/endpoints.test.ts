@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { Userver } from "../src/index.js";
 import { Role, Status, UThreadSectionAccessMode } from "../src/types/enums.js";
@@ -21,12 +21,16 @@ const website = { id: 7, uuid: "site-uuid", secret: "site-secret" };
 let server: FakeUserver;
 let userver: Userver;
 
-beforeEach(async () => {
+beforeAll(async () => {
   server = await startFakeUserver();
   userver = new Userver({ baseUrl: server.origin, website });
 });
 
-afterEach(async () => {
+beforeEach(() => {
+  server.requests.length = 0;
+});
+
+afterAll(async () => {
   await server.close();
 });
 
