@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Node SDK for Userver site APIs",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -27,9 +27,9 @@
     "verify": "pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
-    "typescript": "6.0.3",
-    "vitest": "4.1.10"
+    "@types/node": "^26.6.6",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
   },
   "packageManager": "pnpm@10.33.4"
 }
