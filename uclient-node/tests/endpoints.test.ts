@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { Userver } from "../src/index.js";
 import { Role, Status, UThreadSectionAccessMode } from "../src/types/enums.js";
@@ -21,16 +21,46 @@ const website = { id: 7, uuid: "site-uuid", secret: "site-secret" };
 let server: FakeUserver;
 let userver: Userver;
 
-beforeEach(async () => {
+beforeAll(async () => {
   server = await startFakeUserver();
   userver = new Userver({ baseUrl: server.origin, website });
 });
 
-afterEach(async () => {
+beforeEach(() => {
+  server.requests.length = 0;
+});
+
+afterAll(async () => {
   await server.close();
 });
 
 const cases: EndpointCase[] = [
+  {
+    name: "get AI user policy with query",
+    call: (u) => u.ai.getPolicy(42),
+    method: "GET",
+    path: "/apiw/w/7/ai/policy",
+    query: { userId: "42" },
+  },
+  {
+    name: "get default AI policy without query",
+    call: (u) => u.ai.getPolicy(),
+    method: "GET",
+    path: "/apiw/w/7/ai/policy",
+  },
+  {
+    name: "reverse AI transfer with encoded remark",
+    call: (u) => u.ai.reverseTransfer("ledger 1", "refund & restore"),
+    method: "POST",
+    path: "/apiw/w/7/ai/credit/transfer/ledger%201/reverse",
+    query: { remark: "refund & restore" },
+  },
+  {
+    name: "reverse AI transfer without remark",
+    call: (u) => u.ai.reverseTransfer("ledger-1"),
+    method: "POST",
+    path: "/apiw/w/7/ai/credit/transfer/ledger-1/reverse",
+  },
   {
     name: "get user info",
     call: (u) => u.user.getUserInfo("a b"),
