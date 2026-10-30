@@ -16,6 +16,8 @@ type AuthFactory = (config: Record<string, unknown>) => {
   logout(options?: { redirect?: string | false }): Promise<void>;
   buildAccountLink(redirect?: string): string;
   buildWalletLink(redirect?: string): string;
+  buildArticleLink(uuid: string): string;
+  openArticle(uuid: string): Promise<string>;
   on(type: "change" | "event", listener: (value: unknown) => void): () => void;
   off(type: "change" | "event", listener: (value: unknown) => void): void;
   handleCallback(): Promise<{
@@ -37,6 +39,17 @@ type AuthConnector = (config: Record<string, unknown>) => Promise<{
 }>;
 
 describe("Userver browser auth SDK", () => {
+  it("opens an article through a one-time session without putting the access token in its URL", async () => {
+    const browser = createBrowser("http://localhost/app/regen/");
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    browser.localStorage.setItem("userver:2:access_token", token);
+    const auth = loadFactory(browser)({ ...config(2), fetch: async (url: string) => new Response(JSON.stringify({ code: "1", isf: false, data: url.endsWith('/user-session') ? { sessionId: "one-time" } : { user: { accessId: "alice" }, accessToken: { accessToken: token } } })) });
+    expect(auth.buildArticleLink("article-uuid")).toBe("http://localhost:9999/pagew/w/2/article/article-uuid");
+    const target = new URL(await auth.openArticle("article-uuid"));
+    expect(target.searchParams.get("handoff")).toBe("one-time");
+    expect(target.searchParams.get("continue")).toBe(auth.buildArticleLink("article-uuid"));
+    expect(target.toString()).not.toContain(token);
+  });
   it("keeps site credentials and response attachments scoped to the configured origin", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });

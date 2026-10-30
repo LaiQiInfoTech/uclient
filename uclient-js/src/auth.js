@@ -382,6 +382,22 @@ export function createUserverAuth(input) {
     return url.toString();
   }
 
+  function buildArticleLink(uuid) {
+    return new URL(`/pagew/w/${config.websiteId}/article/${encodeURIComponent(requireText(uuid, "articleUuid"))}`, config.userverOrigin).toString();
+  }
+
+  async function openArticle(uuid) {
+    let target = buildArticleLink(uuid);
+    if (getAccessToken()) {
+      const url = new URL(buildLoginLink());
+      url.searchParams.set("handoff", await createWebSession());
+      url.searchParams.set("continue", target);
+      target = url.toString();
+    }
+    runtime.navigate(target);
+    return target;
+  }
+
   function login(options) {
     const url = root ? buildLoginLink(options && options.redirect) : config.loginPage;
     if (!url) throw new Error("loginPage is required for UniApp login");
@@ -584,6 +600,8 @@ export function createUserverAuth(input) {
     buildLoginLink: buildLoginLink,
     buildAccountLink: buildAccountLink,
     buildWalletLink: buildWalletLink,
+    buildArticleLink: buildArticleLink,
+    openArticle: openArticle,
     checkTokenStatus: checkTokenStatus,
     getState: getState,
     on: on,

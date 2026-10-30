@@ -93,6 +93,8 @@ declare global {
     buildLoginLink(redirect?: string): string
     buildAccountLink(redirect?: string): string
     buildWalletLink(redirect?: string): string
+  buildArticleLink(uuid: string): string
+  openArticle(uuid: string): Promise<string>
     checkTokenStatus(): string
     getState(): UserverAuthState
     on(type: "change", listener: (state: UserverAuthState) => void): () => void
