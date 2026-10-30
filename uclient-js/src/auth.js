@@ -61,7 +61,6 @@ export async function connectUserverAuth(input) {
       loginPage: settings.loginPage,
       websiteId: body.data.websiteId,
       userverOrigin: body.data.userverOrigin,
-      storagePrefix: site,
       redirect: callback.toString(),
       afterLogout: afterLogout,
       tokenHeader: settings.tokenHeader,
@@ -104,8 +103,8 @@ export function createUserverAuth(input) {
   const config = normalizeConfig(input, runtime);
   const changeListeners = new Set();
   const eventListeners = new Set();
-  const tokenKey = config.storagePrefix + ":access_token";
-  const infoKey = config.storagePrefix + ":info";
+  const tokenKey = `userver:${config.websiteId}:access_token`;
+  const infoKey = `userver:${config.websiteId}:info`;
   let loginStarted = false;
   const notificationBinding = createNotificationBinding({
     root, path: config.notificationDevicePath, application: config.notificationApplication, channels: config.notificationChannels,
@@ -624,7 +623,6 @@ function normalizeConfig(input, runtime) {
     loginPath: loginUrl.pathname,
     redirect: requireText(input.redirect, "redirect"),
     afterLogout: input.afterLogout || "/",
-    storagePrefix: requireText(input.storagePrefix, "storagePrefix"),
     tokenHeader: input.tokenHeader || "Access-Authorization",
     expirationWindow: expirationWindow,
     topSafeArea: normalizeTopSafeArea(input.topSafeArea),

@@ -55,7 +55,8 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
             NativeWebRequest webRequest,
             WebDataBinderFactory binderFactory) {
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
-        String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
+        String token = UserverHttpSession.accessToken(request, audienceResolver.apply(request));
+        if (token != null && token.isBlank()) throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
         AccessAuth auth = AccessAuth.AnonymousAccessAuth();
         if (token != null && !token.isBlank()) {
             String secret = secretResolver.apply(request);
