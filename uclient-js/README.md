@@ -30,3 +30,5 @@ const wallet = await response.json()
 跨端请求使用 `UserverResponse` 契约。浏览器响应可提供流式 `body`，UniApp 请求响应不保证流式读取能力。浏览器通知与设备指纹能力由对应模块管理，微信小程序不使用浏览器原生推送绑定。
 
 接入示例见 [Mfirco 客户端](../../mfirco/src/client.ts)。构建和校验命令见 [package.json](package.json)，运行时、认证与通知测试位于 [tests](tests)。
+
+文章阅读使用 `auth.buildArticleLink(uuid)` 生成地址，或 `await auth.openArticle(uuid)` 携带已有登录会话打开阅读页。类型与令牌存储约定见 [auth](src/auth.js) 和 [类型定义](src/auth.d.ts)。

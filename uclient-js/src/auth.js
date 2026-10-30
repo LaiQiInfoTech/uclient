@@ -61,7 +61,6 @@ export async function connectUserverAuth(input) {
       loginPage: settings.loginPage,
       websiteId: body.data.websiteId,
       userverOrigin: body.data.userverOrigin,
-      storagePrefix: site,
       redirect: callback.toString(),
       afterLogout: afterLogout,
       tokenHeader: settings.tokenHeader,
@@ -104,8 +103,8 @@ export function createUserverAuth(input) {
   const config = normalizeConfig(input, runtime);
   const changeListeners = new Set();
   const eventListeners = new Set();
-  const tokenKey = config.storagePrefix + ":access_token";
-  const infoKey = config.storagePrefix + ":info";
+  const tokenKey = `userver:${config.websiteId}:access_token`;
+  const infoKey = `userver:${config.websiteId}:info`;
   let loginStarted = false;
   const notificationBinding = createNotificationBinding({
     root, path: config.notificationDevicePath, application: config.notificationApplication, channels: config.notificationChannels,
@@ -383,6 +382,22 @@ export function createUserverAuth(input) {
     return url.toString();
   }
 
+  function buildArticleLink(uuid) {
+    return new URL(`/pagew/w/${config.websiteId}/article/${encodeURIComponent(requireText(uuid, "articleUuid"))}`, config.userverOrigin).toString();
+  }
+
+  async function openArticle(uuid) {
+    let target = buildArticleLink(uuid);
+    if (getAccessToken()) {
+      const url = new URL(buildLoginLink());
+      url.searchParams.set("handoff", await createWebSession());
+      url.searchParams.set("continue", target);
+      target = url.toString();
+    }
+    runtime.navigate(target);
+    return target;
+  }
+
   function login(options) {
     const url = root ? buildLoginLink(options && options.redirect) : config.loginPage;
     if (!url) throw new Error("loginPage is required for UniApp login");
@@ -585,6 +600,8 @@ export function createUserverAuth(input) {
     buildLoginLink: buildLoginLink,
     buildAccountLink: buildAccountLink,
     buildWalletLink: buildWalletLink,
+    buildArticleLink: buildArticleLink,
+    openArticle: openArticle,
     checkTokenStatus: checkTokenStatus,
     getState: getState,
     on: on,
@@ -624,7 +641,6 @@ function normalizeConfig(input, runtime) {
     loginPath: loginUrl.pathname,
     redirect: requireText(input.redirect, "redirect"),
     afterLogout: input.afterLogout || "/",
-    storagePrefix: requireText(input.storagePrefix, "storagePrefix"),
     tokenHeader: input.tokenHeader || "Access-Authorization",
     expirationWindow: expirationWindow,
     topSafeArea: normalizeTopSafeArea(input.topSafeArea),

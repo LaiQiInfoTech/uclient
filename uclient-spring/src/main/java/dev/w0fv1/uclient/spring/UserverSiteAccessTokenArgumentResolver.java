@@ -67,6 +67,9 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
 
         String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
         String basicAuthorization = webRequest.getHeader("Authorization");
+        if (token != null && token.isBlank() || basicAuthorization != null && basicAuthorization.isBlank()) {
+            throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
+        }
         if (token != null && !token.isBlank() && basicAuthorization != null && !basicAuthorization.isBlank()) {
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
         }
@@ -76,6 +79,10 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
                 throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
             }
             token = login.getData().getToken();
+        }
+        if (token == null && basicAuthorization == null) {
+            token = UserverHttpSession.accessToken(webRequest.getNativeRequest(HttpServletRequest.class),
+                    UserverTokenAudience.website(site.config().getWebsiteCredential().getUuid()));
         }
         String deviceId = UserverAccessTokenArgumentResolver.resolveDeviceId(
                 webRequest.getNativeRequest(HttpServletRequest.class), webRequest.getNativeResponse(HttpServletResponse.class));

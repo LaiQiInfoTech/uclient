@@ -75,6 +75,25 @@ import java.util.List;
 import java.util.Map;
 
 public class UserverApiClient {
+    public IResponse<dev.w0fv1.uclient.value.article.ArticleWorkspace> listArticles(Long id, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/article", headers, dev.w0fv1.uclient.value.article.ArticleWorkspace.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.article.ArticleView> saveArticle(Long id, Map<String, String> headers, String uuid, dev.w0fv1.uclient.dto.article.ArticleInput input) {
+        return request(uuid == null ? "POST" : "PUT", config.getApiwUrl(), "/w/" + id + "/article" + (uuid == null ? "" : "/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)), headers, input, dev.w0fv1.uclient.value.article.ArticleView.class);
+    }
+
+    public IResponse<Void> deleteArticle(Long id, Map<String, String> headers, String uuid) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/article/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
+
+    public IResponse<dev.w0fv1.uclient.value.article.ArticleCategoryView> saveArticleCategory(Long id, Map<String, String> headers, String uuid, dev.w0fv1.uclient.dto.article.ArticleCategoryInput input) {
+        return request(uuid == null ? "POST" : "PUT", config.getApiwUrl(), "/w/" + id + "/article/category" + (uuid == null ? "" : "/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)), headers, input, dev.w0fv1.uclient.value.article.ArticleCategoryView.class);
+    }
+
+    public IResponse<Void> deleteArticleCategory(Long id, Map<String, String> headers, String uuid) {
+        return delete(config.getApiwUrl(), "/w/" + id + "/article/category/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
+    }
     private final UserverConfig config;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;

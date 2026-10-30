@@ -130,6 +130,8 @@ Failed responses keep the server code and message, for example `{ code: 'S9Nm!',
 
 ## Development
 
+Article and category management is available through `userver.article`. See [ArticleResource](src/resources/article.ts) for UUID-based operations, [article types](src/types/article.ts) for Markdown, publication and visibility fields, and [HTTP tests](tests/article.test.ts) for usage.
+
 ```bash
 pnpm typecheck
 pnpm test

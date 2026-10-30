@@ -79,7 +79,7 @@ describe('UniApp runtime through the shared SDK entry', () => {
     expect(sent.every(options => !options.url.includes(first))).toBe(true)
     expect(auth.getState().info?.nickname).toBe('小明')
     await auth.fetch('/api/orders')
-    expect(storage.get('nfirco:access_token')).toBe(renewed)
+    expect(storage.get('userver:1:access_token')).toBe(renewed)
     await auth.logout({ redirect: false })
     expect(auth.checkTokenStatus()).toBe('unauthenticated')
     auth.login()

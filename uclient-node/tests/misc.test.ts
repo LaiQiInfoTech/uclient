@@ -92,6 +92,7 @@ describe("local guards", () => {
         "admin",
         "agent",
         "ai",
+      "article",
         "callback",
         "config",
         "eventLog",
