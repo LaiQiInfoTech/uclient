@@ -75,6 +75,12 @@ import java.util.List;
 import java.util.Map;
 
 public class UserverApiClient {
+    public <T> IResponse<T> platformRequest(Long id, Map<String, String> headers, String path,
+            Object body, tools.jackson.core.type.TypeReference<T> responseType) {
+        JavaType type = objectMapper.getTypeFactory().constructType(responseType);
+        return request("POST", config.getApiwUrl(), "/w/" + id + "/third-party/" + path, headers, body, type);
+    }
+
     public IResponse<dev.w0fv1.uclient.value.article.ArticleWorkspace> listArticles(Long id, Map<String, String> headers) {
         return get(config.getApiwUrl(), "/w/" + id + "/article", headers, dev.w0fv1.uclient.value.article.ArticleWorkspace.class);
     }
@@ -96,6 +102,7 @@ public class UserverApiClient {
     }
     private final UserverConfig config;
     private final OkHttpClient httpClient;
+    private final OkHttpClient platformHttpClient;
     private final ObjectMapper objectMapper;
 
     public UserverApiClient(UserverConfig config) {
@@ -105,6 +112,8 @@ public class UserverApiClient {
     public UserverApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
         this.config = config;
         this.httpClient = httpClient;
+        this.platformHttpClient = httpClient.newBuilder().retryOnConnectionFailure(false)
+                .followRedirects(false).followSslRedirects(false).build();
         this.objectMapper = objectMapper;
     }
 
@@ -528,7 +537,8 @@ public class UserverApiClient {
             } else {
                 builder.method(method, requestBody);
             }
-            try (Response response = httpClient.newCall(builder.build()).execute()) {
+            OkHttpClient transport = path.contains("/third-party/") ? platformHttpClient : httpClient;
+            try (Response response = transport.newCall(builder.build()).execute()) {
                 String responseBody = "";
                 if (response.body() != null) {
                     responseBody = response.body().string();
