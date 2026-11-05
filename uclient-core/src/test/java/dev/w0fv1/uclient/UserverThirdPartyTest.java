@@ -24,6 +24,9 @@ class UserverThirdPartyTest {
             if (exchange.getRequestURI().getPath().endsWith("/balance")) {
                 body = "{\"code\":\"1\",\"data\":12.34,\"isf\":false}";
                 status = 200;
+            } else if (exchange.getRequestURI().getPath().endsWith("/destroy")) {
+                body = "{\"code\":\"1\",\"data\":{\"service\":\"11111111-1111-1111-1111-111111111111\",\"status\":\"SUBMITTED\"},\"isf\":false}";
+                status = 200;
             } else {
                 body = "{\"code\":\"REDIRECT\",\"msg\":\"denied\",\"isf\":true}";
                 status = 307;
@@ -45,7 +48,10 @@ class UserverThirdPartyTest {
             assertThat(second.balance().isSuccess()).isTrue();
             assertThat(first.balance().isSuccess()).isTrue();
             assertThat(userver.karvl(new KarvlLogin("user@example.com", "password")).list().isFailed()).isTrue();
-            assertThat(requests).hasSize(4);
+            var target=java.util.UUID.fromString("11111111-1111-1111-1111-111111111111");
+            assertThat(userver.karvl(new KarvlLogin("user@example.com", "password")).destroy(target).getData().service()).isEqualTo(target);
+            assertThat(requests).hasSize(5);
+            assertThat(requests.get(4)).contains("POST /apiw/w/7/third-party/karvl/destroy site-secret",target.toString(),"user@example.com");
             assertThat(requests.get(0)).contains("POST /apiw/w/7/third-party/ipdeep/balance site-secret", "first-key").doesNotContain("second-key");
             assertThat(requests.get(1)).contains("second-key").doesNotContain("first-key");
             assertThat(requests.get(2)).contains("first-key").doesNotContain("second-key");
