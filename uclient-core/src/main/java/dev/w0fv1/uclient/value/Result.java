@@ -12,6 +12,11 @@ import java.util.function.Function;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Result<T> implements Serializable {
+    public T orThrow(java.util.function.BiFunction<String, String, ? extends RuntimeException> exception) {
+        if (isFailed()) { throw exception.apply(code, message); }
+        return data;
+    }
+
     public Result() {
         this.isFailed = false;
     }

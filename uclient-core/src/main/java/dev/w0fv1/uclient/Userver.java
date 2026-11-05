@@ -73,6 +73,16 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public class Userver {
+    private final UserverContext context;
+
+    public dev.w0fv1.uclient.operation.UserverKarvlOperation karvl(dev.w0fv1.uclient.value.karvl.KarvlLogin credential) {
+        return new dev.w0fv1.uclient.operation.UserverKarvlOperation(context, credential);
+    }
+
+    public dev.w0fv1.uclient.operation.UserverIpdeepOperation ipdeep(dev.w0fv1.uclient.value.ipdeep.IpdeepCredential credential) {
+        return new dev.w0fv1.uclient.operation.UserverIpdeepOperation(context, credential);
+    }
+
     private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
 
     public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {
@@ -98,7 +108,7 @@ public class Userver {
     }
 
     public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
-        UserverContext context = new UserverContext(userverConfig, userverApiClient);
+        this.context = new UserverContext(userverConfig, userverApiClient);
         this.agentOperation = new dev.w0fv1.uclient.operation.UserverAgentOperation(context);
         this.notificationOperation = new UserverNotificationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);

@@ -43,6 +43,10 @@ public final class UserverSiteFactory {
         this.cacheManager = Objects.requireNonNull(cacheManager, "cacheManager is required");
     }
 
+    public dev.w0fv1.uclient.Userver client(String connection) {
+        return new dev.w0fv1.uclient.Userver(config(connection));
+    }
+
     public UserverSite site(String name, String connection) {
         return UserverSite.builder(name, config(connection), cacheManager).build();
     }
