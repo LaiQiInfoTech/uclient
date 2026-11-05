@@ -59,4 +59,9 @@ public final class UserverKarvlOperation {
                 context.authHeaders(), "karvl/power", new PlatformRequest<>(credential, input),
                 new TypeReference<KarvlServer.Command>() {}).toResult("Karvl power");
     }
+    public Result<KarvlServer.Command> destroy(UUID service) {
+        return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
+                context.authHeaders(), "karvl/destroy", new PlatformRequest<>(credential, java.util.Objects.requireNonNull(service)),
+                new TypeReference<KarvlServer.Command>() {}).toResult("Karvl destroy");
+    }
 }
