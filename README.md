@@ -1,6 +1,6 @@
 # uclient
 
-Userver 各平台 SDK 的单一来源仓库，四个包从同一个提交取用。
+Userver 面向站点的 SDK。站点凭据与站点用户会话只能调用该站点获准的服务，例如 IPDeep 和 Karvl。酷安、知乎等私有账户由管理员通过 upclient 使用。uclient 不接收 adminSecret，也不暴露私有账户操作。四个站点 SDK 从同一个提交取用。
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
