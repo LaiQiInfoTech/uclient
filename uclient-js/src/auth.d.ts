@@ -88,6 +88,7 @@ declare global {
     start(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
     logout(options?: { redirect?: string | false }): Promise<void>
+    getAccessToken(): string | null
     getUserInfo(): UserverAuthUser | null
     fetch: UserverFetch
     buildLoginLink(redirect?: string): string
