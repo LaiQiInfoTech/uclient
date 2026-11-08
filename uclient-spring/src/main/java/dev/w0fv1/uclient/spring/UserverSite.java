@@ -62,6 +62,10 @@ public final class UserverSite extends Userver {
         return new Builder(name, config, cacheManager);
     }
 
+    public AccessAuth authenticate(String authorization, dev.w0fv1.uclient.value.eunm.Role role) {
+        return UserverSiteAccessTokenArgumentResolver.authenticate(this, authorization, null, role);
+    }
+
     public String name() {
         return name;
     }
