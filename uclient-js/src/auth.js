@@ -591,6 +591,7 @@ export function createUserverAuth(input) {
     handleCallback: handleCallback,
     login: login,
     logout: logout,
+    getAccessToken,
     getUserInfo: getUserInfo,
     refresh: refresh,
     createWebSession: createWebSession,

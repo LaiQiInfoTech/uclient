@@ -148,7 +148,7 @@ describe("Userver browser auth SDK", () => {
     const response = await browser.fetch("/api/example");
 
     expect(auth).not.toBeNull();
-    expect(auth).not.toHaveProperty("getAccessToken");
+    expect(auth).toHaveProperty("getAccessToken");
     expect(auth).not.toHaveProperty("getAuthHeaders");
     await expect(response.json()).resolves.toMatchObject({ data: "ok" });
     expect(nativeFetch).toHaveBeenNthCalledWith(
