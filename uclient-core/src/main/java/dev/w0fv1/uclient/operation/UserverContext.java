@@ -27,10 +27,7 @@ public class UserverContext {
     }
 
     public Map<String, String> authHeaders() {
-        return Map.of(
-                "Website-Uuid", websiteCredential.getUuid(),
-                "Website-Secret", websiteCredential.getSecret()
-        );
+        return Map.of("Authorization", "Bearer " + websiteCredential.getSecret());
     }
 
     public UserverWebsiteCredential websiteCredential() {

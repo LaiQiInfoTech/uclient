@@ -83,8 +83,8 @@ interface Result<T> {
 | --- | --- | --- |
 | `baseUrl` | yes | Userver origin, no path/query/hash |
 | `website.id` | yes | Site id used in `/apiw/w/{id}` |
-| `website.uuid` | yes | Sent as `Website-Uuid` |
-| `website.secret` | yes | Sent as `Website-Secret` |
+| `website.uuid` | yes | Site UUID used for callback verification |
+| `website.secret` | yes | Site API Key sent as `Authorization: Bearer <key>` |
 | `timeoutMs` | no | Per-request timeout, default `30000` |
 | `fetch` | no | Custom fetch implementation |
 | `apiwUrl` / `apimUrl` | no | Override derived API roots |
@@ -105,7 +105,7 @@ interface Result<T> {
 | `agent` | `create`, `list`, `authorize`, `revoke`, `authenticate` |
 | `eventLog` / `httpContentLog` / `tracking` | `create` / `create` / `track` |
 | `callback` | `authenticate` |
-| `admin` | `saveWebsite`, `getWebsite`, `getWebsiteBySecret`, `getStats` |
+| `admin` | `saveWebsite`, `getWebsite`, `getStats` |
 
 `file.upload` creates the upload URL, PUTs the bytes to object storage and returns `UserverFileData`.
 

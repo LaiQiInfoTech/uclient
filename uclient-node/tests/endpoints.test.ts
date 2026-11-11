@@ -610,7 +610,7 @@ const cases: EndpointCase[] = [
     call: (u) => u.agent.authenticate("Bearer agent-secret"),
     method: "POST",
     path: "/apiw/w/7/agent/authenticate",
-    headers: { authorization: "Bearer agent-secret" },
+    body: { token: "agent-secret" },
   },
   {
     name: "create event log",
@@ -642,11 +642,10 @@ const cases: EndpointCase[] = [
     siteHeaders: false,
   },
   {
-    name: "admin get website by secret",
-    call: (u) => u.admin.getWebsiteBySecret("Bearer admin", "site-secret"),
+    name: "admin get website by id",
+    call: (u) => u.admin.getWebsite("Bearer admin", 7),
     method: "GET",
-    path: "/apim/userver/website",
-    query: { secret: "site-secret" },
+    path: "/apim/userver/website/7",
     headers: { authorization: "Bearer admin" },
     siteHeaders: false,
   },
@@ -669,9 +668,8 @@ describe("endpoint contracts", () => {
     for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
       expect(recorded.headers[name]).toBe(value);
     }
-    if (endpoint.siteHeaders !== false) {
-      expect(recorded.headers["website-uuid"]).toBe("site-uuid");
-      expect(recorded.headers["website-secret"]).toBe("site-secret");
-    }
+    expect(recorded.headers["website-uuid"]).toBeUndefined();
+    expect(recorded.headers["website-secret"]).toBeUndefined();
+    if (endpoint.siteHeaders !== false) expect(recorded.headers.authorization).toBe("Bearer site-secret");
   });
 });

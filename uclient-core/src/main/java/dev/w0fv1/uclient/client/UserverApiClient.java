@@ -169,8 +169,9 @@ public class UserverApiClient {
                 + "/authorization", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
     }
 
-    public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers) {
-        return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers, null, dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
+        return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
+                Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
     }
 
     public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId, String channel) {

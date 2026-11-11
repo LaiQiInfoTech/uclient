@@ -17,8 +17,6 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 public class UserverAdminApiClient {
     private final UserverConfig config;
@@ -41,10 +39,6 @@ public class UserverAdminApiClient {
 
     public IResponse<WebsiteData> getWebsite(String authorization, Long id) {
         return request("GET", "/userver/website/" + id, authorization, null, WebsiteData.class);
-    }
-
-    public IResponse<WebsiteData> getWebsiteBySecret(String authorization, String secret) {
-        return request("GET", "/userver/website?secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8), authorization, null, WebsiteData.class);
     }
 
     public IResponse<UserverStatsData> getStats(String authorization) {

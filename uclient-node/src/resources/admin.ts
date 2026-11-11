@@ -18,15 +18,6 @@ export class AdminResource {
       .then((response) => requireData(response, "读取站点"));
   }
 
-  getWebsiteBySecret(authorization: string, secret: string): Promise<Result<WebsiteData>> {
-    return this.http
-      .apim<WebsiteData>("GET", "/userver/website", {
-        query: { secret },
-        headers: authorizationHeaders(authorization),
-      })
-      .then((response) => requireData(response, "按密钥读取站点"));
-  }
-
   getStats(authorization: string): Promise<Result<UserverStatsData>> {
     return this.http
       .apim<UserverStatsData>("GET", "/userver/stats", { headers: authorizationHeaders(authorization) })
