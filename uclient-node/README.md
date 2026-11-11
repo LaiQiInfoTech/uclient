@@ -103,9 +103,12 @@ interface Result<T> {
 | `wallet` | `get`, `listTransactions`, `createUserTransferRequest`, `transferUserRequestIfSufficient`, `createCashout`, `listCashouts` |
 | `rss` | `listSources`, `listArticles`, `getArticle` |
 | `agent` | `create`, `list`, `authorize`, `revoke`, `authenticate` |
+| `key` | `list`, `create`, `rotate`, `revoke` |
 | `eventLog` / `httpContentLog` / `tracking` | `create` / `create` / `track` |
 | `callback` | `authenticate` |
 | `admin` | `saveWebsite`, `getWebsite`, `getStats` |
+
+Pass `creatorAccessId` as the third argument of `admin.saveWebsite` when creating a site with a platform API Key.
 
 `file.upload` creates the upload URL, PUTs the bytes to object storage and returns `UserverFileData`.
 

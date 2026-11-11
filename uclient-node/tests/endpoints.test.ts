@@ -36,6 +36,31 @@ afterAll(async () => {
 
 const cases: EndpointCase[] = [
   {
+    name: "list site API keys",
+    call: (u) => u.key.list(),
+    method: "GET",
+    path: "/apiw/w/7/key",
+  },
+  {
+    name: "create site API key",
+    call: (u) => u.key.create({ name: "integration", maxPoints: 25 }),
+    method: "POST",
+    path: "/apiw/w/7/key",
+    body: { name: "integration", maxPoints: 25 },
+  },
+  {
+    name: "rotate site API key",
+    call: (u) => u.key.rotate("key-1"),
+    method: "POST",
+    path: "/apiw/w/7/key/key-1/rotate",
+  },
+  {
+    name: "revoke site API key",
+    call: (u) => u.key.revoke("key-1"),
+    method: "DELETE",
+    path: "/apiw/w/7/key/key-1",
+  },
+  {
     name: "get AI user policy with query",
     call: (u) => u.ai.getPolicy(42),
     method: "GET",
@@ -646,6 +671,16 @@ const cases: EndpointCase[] = [
     call: (u) => u.admin.getWebsite("Bearer admin", 7),
     method: "GET",
     path: "/apim/userver/website/7",
+    headers: { authorization: "Bearer admin" },
+    siteHeaders: false,
+  },
+  {
+    name: "admin create website with explicit owner",
+    call: (u) => u.admin.saveWebsite("Bearer admin", { title: "Integration site" }, "creator-access-id"),
+    method: "POST",
+    path: "/apim/userver/website",
+    query: { creatorAccessId: "creator-access-id" },
+    body: { title: "Integration site" },
     headers: { authorization: "Bearer admin" },
     siteHeaders: false,
   },

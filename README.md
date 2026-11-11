@@ -68,3 +68,5 @@ Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模
 Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverKarvlOperation.java)、[IPDeep](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverIpdeepOperation.java)。凭据隔离与 HTTP 契约验证：[UserverThirdPartyTest](uclient-core/src/test/java/dev/w0fv1/uclient/UserverThirdPartyTest.java)。
 
 站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `UserverSite.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
+
+站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/dev/w0fv1/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。

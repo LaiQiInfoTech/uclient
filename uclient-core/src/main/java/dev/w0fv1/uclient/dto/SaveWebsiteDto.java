@@ -16,7 +16,6 @@ public class SaveWebsiteDto {
     private String description;
     private String logoUrl;
     private String accessTokenSecret;
-    private String secret;
     private String domain;
     private List<String> allowedRedirectOrigins;
     private String userAgreementUrl;

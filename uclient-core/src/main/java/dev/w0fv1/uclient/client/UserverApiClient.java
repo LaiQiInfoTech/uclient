@@ -5,6 +5,8 @@ import tools.jackson.databind.JavaType;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
+import dev.w0fv1.uclient.dto.CreateApiKeyDto;
+import dev.w0fv1.uclient.value.UserverApiKey;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
@@ -172,6 +174,27 @@ public class UserverApiClient {
     public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
         return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
                 Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
+    public IResponse<List<UserverApiKey>> listApiKeys(Long id, Map<String, String> headers) {
+        return getList(config.getApiwUrl(), "/w/" + id + "/key", headers, UserverApiKey.class);
+    }
+
+    public IResponse<UserverApiKey> createApiKey(Long id, Map<String, String> headers, CreateApiKeyDto input) {
+        return post(config.getApiwUrl(), "/w/" + id + "/key", headers, input, UserverApiKey.class);
+    }
+
+    public IResponse<UserverApiKey> rotateApiKey(Long id, Map<String, String> headers, String uuid) {
+        return post(config.getApiwUrl(), apiKeyPath(id, uuid) + "/rotate", headers, null, UserverApiKey.class);
+    }
+
+    public IResponse<Void> revokeApiKey(Long id, Map<String, String> headers, String uuid) {
+        return delete(config.getApiwUrl(), apiKeyPath(id, uuid), headers, null, Void.class);
+    }
+
+    private String apiKeyPath(Long id, String uuid) {
+        if (uuid == null || !uuid.matches("[A-Za-z0-9_-]{1,256}")) throw new IllegalArgumentException("无效的 API Key 标识");
+        return "/w/" + id + "/key/" + uuid;
     }
 
     public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId, String channel) {

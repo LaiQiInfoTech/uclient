@@ -171,7 +171,7 @@ class UserverSiteRoutesTest {
         TrackBehavior event = new TrackBehavior("button.signup.click");
         when(apiClient.track(
                 11L,
-                java.util.Map.of("Website-Uuid", "alpha-uuid", "Website-Secret", "alpha-secret"),
+                java.util.Map.of("Authorization", "Bearer alpha-secret"),
                 event)).thenReturn(IResponse.success());
         MockMvc mvc = mvc(List.of(site), List.of());
 
@@ -183,7 +183,7 @@ class UserverSiteRoutesTest {
 
         verify(apiClient).track(
                 11L,
-                java.util.Map.of("Website-Uuid", "alpha-uuid", "Website-Secret", "alpha-secret"),
+                java.util.Map.of("Authorization", "Bearer alpha-secret"),
                 event);
     }
 

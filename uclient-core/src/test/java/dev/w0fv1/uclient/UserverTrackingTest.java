@@ -27,7 +27,7 @@ class UserverTrackingTest {
         TrackBehavior event = new TrackBehavior("page.home.open");
         when(apiClient.track(
                 11L,
-                Map.of("Website-Uuid", "site-uuid", "Website-Secret", "site-secret"),
+                Map.of("Authorization", "Bearer site-secret"),
                 event)).thenReturn(IResponse.success());
 
         Result<Void> result = new Userver(config, apiClient).track("page.home.open");
@@ -35,7 +35,7 @@ class UserverTrackingTest {
         assertThat(result.isSuccess()).isTrue();
         verify(apiClient).track(
                 11L,
-                Map.of("Website-Uuid", "site-uuid", "Website-Secret", "site-secret"),
+                Map.of("Authorization", "Bearer site-secret"),
                 event);
     }
 }

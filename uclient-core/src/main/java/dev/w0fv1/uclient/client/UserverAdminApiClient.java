@@ -17,6 +17,8 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 public class UserverAdminApiClient {
     private final UserverConfig config;
@@ -33,8 +35,10 @@ public class UserverAdminApiClient {
         this.objectMapper = objectMapper;
     }
 
-    public IResponse<WebsiteData> saveWebsite(String authorization, SaveWebsiteDto saveWebsiteDto) {
-        return request("POST", "/userver/website", authorization, saveWebsiteDto, WebsiteData.class);
+    public IResponse<WebsiteData> saveWebsite(String authorization, SaveWebsiteDto saveWebsiteDto, String creatorAccessId) {
+        String path = "/userver/website";
+        if (creatorAccessId != null) path += "?creatorAccessId=" + URLEncoder.encode(creatorAccessId, StandardCharsets.UTF_8);
+        return request("POST", path, authorization, saveWebsiteDto, WebsiteData.class);
     }
 
     public IResponse<WebsiteData> getWebsite(String authorization, Long id) {
