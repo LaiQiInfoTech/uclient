@@ -73,10 +73,11 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         }
         if ((token == null || token.isBlank()) && basicAuthorization != null && !basicAuthorization.isBlank()) {
             Result<UserverLoginData> login = basicAuthenticator.login(site, basicAuthorization);
-            if (login.isFailed() || login.getData() == null || login.getData().getToken() == null) {
+            if (login.isFailed() || login.getData() == null || login.getData().getAccessToken() == null
+                    || login.getData().getAccessToken().isBlank()) {
                 throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
             }
-            token = login.getData().getToken();
+            token = login.getData().getAccessToken();
         }
         if (token == null && basicAuthorization == null) {
             token = UserverHttpSession.accessToken(webRequest.getNativeRequest(HttpServletRequest.class),

@@ -15,6 +15,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.core.MethodParameter;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.ServletWebRequest;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
@@ -29,8 +30,22 @@ class UserverSiteAccessTokenArgumentResolverTest {
     private final UserverSite regenSite = site("regen", "regen-secret");
     private final UserverSiteAccessTokenArgumentResolver resolver =
             new UserverSiteAccessTokenArgumentResolver(List.of(site("nfirco", "nfirco-secret"), regenSite),
-                    (site, authorization) -> Result.success(new UserverLoginData(
-                            null, token("regen-secret", "regen-uuid", Role.USER), 3600L)));
+                    (site, authorization) -> Result.success(JsonMapper.shared().readValue("""
+                            {"token":"userver-login-token","expiration":3600,"accessToken":"%s"}
+                            """.formatted(token("regen-secret", "regen-uuid", Role.USER)), UserverLoginData.class)));
+
+    @Test
+    void rejectsBasicLoginResponseThatOnlyContainsTheUserverLoginToken() throws Exception {
+        var resolver = new UserverSiteAccessTokenArgumentResolver(List.of(regenSite),
+                (site, authorization) -> Result.success(new UserverLoginData(
+                        null, token("regen-secret", "regen-uuid", Role.USER), 3600L)));
+        var request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Basic dXNlcjpwYXNz");
+
+        assertThatThrownBy(() -> resolver.resolveArgument(
+                parameter("regenUser"), null, new ServletWebRequest(request), null))
+                .isInstanceOf(AccessControlException.class);
+    }
 
     @Test
     void resolvesTokenWithTheExplicitSiteSecret() throws Exception {
@@ -184,7 +199,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     @Test
-    void usesBasicAuthorizationToObtainAUserverToken() throws Exception {
+    void usesBasicAuthorizationToObtainTheSiteAccessToken() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Basic dXNlcjpwYXNz");
 
