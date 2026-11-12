@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-public @interface UserverAccess {
+public @interface UserverWebsiteUserAccessControl {
     String site();
 
     Role role() default Role.ANONYMOUS;

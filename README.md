@@ -7,7 +7,7 @@ uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话�
 | Node 服务端 | [`@laiqi/uclient`](uclient-node/README.md) | 站点凭据访问 `/apiw/w/{id}` |
 | 浏览器与 UniApp | [`@laiqi/uclient-js`](uclient-js/README.md) | 站点用户会话 |
 | Java | `dev.w0fv1:uclient-core` | DTO、Value Object、HTTP Client |
-| Spring | `dev.w0fv1:uclient-spring` | `@UserverAccess`、参数解析、站点缓存 |
+| Spring | `dev.w0fv1:uclient-spring` | `@UserverWebsiteUserAccessControl`、参数解析、站点缓存 |
 
 ## 从 GitHub 安装
 

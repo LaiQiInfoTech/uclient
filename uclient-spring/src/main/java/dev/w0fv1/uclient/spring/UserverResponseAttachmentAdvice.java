@@ -49,16 +49,15 @@ public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice
             return body;
         }
 
-        Object authAttribute = servletRequest.getServletRequest()
-                .getAttribute(UserverSiteAccessTokenArgumentResolver.AUTH_ATTRIBUTE);
-        Object siteAttribute = servletRequest.getServletRequest()
-                .getAttribute(UserverSiteAccessTokenArgumentResolver.SITE_ATTRIBUTE);
-        if (!(authAttribute instanceof AccessAuth auth)
-                || !(siteAttribute instanceof UserverSite site)
-                || !auth.isAuthenticatedUser()) {
+        Object accessAttribute = servletRequest.getServletRequest()
+                .getAttribute(UserverSiteAccessTokenArgumentResolver.ACCESS_ATTRIBUTE);
+        if (!(accessAttribute instanceof UserverSiteAccessTokenArgumentResolver.ResolvedAccess access)
+                || !access.auth().isAuthenticatedUser()) {
             return body;
         }
 
+        AccessAuth auth = access.auth();
+        UserverSite site = access.site();
         List<ResponseAttachment> attachments = new ArrayList<>();
         if (auth.getExpiresAt() != null) {
             Instant renewalStartsAt = auth.getExpiresAt()

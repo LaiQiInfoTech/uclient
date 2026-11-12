@@ -4,6 +4,7 @@ import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.UserverRequestHeaders;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.net.URI;
 import java.util.Objects;
@@ -26,7 +27,10 @@ public final class UserverHttpSession {
     }
 
     public static void clear(HttpServletRequest request, String audience) {
-        var session = request.getSession(false);
+        clear(request.getSession(false), audience);
+    }
+
+    public static void clear(HttpSession session, String audience) {
         if (session != null) session.removeAttribute(PREFIX + Objects.requireNonNull(audience));
     }
 

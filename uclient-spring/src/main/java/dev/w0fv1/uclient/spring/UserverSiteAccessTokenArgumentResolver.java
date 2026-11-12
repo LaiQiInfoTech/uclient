@@ -22,10 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class UserverSiteAccessTokenArgumentResolver implements HandlerMethodArgumentResolver {
-    static final String AUTH_ATTRIBUTE =
-            UserverSiteAccessTokenArgumentResolver.class.getName() + ".auth";
-    static final String SITE_ATTRIBUTE =
-            UserverSiteAccessTokenArgumentResolver.class.getName() + ".site";
+    static final String ACCESS_ATTRIBUTE =
+            UserverSiteAccessTokenArgumentResolver.class.getName() + ".access";
     private final Map<String, UserverSite> sitesByName;
     private final BasicAuthenticator basicAuthenticator;
     private static final AccessTokenUtils tokenUtils = new AccessTokenUtils();
@@ -50,7 +48,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
         return AccessAuth.class.equals(parameter.getParameterType())
-                && parameter.hasParameterAnnotation(UserverAccess.class);
+                && parameter.hasParameterAnnotation(UserverWebsiteUserAccessControl.class);
     }
 
     @Override
@@ -59,7 +57,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
             WebDataBinderFactory binderFactory) {
-        UserverAccess access = parameter.getParameterAnnotation(UserverAccess.class);
+        UserverWebsiteUserAccessControl access = parameter.getParameterAnnotation(UserverWebsiteUserAccessControl.class);
         UserverSite site = access == null ? null : sitesByName.get(access.site());
         if (site == null) {
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
@@ -87,10 +85,20 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
         String deviceId = UserverAccessTokenArgumentResolver.resolveDeviceId(
                 webRequest.getNativeRequest(HttpServletRequest.class), webRequest.getNativeResponse(HttpServletResponse.class));
         AccessAuth auth = authenticate(site, token, deviceId, access.role());
-        webRequest.setAttribute(AUTH_ATTRIBUTE, auth, NativeWebRequest.SCOPE_REQUEST);
-        webRequest.setAttribute(SITE_ATTRIBUTE, site, NativeWebRequest.SCOPE_REQUEST);
+        webRequest.setAttribute(ACCESS_ATTRIBUTE, new ResolvedAccess(site, auth, token), NativeWebRequest.SCOPE_REQUEST);
         return auth;
     }
+
+    public static void persistSession(HttpServletRequest request) {
+        if (!(request.getAttribute(ACCESS_ATTRIBUTE) instanceof ResolvedAccess access)
+                || !access.auth().isAuthenticatedUser() || access.token() == null) {
+            throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
+        }
+        String audience = UserverTokenAudience.website(access.site().config().getWebsiteCredential().getUuid());
+        UserverHttpSession.save(request, audience, new UserverHttpSession.Tokens(null, access.token()));
+    }
+
+    record ResolvedAccess(UserverSite site, AccessAuth auth, String token) {}
 
     static AccessAuth authenticate(UserverSite site, String token, String deviceId,
                                    dev.w0fv1.uclient.value.eunm.Role role) {

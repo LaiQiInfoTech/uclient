@@ -64,6 +64,75 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     @Test
+    void resolvesSiteAdminFromTheVerifiedHttpSession() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apim/action");
+        request.addHeader("Origin", "http://localhost");
+        UserverHttpSession.save(request, UserverTokenAudience.website("regen-uuid"),
+                new UserverHttpSession.Tokens(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
+
+        AccessAuth auth = resolver.resolveArgument(
+                parameter("regenAdmin"), null, new ServletWebRequest(request), null);
+
+        assertThat(auth.getAccessId()).isEqualTo("user-1");
+        assertThat(auth.hasRole(Role.ADMIN)).isTrue();
+    }
+
+    @Test
+    void rejectsOtherSiteSessionsAndCrossOriginSessionWrites() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apim/action");
+        request.addHeader("Origin", "https://other.example");
+        UserverHttpSession.save(request, UserverTokenAudience.website("nfirco-uuid"),
+                new UserverHttpSession.Tokens(null, token("nfirco-secret", "nfirco-uuid", Role.ADMIN)));
+
+        assertThatThrownBy(() -> resolver.resolveArgument(
+                parameter("regenAdmin"), null, new ServletWebRequest(request), null))
+                .isInstanceOf(AccessControlException.class);
+
+        UserverHttpSession.save(request, UserverTokenAudience.website("regen-uuid"),
+                new UserverHttpSession.Tokens(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
+        assertThatThrownBy(() -> resolver.resolveArgument(
+                parameter("regenAdmin"), null, new ServletWebRequest(request), null))
+                .isInstanceOf(AccessControlException.class);
+    }
+
+    @Test
+    void persistsOnlyTheVerifiedTokenFromBasicAndClearsItsAudience() throws Exception {
+        MockHttpServletRequest login = new MockHttpServletRequest();
+        String audience = UserverTokenAudience.website("regen-uuid");
+        String otherAudience = UserverTokenAudience.website("nfirco-uuid");
+        UserverHttpSession.save(login, audience, new UserverHttpSession.Tokens("previous-user-token", null));
+        UserverHttpSession.save(login, otherAudience, new UserverHttpSession.Tokens("another-site-token", null));
+        String sessionId = login.getSession().getId();
+        login.addHeader("Authorization", "Basic dXNlcjpwYXNz");
+
+        resolver.resolveArgument(parameter("regenUser"), null, new ServletWebRequest(login), null);
+        UserverSiteAccessTokenArgumentResolver.persistSession(login);
+
+        MockHttpServletRequest followUp = new MockHttpServletRequest("GET", "/apim/action");
+        followUp.setSession(login.getSession());
+        assertThat(followUp.getSession().getId()).isNotEqualTo(sessionId);
+        assertThat(UserverHttpSession.userverToken(followUp, audience)).isNull();
+        assertThat(resolver.resolveArgument(parameter("regenUser"), null, new ServletWebRequest(followUp), null)
+                .getAccessId()).isEqualTo("user-1");
+
+        UserverHttpSession.clear(followUp.getSession(), audience);
+        assertThat(UserverHttpSession.accessToken(followUp, audience)).isNull();
+        assertThat(UserverHttpSession.userverToken(followUp, otherAudience)).isEqualTo("another-site-token");
+    }
+
+    @Test
+    void neverPersistsUnverifiedOrAnonymousRequests() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        assertThatThrownBy(() -> UserverSiteAccessTokenArgumentResolver.persistSession(request))
+                .isInstanceOf(AccessControlException.class);
+
+        resolver.resolveArgument(parameter("regenAnonymous"), null, new ServletWebRequest(request), null);
+        assertThatThrownBy(() -> UserverSiteAccessTokenArgumentResolver.persistSession(request))
+                .isInstanceOf(AccessControlException.class);
+        assertThat(request.getSession(false)).isNull();
+    }
+
+    @Test
     void rejectsTokenSignedForAnotherSite() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Access-Authorization", token("nfirco-secret", "nfirco-uuid", Role.USER));
@@ -149,13 +218,16 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     private static final class Fixture {
-        void regenUser(@UserverAccess(site = "regen", role = Role.USER) AccessAuth auth) {
+        void regenAdmin(@UserverWebsiteUserAccessControl(site = "regen", role = Role.ADMIN) AccessAuth auth) {
         }
 
-        void regenAnonymous(@UserverAccess(site = "regen") AccessAuth auth) {
+        void regenUser(@UserverWebsiteUserAccessControl(site = "regen", role = Role.USER) AccessAuth auth) {
         }
 
-        void unknownSite(@UserverAccess(site = "missing") AccessAuth auth) {
+        void regenAnonymous(@UserverWebsiteUserAccessControl(site = "regen") AccessAuth auth) {
+        }
+
+        void unknownSite(@UserverWebsiteUserAccessControl(site = "missing") AccessAuth auth) {
         }
     }
 }
