@@ -23,7 +23,7 @@ final class UserverAccessSiteValidator implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         handlerMapping.getHandlerMethods().values().forEach(handler -> {
             for (MethodParameter parameter : handler.getMethodParameters()) {
-                UserverAccess access = parameter.getParameterAnnotation(UserverAccess.class);
+                UserverWebsiteUserAccessControl access = parameter.getParameterAnnotation(UserverWebsiteUserAccessControl.class);
                 if (access != null && !siteNames.contains(access.site())) {
                     throw new IllegalStateException(
                             "Unknown userver site '" + access.site() + "' on " + handler.getShortLogMessage());

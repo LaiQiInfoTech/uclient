@@ -130,13 +130,13 @@ class UserverResponseAttachmentAdviceTest {
     private static final class Fixture {
         @GetMapping("/fixture")
         IResponse<String> fixture(
-                @UserverAccess(site = "regen", role = Role.USER) AccessAuth auth) {
+                @UserverWebsiteUserAccessControl(site = "regen", role = Role.USER) AccessAuth auth) {
             return IResponse.success(auth.getAccessId());
         }
 
         @GetMapping("/anonymous")
         IResponse<String> anonymous(
-                @UserverAccess(site = "regen", role = Role.ANONYMOUS) AccessAuth auth) {
+                @UserverWebsiteUserAccessControl(site = "regen", role = Role.ANONYMOUS) AccessAuth auth) {
             return IResponse.success(auth.getAccessId());
         }
     }
