@@ -25,6 +25,7 @@ import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
 import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
+import dev.w0fv1.uclient.operation.UserverApiKeyOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
 import dev.w0fv1.uclient.operation.UserverEventLogOperation;
 import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
@@ -102,6 +103,7 @@ public class Userver {
     private final UserverRssOperation rssOperation;
     private final dev.w0fv1.uclient.operation.UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
+    private final UserverApiKeyOperation apiKeyOperation;
 
     public Userver(UserverConfig userverConfig) {
         this(userverConfig, new UserverApiClient(userverConfig));
@@ -123,6 +125,11 @@ public class Userver {
         this.rssOperation = new UserverRssOperation(context);
         this.articleOperation = new dev.w0fv1.uclient.operation.UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
+        this.apiKeyOperation = new UserverApiKeyOperation(context);
+    }
+
+    public UserverApiKeyOperation keys() {
+        return apiKeyOperation;
     }
 
     public Result<UUID> sendNotification(SendNotification notification) {

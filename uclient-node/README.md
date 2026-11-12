@@ -83,8 +83,8 @@ interface Result<T> {
 | --- | --- | --- |
 | `baseUrl` | yes | Userver origin, no path/query/hash |
 | `website.id` | yes | Site id used in `/apiw/w/{id}` |
-| `website.uuid` | yes | Sent as `Website-Uuid` |
-| `website.secret` | yes | Sent as `Website-Secret` |
+| `website.uuid` | yes | Site UUID used for callback verification |
+| `website.secret` | yes | Site API Key sent as `Authorization: Bearer <key>` |
 | `timeoutMs` | no | Per-request timeout, default `30000` |
 | `fetch` | no | Custom fetch implementation |
 | `apiwUrl` / `apimUrl` | no | Override derived API roots |
@@ -103,9 +103,12 @@ interface Result<T> {
 | `wallet` | `get`, `listTransactions`, `createUserTransferRequest`, `transferUserRequestIfSufficient`, `createCashout`, `listCashouts` |
 | `rss` | `listSources`, `listArticles`, `getArticle` |
 | `agent` | `create`, `list`, `authorize`, `revoke`, `authenticate` |
+| `key` | `list`, `create`, `rotate`, `revoke` |
 | `eventLog` / `httpContentLog` / `tracking` | `create` / `create` / `track` |
 | `callback` | `authenticate` |
-| `admin` | `saveWebsite`, `getWebsite`, `getWebsiteBySecret`, `getStats` |
+| `admin` | `saveWebsite`, `getWebsite`, `getStats` |
+
+Pass `creatorAccessId` as the third argument of `admin.saveWebsite` when creating a site with a platform API Key.
 
 `file.upload` creates the upload URL, PUTs the bytes to object storage and returns `UserverFileData`.
 

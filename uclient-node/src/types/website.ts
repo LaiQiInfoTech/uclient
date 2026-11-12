@@ -26,7 +26,6 @@ export interface SaveWebsiteDto {
   description?: string | null;
   logoUrl?: string | null;
   accessTokenSecret?: string | null;
-  secret?: string | null;
   domain?: string | null;
   allowedRedirectOrigins?: string[] | null;
   userAgreementUrl?: string | null;

@@ -17,8 +17,7 @@ it("sends article and category operations with website credentials and UUID path
       ["POST", "/apiw/w/7/article/category"], ["DELETE", "/apiw/w/7/article/category/category-uuid"],
       ["DELETE", "/apiw/w/7/article/article-uuid"],
     ]);
-    expect(server.requests[0]?.headers["website-uuid"]).toBe("site-uuid");
-    expect(server.requests[0]?.headers["website-secret"]).toBe("site-secret");
+    expect(server.requests[0]?.headers.authorization).toBe("Bearer site-secret");
     expect(JSON.parse(server.requests[0]!.body)).toEqual(input);
   } finally { await server.close(); }
 });

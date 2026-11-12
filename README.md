@@ -1,6 +1,6 @@
 # uclient
 
-Userver 面向站点的 SDK。站点凭据与站点用户会话只能调用该站点获准的服务，例如 IPDeep 和 Karvl。酷安、知乎等私有账户由管理员通过 upclient 使用。uclient 不接收 adminSecret，也不暴露私有账户操作。四个站点 SDK 从同一个提交取用。
+uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务，例如 IPDeep 和 Karvl。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
@@ -67,4 +67,6 @@ Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模
 
 Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverKarvlOperation.java)、[IPDeep](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverIpdeepOperation.java)。凭据隔离与 HTTP 契约验证：[UserverThirdPartyTest](uclient-core/src/test/java/dev/w0fv1/uclient/UserverThirdPartyTest.java)。
 
-Java 服务端可用 `UserverSite.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。它不提供 Userver 私有管理能力；私有操作使用 upclient，并由受信任服务端持有 adminSecret。
+站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `UserverSite.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
+
+站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/dev/w0fv1/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。

@@ -19,7 +19,7 @@ class UserverArticleTest {
         var credential = new AtomicReference<String>();
         server.createContext("/apiw/w/7/article", exchange -> {
             request.set(exchange.getRequestMethod() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            credential.set(exchange.getRequestHeaders().getFirst("Website-Secret"));
+            credential.set(exchange.getRequestHeaders().getFirst("Authorization"));
             byte[] body = "{\"code\":\"1\",\"msg\":\"ok\",\"isf\":false,\"data\":{\"uuid\":\"article-uuid\",\"title\":\"Guide\",\"markdown\":\"# Intro\",\"categoryUuid\":\"category\",\"authorAccessId\":\"author\",\"visibility\":\"PUBLIC\",\"publication\":\"DRAFT\",\"sortOrder\":0,\"readingUrl\":\"/pagew/w/7/article/article-uuid\",\"updatedTime\":null}}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
@@ -33,7 +33,7 @@ class UserverArticleTest {
             var result = new Userver(config).article().save(null, new ArticleInput("Guide", "# Intro", "category", ArticleVisibility.PUBLIC, ArticlePublication.DRAFT, null, 0));
             assertThat(result.isSuccess()).withFailMessage(result.getMessage()).isTrue();
             assertThat(result.getData().publication()).isEqualTo(ArticlePublication.DRAFT);
-            assertThat(credential.get()).isEqualTo("site-secret");
+            assertThat(credential.get()).isEqualTo("Bearer site-secret");
             assertThat(request.get()).startsWith("POST ").contains("# Intro", "PUBLIC");
         } finally { server.stop(0); }
     }

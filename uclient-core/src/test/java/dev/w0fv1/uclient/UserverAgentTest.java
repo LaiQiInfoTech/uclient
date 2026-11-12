@@ -1,0 +1,48 @@
+package dev.w0fv1.uclient;
+
+import com.sun.net.httpserver.HttpServer;
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class UserverAgentTest {
+    @Test
+    void siteKeyAuthenticatesTheRequestAndAgentTokenIsPassedInTheBody() throws Exception {
+        var request = new AtomicReference<String>();
+        var authorization = new AtomicReference<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/apiw/w/7/agent/authenticate", exchange -> {
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] response = """
+                    {"code":"1","isf":false,"data":{"uuid":"agent-id","ownerAccessId":"owner","websiteId":7,
+                    "name":"agent","permission":"READ_ONLY"}}
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, response.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(response);
+            }
+        });
+        server.start();
+        try {
+            var config = UserverConfig.builder().protocol("http")
+                    .baseUrl("127.0.0.1:" + server.getAddress().getPort())
+                    .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build();
+            var agents = new Userver(config).agents();
+
+            assertThat(agents.authenticate("agent-key").isFailed()).isTrue();
+            assertThat(request.get()).isNull();
+            assertThat(agents.authenticate("Bearer agent-key").getData().uuid()).isEqualTo("agent-id");
+            assertThat(authorization.get()).isEqualTo("Bearer site-key");
+            assertThat(JsonMapper.shared().readTree(request.get()).path("token").asText()).isEqualTo("agent-key");
+        } finally {
+            server.stop(0);
+        }
+    }
+}

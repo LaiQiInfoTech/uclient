@@ -6,9 +6,9 @@ import type { SaveWebsiteDto, UserverStatsData, WebsiteData } from "../types/web
 export class AdminResource {
   constructor(private readonly http: HttpClient) {}
 
-  saveWebsite(authorization: string, website: SaveWebsiteDto): Promise<Result<WebsiteData>> {
+  saveWebsite(authorization: string, website: SaveWebsiteDto, creatorAccessId?: string): Promise<Result<WebsiteData>> {
     return this.http
-      .apim<WebsiteData>("POST", "/userver/website", { body: website, headers: authorizationHeaders(authorization) })
+      .apim<WebsiteData>("POST", "/userver/website", { body: website, query: { creatorAccessId }, headers: authorizationHeaders(authorization) })
       .then((response) => requireData(response, "保存站点"));
   }
 
@@ -16,15 +16,6 @@ export class AdminResource {
     return this.http
       .apim<WebsiteData>("GET", "/userver/website/" + id, { headers: authorizationHeaders(authorization) })
       .then((response) => requireData(response, "读取站点"));
-  }
-
-  getWebsiteBySecret(authorization: string, secret: string): Promise<Result<WebsiteData>> {
-    return this.http
-      .apim<WebsiteData>("GET", "/userver/website", {
-        query: { secret },
-        headers: authorizationHeaders(authorization),
-      })
-      .then((response) => requireData(response, "按密钥读取站点"));
   }
 
   getStats(authorization: string): Promise<Result<UserverStatsData>> {

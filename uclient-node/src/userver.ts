@@ -16,6 +16,7 @@ import { UserResource } from "./resources/user.js";
 import { WalletResource } from "./resources/wallet.js";
 import { AiResource } from "./resources/ai.js";
 import { ArticleResource } from "./resources/article.js";
+import { ApiKeyResource } from "./resources/key.js";
 
 export class Userver {
   readonly config: UserverConfig;
@@ -36,6 +37,7 @@ export class Userver {
   readonly tracking: TrackingResource;
   readonly callback: CallbackResource;
   readonly admin: AdminResource;
+  readonly key: ApiKeyResource;
 
   constructor(options: UserverOptions | UserverConfig) {
     this.config = options instanceof UserverConfig ? options : new UserverConfig(options);
@@ -57,5 +59,6 @@ export class Userver {
     this.tracking = new TrackingResource(http);
     this.callback = new CallbackResource(this.config);
     this.admin = new AdminResource(http);
+    this.key = new ApiKeyResource(http);
   }
 }

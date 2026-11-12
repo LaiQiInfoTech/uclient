@@ -35,16 +35,14 @@ public class UserverAdminApiClient {
         this.objectMapper = objectMapper;
     }
 
-    public IResponse<WebsiteData> saveWebsite(String authorization, SaveWebsiteDto saveWebsiteDto) {
-        return request("POST", "/userver/website", authorization, saveWebsiteDto, WebsiteData.class);
+    public IResponse<WebsiteData> saveWebsite(String authorization, SaveWebsiteDto saveWebsiteDto, String creatorAccessId) {
+        String path = "/userver/website";
+        if (creatorAccessId != null) path += "?creatorAccessId=" + URLEncoder.encode(creatorAccessId, StandardCharsets.UTF_8);
+        return request("POST", path, authorization, saveWebsiteDto, WebsiteData.class);
     }
 
     public IResponse<WebsiteData> getWebsite(String authorization, Long id) {
         return request("GET", "/userver/website/" + id, authorization, null, WebsiteData.class);
-    }
-
-    public IResponse<WebsiteData> getWebsiteBySecret(String authorization, String secret) {
-        return request("GET", "/userver/website?secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8), authorization, null, WebsiteData.class);
     }
 
     public IResponse<UserverStatsData> getStats(String authorization) {

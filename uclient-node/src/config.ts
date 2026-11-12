@@ -53,10 +53,7 @@ export class UserverConfig {
   }
 
   authHeaders(): Record<string, string> {
-    return {
-      "Website-Uuid": this.website.uuid,
-      "Website-Secret": this.website.secret,
-    };
+    return { Authorization: "Bearer " + this.website.secret };
   }
 }
 

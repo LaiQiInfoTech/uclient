@@ -98,6 +98,7 @@ describe("local guards", () => {
         "eventLog",
         "file",
         "httpContentLog",
+        "key",
         "mail",
         "mailbox",
         "notification",

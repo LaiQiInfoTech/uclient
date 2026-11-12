@@ -49,12 +49,12 @@ export class AgentResource {
   }
 
   authenticate(authorization: string): Promise<Result<UserAgentIdentity>> {
-    const value = authorization?.trim();
-    if (!value) {
-      return Promise.resolve(failure("-1", "认证凭据不能为空"));
+    const token = /^Bearer (\S+)$/i.exec(authorization)?.[1];
+    if (!token) {
+      return Promise.resolve(failure("-1", "认证凭据格式错误"));
     }
     return this.http
-      .apiw<UserAgentIdentity>("POST", "/agent/authenticate", { headers: { Authorization: value } })
+      .apiw<UserAgentIdentity>("POST", "/agent/authenticate", { body: { token } })
       .then((response) => requireData(response, "认证 Agent"));
   }
 

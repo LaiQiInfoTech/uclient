@@ -40,8 +40,12 @@ public final class UserverAgentOperation {
     }
 
     public Result<UserAgentIdentity> authenticate(String authorization) {
+        if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)
+                || authorization.substring(7).isBlank()) {
+            return Result.fail("认证凭据格式错误");
+        }
         return context.userverApiClient().authenticateAgent(context.websiteCredential().getId(),
-                headers("Authorization", authorization)).requireData("认证 Agent");
+                context.authHeaders(), authorization.substring(7)).requireData("认证 Agent");
     }
 
     private Map<String, String> headers(String name, String authorization) {
