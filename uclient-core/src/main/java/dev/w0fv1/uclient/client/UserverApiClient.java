@@ -50,9 +50,11 @@ import dev.w0fv1.uclient.value.UThreadSectionPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverLoginData;
 import dev.w0fv1.uclient.value.UserverMailData;
+import dev.w0fv1.uclient.value.UserverMailMessageData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
 import dev.w0fv1.uclient.value.UserverMailboxData;
+import dev.w0fv1.uclient.value.UserverSmsMessageData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverUserInfo;
@@ -273,6 +275,38 @@ public class UserverApiClient {
 
     public IResponse<List<UserverMailData>> listMailboxMail(Long id, Long mailboxId, Map<String, String> headers, Integer limit) {
         return getList(config.getApiwUrl(), "/w/" + id + "/mailbox/" + mailboxId + "/mail?limit=" + limit, headers, UserverMailData.class);
+    }
+
+    public IResponse<List<UserverMailMessageData>> listMailMessages(
+            Long id,
+            Long mailboxId,
+            String mailboxAddress,
+            Integer limit,
+            OffsetDateTime since,
+            Map<String, String> headers
+    ) {
+        StringBuilder query = new StringBuilder();
+        appendQueryParam(query, "mailboxId", mailboxId);
+        appendQueryParam(query, "mailboxAddress", mailboxAddress);
+        appendQueryParam(query, "limit", limit);
+        appendQueryParam(query, "since", since);
+        return getList(config.getApiwUrl(), "/w/" + id + "/mail" + query, headers, UserverMailMessageData.class);
+    }
+
+    public IResponse<List<UserverSmsMessageData>> listSmsMessages(
+            Long id,
+            Long phoneId,
+            String receiverPhone,
+            Integer limit,
+            OffsetDateTime since,
+            Map<String, String> headers
+    ) {
+        StringBuilder query = new StringBuilder();
+        appendQueryParam(query, "phoneId", phoneId);
+        appendQueryParam(query, "receiverPhone", receiverPhone);
+        appendQueryParam(query, "limit", limit);
+        appendQueryParam(query, "since", since);
+        return getList(config.getApiwUrl(), "/w/" + id + "/sms" + query, headers, UserverSmsMessageData.class);
     }
 
     public IResponse<UserverMailMicrosoftAuthorizationData> getMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
@@ -507,6 +541,16 @@ public class UserverApiClient {
             UpdateWebsiteUserRoles update
     ) {
         return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/roles", headers, update, Void.class);
+    }
+
+    private static void appendQueryParam(StringBuilder query, String name, Object value) {
+        if (value == null || value instanceof String text && text.isBlank()) {
+            return;
+        }
+        query.append(query.isEmpty() ? '?' : '&')
+                .append(name)
+                .append('=')
+                .append(URLEncoder.encode(value.toString(), StandardCharsets.UTF_8));
     }
 
     private <T> IResponse<List<T>> postList(String baseUrl, String path, Map<String, String> headers, Object body, Class<T> itemType) {

@@ -54,9 +54,11 @@ import dev.w0fv1.uclient.value.UserverFileUpload;
 import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverLoginData;
 import dev.w0fv1.uclient.value.UserverMailData;
+import dev.w0fv1.uclient.value.UserverMailMessageData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
 import dev.w0fv1.uclient.value.UserverMailboxData;
+import dev.w0fv1.uclient.value.UserverSmsMessageData;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
@@ -310,6 +312,28 @@ public class Userver {
 
     public Result<List<UserverMailData>> listMailboxMail(Long mailboxId, Integer limit) {
         return mailOperation.listMailboxMail(mailboxId, limit);
+    }
+
+    public Result<List<UserverMailMessageData>> listMailMessages(
+            Long mailboxId,
+            String mailboxAddress,
+            Integer limit,
+            OffsetDateTime since
+    ) {
+        return context.userverApiClient().listMailMessages(
+                        context.websiteCredential().getId(), mailboxId, mailboxAddress, limit, since, context.authHeaders())
+                .dataOrElse("获取最近邮件", List.of());
+    }
+
+    public Result<List<UserverSmsMessageData>> listSmsMessages(
+            Long phoneId,
+            String receiverPhone,
+            Integer limit,
+            OffsetDateTime since
+    ) {
+        return context.userverApiClient().listSmsMessages(
+                        context.websiteCredential().getId(), phoneId, receiverPhone, limit, since, context.authHeaders())
+                .dataOrElse("获取最近短信", List.of());
     }
 
     public Result<UserverMailMicrosoftAuthorizationData> getMailboxMicrosoftAuthorization(Long mailboxId) {
