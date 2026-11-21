@@ -18,6 +18,10 @@ public final class IpdeepException extends RuntimeException {
     }
 
     public boolean isDefinitivePurchaseRejection() {
+        return definitivePurchaseRejection(code);
+    }
+
+    public static boolean definitivePurchaseRejection(String code) {
         return switch (code) {
             case "IPDEEP_10001", "IPDEEP_10004", "IPDEEP_10006", "IPDEEP_10008",
                  "IPDEEP_40007", "IPDEEP_401", "IPDEEP_20001" -> true;

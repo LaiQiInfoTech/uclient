@@ -23,8 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public final class UserverSite extends Userver {
-    private static final String USER_INFO_CACHE_KEY = "user-info";
-    private static final String RESPONSE_ATTACHMENT_CACHE_KEY = "response-attachment";
     private final String name;
     private final String apiPrefix;
     private final String callbackPathPrefix;
@@ -49,10 +47,10 @@ public final class UserverSite extends Userver {
         this.adminApiClient = new UserverAdminApiClient(builder.config);
         this.userInfoCache = requireCache(
                 builder.cacheManager,
-                cacheName(name, USER_INFO_CACHE_KEY));
+                Userver.userInfoCacheName(name));
         this.responseAttachmentCache = requireCache(
                 builder.cacheManager,
-                cacheName(name, RESPONSE_ATTACHMENT_CACHE_KEY));
+                Userver.responseAttachmentCacheName(name));
     }
 
     public static Builder builder(
@@ -166,14 +164,6 @@ public final class UserverSite extends Userver {
         return pending.attachments();
     }
 
-    public static String userInfoCacheName(String siteName) {
-        return cacheName(requireName(siteName), USER_INFO_CACHE_KEY);
-    }
-
-    public static String responseAttachmentCacheName(String siteName) {
-        return cacheName(requireName(siteName), RESPONSE_ATTACHMENT_CACHE_KEY);
-    }
-
     private String buildPublicLink(String fallbackOrigin, String redirect, String view) {
         String origin = publicUserverOrigin == null
                 ? requireOrigin(fallbackOrigin)
@@ -263,10 +253,6 @@ public final class UserverSite extends Userver {
             throw new IllegalArgumentException("accessId is required");
         }
         return accessId;
-    }
-
-    private static String cacheName(String siteName, String key) {
-        return siteName + ".userver." + key;
     }
 
     private static Cache requireCache(CacheManager cacheManager, String cacheName) {

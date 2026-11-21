@@ -91,6 +91,26 @@ public class Userver {
                 new dev.w0fv1.uclient.value.ipdeep.IpdeepCredential(key, secret));
     }
 
+    public UserverConfig config() {
+        return context.userverConfig();
+    }
+
+    public static String userInfoCacheName(String siteName) {
+        return cacheName(siteName, "user-info");
+    }
+
+    public static String responseAttachmentCacheName(String siteName) {
+        return cacheName(siteName, "response-attachment");
+    }
+
+    private static String cacheName(String siteName, String key) {
+        String name = siteName == null ? null : siteName.trim();
+        if (name == null || name.isEmpty() || !name.matches("[a-z][a-z0-9-]*")) {
+            throw new IllegalArgumentException("site name is invalid");
+        }
+        return name + ".userver." + key;
+    }
+
     private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
 
     public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {
