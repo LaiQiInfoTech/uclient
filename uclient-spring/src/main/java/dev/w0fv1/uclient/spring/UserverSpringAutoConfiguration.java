@@ -25,7 +25,7 @@ import org.springframework.core.Ordered;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class UserverSpringAutoConfiguration {
     @Bean
-    public UserverSiteFactory userverSiteFactory(
+    public UserverFactory userverFactory(
             @Value("${userver.protocol:https}") String protocol,
             @Value("${userver.base-url}") String baseUrl,
             @Value("${userver.api-url:}") String apiUrl,
@@ -35,7 +35,7 @@ public class UserverSpringAutoConfiguration {
             @Value("${userver.access-token-validity:48h}") Duration accessTokenValidity,
             @Value("${userver.access-token-renewal-window:2h}") Duration accessTokenRenewalWindow,
             CacheManager cacheManager) {
-        return new UserverSiteFactory(
+        return new UserverFactory(
                 protocol,
                 baseUrl,
                 apiUrl,

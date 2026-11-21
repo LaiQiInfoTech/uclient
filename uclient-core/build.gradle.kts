@@ -9,6 +9,7 @@ dependencies {
     implementation("jakarta.validation:jakarta.validation-api")
     api("org.jspecify:jspecify")
     implementation("org.apache.commons:commons-lang3")
+    implementation("org.jsoup:jsoup:1.23.1")
     implementation("org.slf4j:slf4j-api")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

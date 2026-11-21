@@ -7,7 +7,7 @@ import org.springframework.cache.CacheManager;
 import java.time.Duration;
 import java.util.Objects;
 
-public final class UserverSiteFactory {
+public final class UserverFactory {
     private final String protocol;
     private final String baseUrl;
     private final String apiUrl;
@@ -18,7 +18,7 @@ public final class UserverSiteFactory {
     private final Duration accessTokenRenewalWindow;
     private final CacheManager cacheManager;
 
-    public UserverSiteFactory(
+    public UserverFactory(
             String protocol,
             String baseUrl,
             String apiUrl,

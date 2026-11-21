@@ -86,6 +86,11 @@ public class Userver {
         return new dev.w0fv1.uclient.operation.UserverIpdeepOperation(context, credential);
     }
 
+    public dev.w0fv1.uclient.operation.UserverIpdeepClient ipdeep(String key, String secret) {
+        return new dev.w0fv1.uclient.operation.UserverIpdeepClient(context,
+                new dev.w0fv1.uclient.value.ipdeep.IpdeepCredential(key, secret));
+    }
+
     private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
 
     public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {

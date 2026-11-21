@@ -9,8 +9,8 @@ import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class UserverSiteFactoryTest {
-    private final UserverSiteFactory factory = new UserverSiteFactory(
+class UserverFactoryTest {
+    private final UserverFactory factory = new UserverFactory(
             "https",
             "accounts.example.com",
             "",
