@@ -25,12 +25,20 @@ public final class KarvlClient implements AutoCloseable {
     private boolean closed;
 
     public KarvlClient(String email, String password) {
+        this(email, password, new KarvlTransport());
+    }
+
+    public KarvlClient(String email, String password, String baseUrl) {
+        this(email, password, new KarvlTransport(okhttp3.HttpUrl.get(baseUrl)));
+    }
+
+    private KarvlClient(String email, String password, KarvlTransport transport) {
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Karvl 账号与密码不能为空");
         }
         this.email = email;
         this.password = password;
-        this.transport = new KarvlTransport();
+        this.transport = transport;
         this.parser = new KarvlParser(JsonMapper.builder().build());
     }
 
