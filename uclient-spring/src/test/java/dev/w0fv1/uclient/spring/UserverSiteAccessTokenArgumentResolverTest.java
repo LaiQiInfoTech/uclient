@@ -4,6 +4,7 @@ import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.authorizer.AccessAuthorizer.AuthResult;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
@@ -189,6 +190,38 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     @Test
+    void expiredSessionFallsBackToAnonymousOnlyOnPublicRoutes() throws Exception {
+        String audience = UserverTokenAudience.website("regen-uuid");
+        String otherAudience = UserverTokenAudience.website("nfirco-uuid");
+        String expiredToken = token("regen-secret", "regen-uuid", Instant.now().minusSeconds(3600), Role.USER);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/public");
+        request.addHeader("Userver-Device-Id", "device-1");
+        UserverHttpSession.save(request, audience, new UserverHttpSession.Tokens(null, expiredToken));
+        UserverHttpSession.save(request, otherAudience, new UserverHttpSession.Tokens("other-site-token", null));
+
+        assertThatThrownBy(() -> resolver.resolveArgument(parameter("regenUser"), null, new ServletWebRequest(request), null))
+                .isInstanceOfSatisfying(AccessControlException.class, error -> assertThat(error.getResult()).isEqualTo(AuthResult.EXPIRED));
+        assertThat(UserverHttpSession.accessToken(request, audience)).isEqualTo(expiredToken);
+
+        AccessAuth auth = resolver.resolveArgument(parameter("regenAnonymous"), null, new ServletWebRequest(request), null);
+
+        assertThat(auth.isAnonymous()).isTrue();
+        assertThat(auth.isAuthenticatedUser()).isFalse();
+        assertThat(auth.getDeviceId()).isEqualTo("device-1");
+        assertThat(UserverHttpSession.accessToken(request, audience)).isNull();
+        assertThat(UserverHttpSession.userverToken(request, otherAudience)).isEqualTo("other-site-token");
+    }
+
+    @Test
+    void expiredExplicitTokenIsStillRejectedOnPublicRoutes() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/public");
+        request.addHeader("Access-Authorization", token("regen-secret", "regen-uuid", Instant.now().minusSeconds(3600), Role.USER));
+
+        assertThatThrownBy(() -> resolver.resolveArgument(parameter("regenAnonymous"), null, new ServletWebRequest(request), null))
+                .isInstanceOfSatisfying(AccessControlException.class, error -> assertThat(error.getResult()).isEqualTo(AuthResult.EXPIRED));
+    }
+
+    @Test
     void rejectsUnknownSiteName() throws Exception {
         assertThatThrownBy(() -> resolver.resolveArgument(
                 parameter("unknownSite"),
@@ -224,9 +257,13 @@ class UserverSiteAccessTokenArgumentResolverTest {
     }
 
     private String token(String secret, String websiteUuid, Role... roles) {
+        return token(secret, websiteUuid, Instant.now().plusSeconds(3600), roles);
+    }
+
+    private String token(String secret, String websiteUuid, Instant expiresAt, Role... roles) {
         return JWT.create()
                 .withAudience(UserverTokenAudience.website(websiteUuid))
-                .withExpiresAt(Date.from(Instant.now().plusSeconds(3600)))
+                .withExpiresAt(Date.from(expiresAt))
                 .withClaim("accessId", "user-1")
                 .withArrayClaim("roles", Arrays.stream(roles).map(Role::name).toArray(String[]::new))
                 .sign(Algorithm.HMAC256(secret));
