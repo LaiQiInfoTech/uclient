@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
+import org.jsoup.nodes.Document;
 
 final class KarvlTransport {
     private static final Logger log = LoggerFactory.getLogger(KarvlTransport.class);
@@ -92,7 +93,7 @@ final class KarvlTransport {
             }
             RequestBody body = null;
             if (fields != null) {
-                var form = new FormBody.Builder();
+                FormBody.Builder form = new FormBody.Builder();
                 fields.forEach(form::add);
                 FormBody encoded = form.build();
                 body = encoded;
@@ -193,7 +194,7 @@ final class KarvlTransport {
                     log.warn("Karvl request failed: method={}, path={}",
                             builder.build().method(), url.encodedPath(), exception);
                     if (mutation) {
-                        var failure = KarvlException.OutcomeUnknown();
+                        KarvlException failure = KarvlException.OutcomeUnknown();
                         failure.initCause(exception);
                         throw failure;
                     }
@@ -210,7 +211,7 @@ final class KarvlTransport {
 
     record Page(HttpUrl url, String body) {
         void requireAuthenticated() {
-            var document = Jsoup.parse(body);
+            Document document = Jsoup.parse(body);
             if (url.encodedPath().startsWith("/login") || document.selectFirst("input[name=password]") != null) {
                 throw new KarvlException("AUTH_EXPIRED", "Karvl 授权已失效，请重新登录");
             }

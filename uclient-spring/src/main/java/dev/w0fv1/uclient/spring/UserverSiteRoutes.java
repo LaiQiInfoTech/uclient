@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import dev.w0fv1.uclient.authorizer.AccessAuth;
 
 public final class UserverSiteRoutes {
     private UserverSiteRoutes() {
@@ -68,7 +69,7 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse notificationDevice(ServerRequest request, UserverSite site) {
         try {
-            var auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
+            AccessAuth auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
                     request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.ACCESS_AUTHORIZATION),
                     request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.DEVICE_ID),
                     dev.w0fv1.uclient.value.eunm.Role.USER);
@@ -80,7 +81,7 @@ public final class UserverSiteRoutes {
                 }
                 return ServerResponse.ok().body(IResponse.fromResult(site.disableNotificationDevice(auth.getAccessId(), application, installation)));
             }
-            var device = body(request, dev.w0fv1.uclient.dto.RegisterNotificationDevice.class);
+            dev.w0fv1.uclient.dto.RegisterNotificationDevice device = body(request, dev.w0fv1.uclient.dto.RegisterNotificationDevice.class);
             if (device == null) {
                 return ServerResponse.badRequest().body(IResponse.fail("bad_request", "设备信息无效"));
             }
@@ -107,7 +108,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse refund(ServerRequest request, UserverSite site, UserverSiteCallbacks callbacks) {
         ServerResponse failure = authenticate(request, site);
         if (failure != null) return failure;
-        var notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
+        dev.w0fv1.uclient.value.UserverRefund notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
         if (notify == null || notify.requestId() == null || notify.amount() == null || notify.amount().signum() <= 0 || notify.status() == null) {
             return ServerResponse.badRequest().body("fail: refund notify is invalid");
         }

@@ -8,13 +8,14 @@ import org.junit.jupiter.api.Test;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CopyOnWriteArrayList;
+import dev.w0fv1.uclient.operation.UserverIpdeepOperation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserverThirdPartyTest {
     @Test
     void keepsPlatformCredentialsPerOperationAndDoesNotFollowRedirects() throws Exception {
-        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        var requests = new CopyOnWriteArrayList<String>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        CopyOnWriteArrayList<String> requests = new CopyOnWriteArrayList<String>();
         server.createContext("/apiw/w/7/third-party/", exchange -> {
             requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " "
                     + exchange.getRequestHeaders().getFirst("Authorization") + " "
@@ -39,16 +40,16 @@ class UserverThirdPartyTest {
         });
         server.start();
         try {
-            var userver = new Userver(UserverConfig.builder().protocol("http")
+            Userver userver = new Userver(UserverConfig.builder().protocol("http")
                     .baseUrl("127.0.0.1:" + server.getAddress().getPort())
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-secret")).build());
-            var first = userver.ipdeep(new IpdeepCredential("first-key", "first-secret"));
-            var second = userver.ipdeep(new IpdeepCredential("second-key", "second-secret"));
+            UserverIpdeepOperation first = userver.ipdeep(new IpdeepCredential("first-key", "first-secret"));
+            UserverIpdeepOperation second = userver.ipdeep(new IpdeepCredential("second-key", "second-secret"));
             assertThat(first.balance().getData()).isEqualByComparingTo("12.34");
             assertThat(second.balance().isSuccess()).isTrue();
             assertThat(first.balance().isSuccess()).isTrue();
             assertThat(userver.karvl(new KarvlLogin("user@example.com", "password")).list().isFailed()).isTrue();
-            var target=java.util.UUID.fromString("11111111-1111-1111-1111-111111111111");
+            java.util.UUID target=java.util.UUID.fromString("11111111-1111-1111-1111-111111111111");
             assertThat(userver.karvl(new KarvlLogin("user@example.com", "password")).destroy(target).getData().service()).isEqualTo(target);
             assertThat(requests).hasSize(5);
             assertThat(requests.get(4)).contains("POST /apiw/w/7/third-party/karvl/destroy Bearer site-secret",target.toString(),"user@example.com");

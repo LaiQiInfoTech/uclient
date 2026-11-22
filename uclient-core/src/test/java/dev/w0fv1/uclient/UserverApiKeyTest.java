@@ -8,14 +8,16 @@ import org.junit.jupiter.api.Test;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CopyOnWriteArrayList;
+import dev.w0fv1.uclient.operation.UserverApiKeyOperation;
+import java.io.OutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserverApiKeyTest {
     @Test
     void siteCanManageApiKeysWithOneBearerCredential() throws Exception {
-        var calls = new CopyOnWriteArrayList<String>();
-        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        CopyOnWriteArrayList<String> calls = new CopyOnWriteArrayList<String>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/apiw/w/7/key", exchange -> {
             calls.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " +
                     exchange.getRequestHeaders().getFirst("Authorization"));
@@ -27,16 +29,16 @@ class UserverApiKeyTest {
             };
             byte[] response = ("{\"code\":\"1\",\"isf\":false,\"data\":" + data + "}").getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, response.length);
-            try (var output = exchange.getResponseBody()) {
+            try (OutputStream output = exchange.getResponseBody()) {
                 output.write(response);
             }
         });
         server.start();
         try {
-            var config = UserverConfig.builder().protocol("http")
+            UserverConfig config = UserverConfig.builder().protocol("http")
                     .baseUrl("127.0.0.1:" + server.getAddress().getPort())
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build();
-            var keys = new Userver(config).keys();
+            UserverApiKeyOperation keys = new Userver(config).keys();
 
             assertThat(keys.list().getData()).singleElement().satisfies(key -> assertThat(key.key()).isEqualTo("new-key"));
             assertThat(keys.create(new CreateApiKeyDto("cli", null)).getData().uuid()).isEqualTo("key-1");

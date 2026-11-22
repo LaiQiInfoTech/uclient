@@ -36,10 +36,10 @@ class UserverSiteAccessTokenArgumentResolverTest {
 
     @Test
     void rejectsBasicLoginResponseThatOnlyContainsTheUserverLoginToken() throws Exception {
-        var resolver = new UserverSiteAccessTokenArgumentResolver(List.of(regenSite),
+        UserverSiteAccessTokenArgumentResolver resolver = new UserverSiteAccessTokenArgumentResolver(List.of(regenSite),
                 (site, authorization) -> Result.success(new UserverLoginData(
                         null, token("regen-secret", "regen-uuid", Role.USER), 3600L)));
-        var request = new MockHttpServletRequest();
+        MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Basic dXNlcjpwYXNz");
 
         assertThatThrownBy(() -> resolver.resolveArgument(

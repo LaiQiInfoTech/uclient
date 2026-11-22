@@ -9,14 +9,16 @@ import org.junit.jupiter.api.Test;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
+import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.article.ArticleView;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserverArticleTest {
     @Test
     void articleOperationUsesWebsiteCredentialsAndDeserializesSharedContract() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        var request = new AtomicReference<String>();
-        var credential = new AtomicReference<String>();
+        AtomicReference<String> request = new AtomicReference<String>();
+        AtomicReference<String> credential = new AtomicReference<String>();
         server.createContext("/apiw/w/7/article", exchange -> {
             request.set(exchange.getRequestMethod() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             credential.set(exchange.getRequestHeaders().getFirst("Authorization"));
@@ -28,9 +30,9 @@ class UserverArticleTest {
         });
         server.start();
         try {
-            var config = UserverConfig.builder().protocol("http").baseUrl("127.0.0.1:" + server.getAddress().getPort())
+            UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("127.0.0.1:" + server.getAddress().getPort())
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-secret")).userTokenSecret("token-secret").build();
-            var result = new Userver(config).article().save(null, new ArticleInput("Guide", "# Intro", "category", ArticleVisibility.PUBLIC, ArticlePublication.DRAFT, null, 0));
+            Result<ArticleView> result = new Userver(config).article().save(null, new ArticleInput("Guide", "# Intro", "category", ArticleVisibility.PUBLIC, ArticlePublication.DRAFT, null, 0));
             assertThat(result.isSuccess()).withFailMessage(result.getMessage()).isTrue();
             assertThat(result.getData().publication()).isEqualTo(ArticlePublication.DRAFT);
             assertThat(credential.get()).isEqualTo("Bearer site-secret");

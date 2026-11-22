@@ -14,11 +14,11 @@ class UserverClientFailureLoggingTest {
     @Test
     void refusedConnectionsRemainFailuresAndPreserveTheirThrowableInLogs() throws Exception {
         int port;
-        try (var socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
-        var config = UserverConfig.builder().protocol("http").baseUrl("127.0.0.1:" + port).build();
-        var publicLog = (Logger) LoggerFactory.getLogger(UserverApiClient.class);
-        var adminLog = (Logger) LoggerFactory.getLogger(UserverAdminApiClient.class);
-        var events = new ListAppender<ILoggingEvent>();
+        try (ServerSocket socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
+        UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("127.0.0.1:" + port).build();
+        Logger publicLog = (Logger) LoggerFactory.getLogger(UserverApiClient.class);
+        Logger adminLog = (Logger) LoggerFactory.getLogger(UserverAdminApiClient.class);
+        ListAppender<ILoggingEvent> events = new ListAppender<ILoggingEvent>();
         events.start();
         publicLog.addAppender(events);
         adminLog.addAppender(events);

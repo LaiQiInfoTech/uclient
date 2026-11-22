@@ -21,7 +21,7 @@ public final class UserverHttpSession {
     public static void save(HttpServletRequest request, String audience, Tokens tokens) {
         Objects.requireNonNull(audience);
         Objects.requireNonNull(tokens);
-        var session = request.getSession(true);
+        HttpSession session = request.getSession(true);
         request.changeSessionId();
         session.setAttribute(PREFIX + audience, tokens);
     }
@@ -45,7 +45,7 @@ public final class UserverHttpSession {
     private static String resolve(HttpServletRequest request, String audience, String header, boolean userver) {
         String explicit = request.getHeader(header);
         if (explicit != null) return explicit;
-        var session = request.getSession(false);
+        HttpSession session = request.getSession(false);
         if (session == null || audience == null || !(session.getAttribute(PREFIX + audience) instanceof Tokens tokens)) return null;
         String token = userver ? tokens.userverToken() : tokens.accessToken();
         if (token != null && !SAFE_METHODS.contains(request.getMethod())) requireSameOrigin(request);

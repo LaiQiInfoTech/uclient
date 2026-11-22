@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 
 public final class KarvlClient implements AutoCloseable {
     private final String email;
@@ -44,7 +46,7 @@ public final class KarvlClient implements AutoCloseable {
 
     public Result<KarvlCatalog> catalog() {
         return call(session -> {
-            var page = session.get("/vm/create");
+            KarvlTransport.Page page = session.get("/vm/create");
             page.requireAuthenticated();
             return parser.catalog(page.body());
         });
@@ -52,7 +54,7 @@ public final class KarvlClient implements AutoCloseable {
 
     public Result<List<KarvlServer.Summary>> list() {
         return call(session -> {
-            var page = session.get("/vm/");
+            KarvlTransport.Page page = session.get("/vm/");
             page.requireAuthenticated();
             return parser.list(page.body());
         });
@@ -79,11 +81,11 @@ public final class KarvlClient implements AutoCloseable {
     public Result<KarvlServer.Credential> credentials(UUID service) {
         if (service == null) return Result.fail("INVALID_REQUEST", "服务器标识不能为空");
         return call(session -> {
-            var page = session.get("/vm/usage?s=" + service);
+            KarvlTransport.Page page = session.get("/vm/usage?s=" + service);
             page.requireAuthenticated();
-            var document = Jsoup.parse(page.body());
-            var server = document.getElementById("service-vm");
-            var password = document.getElementById("displayed-password");
+            Document document = Jsoup.parse(page.body());
+            Element server = document.getElementById("service-vm");
+            Element password = document.getElementById("displayed-password");
             if (server == null || !server.attr("service-id").equals(service.toString()) || password == null) {
                 throw KarvlException.FormatChanged();
             }
@@ -108,15 +110,15 @@ public final class KarvlClient implements AutoCloseable {
     public Result<KarvlServer.Command> create(KarvlCreate create) {
         if (create == null) return Result.fail("INVALID_REQUEST", "创建参数不能为空");
         return call(session -> {
-            var page = session.get("/vm/create");
+            KarvlTransport.Page page = session.get("/vm/create");
             page.requireAuthenticated();
             KarvlCatalog catalog = parser.catalog(page.body());
-            var plan = catalog.plans().stream().filter(candidate -> candidate.id().equals(create.planId())).findFirst()
+            KarvlCatalog.Plan plan = catalog.plans().stream().filter(candidate -> candidate.id().equals(create.planId())).findFirst()
                     .orElseThrow(() -> new KarvlException("INVALID_SELECTION", "套餐不存在，请重新读取目录"));
             if (!plan.regionId().equals(create.regionId()) || !plan.available()) {
                 throw new KarvlException("INVALID_SELECTION", "套餐不属于指定地区或暂不可用");
             }
-            var image = catalog.images().stream().filter(candidate -> candidate.id().equals(create.imageId())).findFirst()
+            KarvlCatalog.Image image = catalog.images().stream().filter(candidate -> candidate.id().equals(create.imageId())).findFirst()
                     .orElseThrow(() -> new KarvlException("INVALID_SELECTION", "镜像不存在，请重新读取目录"));
             if (plan.storageGb().compareTo(image.minimumStorageGb()) < 0) {
                 throw new KarvlException("INVALID_SELECTION", "套餐磁盘容量不足以安装所选镜像");
@@ -125,7 +127,7 @@ public final class KarvlClient implements AutoCloseable {
             if (!sshKey.isEmpty() && catalog.sshKeys().stream().noneMatch(key -> key.id().equals(sshKey))) {
                 throw new KarvlException("INVALID_SELECTION", "SSH Key 不属于当前账户");
             }
-            var result = session.mutate("/vm/cmd", Map.of("cmd", "create_vm", "region", create.regionId(),
+            KarvlTransport.Page result = session.mutate("/vm/cmd", Map.of("cmd", "create_vm", "region", create.regionId(),
                     "os", create.imageId(), "product", create.planId(), "server_hostname", create.hostname(),
                     "ssh_key", sshKey));
             result.requireAuthenticated();
@@ -140,8 +142,8 @@ public final class KarvlClient implements AutoCloseable {
             } catch (IllegalArgumentException exception) {
                 throw KarvlException.OutcomeUnknown();
             }
-            var document = Jsoup.parse(result.body());
-            var server = document.getElementById("service-vm");
+            Document document = Jsoup.parse(result.body());
+            Element server = document.getElementById("service-vm");
             if (server == null || !server.attr("service-id").equals(service.toString())) {
                 throw KarvlException.OutcomeUnknown();
             }
@@ -153,7 +155,7 @@ public final class KarvlClient implements AutoCloseable {
         if (command == null) return Result.fail("INVALID_REQUEST", "电源操作不能为空");
         UUID service = command.service();
         return call(session -> {
-            var detail = parser.detail(query(session, "/vm/getservicedetailvm",
+            KarvlServer detail = parser.detail(query(session, "/vm/getservicedetailvm",
                     Map.of("service", service.toString())), service);
             if (!"Active".equals(detail.status()) || !("ON".equals(detail.power()) || "OFF".equals(detail.power()))) {
                 throw new KarvlException("INVALID_STATE", "服务器正在执行其他操作，无法更改电源状态");
@@ -162,7 +164,7 @@ public final class KarvlClient implements AutoCloseable {
                     || (command.action() != KarvlServer.PowerAction.ON && "OFF".equals(detail.power()))) {
                 throw new KarvlException("INVALID_STATE", "服务器已经处于请求的电源状态");
             }
-            var result = session.mutate("/vm/cmd", Map.of("cmd", command.action().command(),
+            KarvlTransport.Page result = session.mutate("/vm/cmd", Map.of("cmd", command.action().command(),
                     "service", service.toString()));
             result.requireAuthenticated();
             parser.requireNoError(result.body());
@@ -177,15 +179,15 @@ public final class KarvlClient implements AutoCloseable {
     public Result<KarvlServer.Command> destroy(UUID service) {
         if (service == null) return Result.fail("INVALID_REQUEST", "服务器标识不能为空");
         return call(session -> {
-            var page = session.get("/vm/destroy?s=" + service);
+            KarvlTransport.Page page = session.get("/vm/destroy?s=" + service);
             page.requireAuthenticated();
-            var form = Jsoup.parse(page.body()).getElementById("destroy-form");
+            Element form = Jsoup.parse(page.body()).getElementById("destroy-form");
             if (form == null || !"cmd".equals(form.attr("action")) || !"POST".equalsIgnoreCase(form.attr("method"))
                     || form.selectFirst("input[name=cmd][value=vm_destroy]") == null
                     || form.selectFirst("input[name=service][value=" + service + "]") == null) {
                 throw KarvlException.FormatChanged();
             }
-            var result = session.mutate("/vm/cmd", Map.of("cmd", "vm_destroy", "service", service.toString()));
+            KarvlTransport.Page result = session.mutate("/vm/cmd", Map.of("cmd", "vm_destroy", "service", service.toString()));
             result.requireAuthenticated();
             parser.requireNoError(result.body());
             if (result.url().encodedPath().equals("/vm/") || result.url().encodedPath().equals("/vm")) {
@@ -227,7 +229,7 @@ public final class KarvlClient implements AutoCloseable {
     }
 
     private <T> T execute(Function<KarvlTransport.Session, T> action) {
-        var session = transport.open(authorization);
+        KarvlTransport.Session session = transport.open(authorization);
         try {
             return action.apply(session);
         } finally {
@@ -238,14 +240,14 @@ public final class KarvlClient implements AutoCloseable {
     private void ensureLogin() {
         if (closed) throw new KarvlException("AUTH_EXPIRED", "请重新登录 Karvl");
         if (authorization != null) return;
-        var session = transport.open(null);
-        var form = session.get("/login/");
-        var document = Jsoup.parse(form.body());
+        KarvlTransport.Session session = transport.open(null);
+        KarvlTransport.Page form = session.get("/login/");
+        Document document = Jsoup.parse(form.body());
         if (document.selectFirst("input[name=email]") == null
                 || document.selectFirst("input[name=password]") == null) {
             throw KarvlException.FormatChanged();
         }
-        var result = session.authenticate("/login/", Map.of("email", email, "password", password,
+        KarvlTransport.Page result = session.authenticate("/login/", Map.of("email", email, "password", password,
                 "fingerprint", "", "browserInfo", KarvlTransport.USER_AGENT, "language", "",
                 "screenResolution", ""));
         if (result.url().encodedPath().startsWith("/login")) {
@@ -257,7 +259,7 @@ public final class KarvlClient implements AutoCloseable {
     }
 
     private JsonNode query(KarvlTransport.Session session, String path, Map<String, String> fields) {
-        var page = session.query(path, fields);
+        KarvlTransport.Page page = session.query(path, fields);
         page.requireAuthenticated();
         try {
             return parser.json(page.body());
