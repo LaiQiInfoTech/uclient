@@ -8,15 +8,17 @@ import tools.jackson.databind.json.JsonMapper;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
+import dev.w0fv1.uclient.operation.UserverAgentOperation;
+import java.io.OutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserverAgentTest {
     @Test
     void siteKeyAuthenticatesTheRequestAndAgentTokenIsPassedInTheBody() throws Exception {
-        var request = new AtomicReference<String>();
-        var authorization = new AtomicReference<String>();
-        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicReference<String> request = new AtomicReference<String>();
+        AtomicReference<String> authorization = new AtomicReference<String>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/apiw/w/7/agent/authenticate", exchange -> {
             authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
             request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -25,16 +27,16 @@ class UserverAgentTest {
                     "name":"agent","permission":"READ_ONLY"}}
                     """.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, response.length);
-            try (var output = exchange.getResponseBody()) {
+            try (OutputStream output = exchange.getResponseBody()) {
                 output.write(response);
             }
         });
         server.start();
         try {
-            var config = UserverConfig.builder().protocol("http")
+            UserverConfig config = UserverConfig.builder().protocol("http")
                     .baseUrl("127.0.0.1:" + server.getAddress().getPort())
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build();
-            var agents = new Userver(config).agents();
+            UserverAgentOperation agents = new Userver(config).agents();
 
             assertThat(agents.authenticate("agent-key").isFailed()).isTrue();
             assertThat(request.get()).isNull();

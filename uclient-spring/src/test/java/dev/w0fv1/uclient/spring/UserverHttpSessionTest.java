@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.*;
 class UserverHttpSessionTest {
     @Test
     void scopeIsolationHeaderPrecedenceAndScopedLogout() {
-        var request = new MockHttpServletRequest("GET", "/pagew/w/1/article/a");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/pagew/w/1/article/a");
         UserverHttpSession.save(request, "site-a", new UserverHttpSession.Tokens("internal-a", "access-a"));
         UserverHttpSession.save(request, "site-b", new UserverHttpSession.Tokens("internal-b", "access-b"));
         assertThat(UserverHttpSession.accessToken(request, "site-a")).isEqualTo("access-a");
@@ -23,7 +23,7 @@ class UserverHttpSessionTest {
 
     @Test
     void cookieAuthenticatedWritesRequireSameOriginButExplicitHeadersRemainUsable() {
-        var request = new MockHttpServletRequest("POST", "/api/w/1/test");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/w/1/test");
         UserverHttpSession.save(request, "site", new UserverHttpSession.Tokens("internal", "access"));
         assertThatThrownBy(() -> UserverHttpSession.accessToken(request, "site")).isInstanceOf(dev.w0fv1.uclient.authorizer.AccessControlException.class);
         request.addHeader("Origin", "http://localhost");

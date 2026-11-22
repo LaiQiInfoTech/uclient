@@ -9,6 +9,7 @@ import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
 import dev.w0fv1.uclient.value.UserverLoginData;
 import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.eunm.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.MethodParameter;
@@ -79,13 +80,25 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             }
             token = login.getData().getAccessToken();
         }
-        if (token == null && basicAuthorization == null) {
-            token = UserverHttpSession.accessToken(webRequest.getNativeRequest(HttpServletRequest.class),
-                    UserverTokenAudience.website(site.config().getWebsiteCredential().getUuid()));
+        HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
+        String audience = UserverTokenAudience.website(site.config().getWebsiteCredential().getUuid());
+        boolean useSession = token == null && basicAuthorization == null;
+        if (useSession) {
+            token = UserverHttpSession.accessToken(request, audience);
         }
         String deviceId = UserverAccessTokenArgumentResolver.resolveDeviceId(
-                webRequest.getNativeRequest(HttpServletRequest.class), webRequest.getNativeResponse(HttpServletResponse.class));
-        AccessAuth auth = authenticate(site, token, deviceId, access.role());
+                request, webRequest.getNativeResponse(HttpServletResponse.class));
+        AccessAuth auth;
+        try {
+            auth = authenticate(site, token, deviceId, access.role());
+        } catch (AccessControlException exception) {
+            if (!useSession || access.role() != Role.ANONYMOUS || exception.getResult() != AccessAuthorizer.AuthResult.EXPIRED) {
+                throw exception;
+            }
+            UserverHttpSession.clear(request, audience);
+            token = null;
+            auth = authenticate(site, null, deviceId, Role.ANONYMOUS);
+        }
         webRequest.setAttribute(ACCESS_ATTRIBUTE, new ResolvedAccess(site, auth, token), NativeWebRequest.SCOPE_REQUEST);
         return auth;
     }
@@ -102,7 +115,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
     record ResolvedAccess(UserverSite site, AccessAuth auth, String token) {}
 
     static AccessAuth authenticate(UserverSite site, String token, String deviceId,
-                                   dev.w0fv1.uclient.value.eunm.Role role) {
+                                   Role role) {
         AccessAuth auth = AccessAuth.AnonymousAccessAuth();
         if (token != null && !token.isBlank()) {
             auth = tokenUtils.decodeAuthorizationHeader(

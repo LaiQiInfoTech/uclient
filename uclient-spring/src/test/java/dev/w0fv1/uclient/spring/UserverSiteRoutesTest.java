@@ -36,9 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserverSiteRoutesTest {
     @Test
     void refundCallbackAuthenticatesSiteAndPreservesProcessingStatus() throws Exception {
-        var site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<dev.w0fv1.uclient.value.UserverRefund> received = new AtomicReference<>();
-        var contributor = UserverCallbackContributor.forSite("alpha", callbacks -> callbacks.refund(refund -> {
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite("alpha", callbacks -> callbacks.refund(refund -> {
             received.set(refund);
             return Result.success();
         }));
@@ -59,15 +59,15 @@ class UserverSiteRoutesTest {
 
     @Test
     void bindsOnlyTheSignedRecipientAndRejectsAnotherSite() throws Exception {
-        var client = mock(UserverApiClient.class);
-        var site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
+        UserverApiClient client = mock(UserverApiClient.class);
+        UserverSite site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
                 .apiPrefix("/api/alpha/userver").apiClient(client).build();
-        var device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true, java.util.Set.of("frontend"));
+        dev.w0fv1.uclient.dto.RegisterNotificationDevice device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true, java.util.Set.of("frontend"));
         when(client.bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
                 org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device))).thenReturn(IResponse.success());
-        var auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
+        dev.w0fv1.uclient.authorizer.AccessAuth auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
                 dev.w0fv1.uclient.value.eunm.AuthStatus.NORMAL);
-        var tokens = new dev.w0fv1.uclient.authorizer.AccessTokenUtils();
+        dev.w0fv1.uclient.authorizer.AccessTokenUtils tokens = new dev.w0fv1.uclient.authorizer.AccessTokenUtils();
         String audience = dev.w0fv1.uclient.value.UserverTokenAudience.website("alpha-uuid");
         String token = tokens.issueAccessToken(auth, audience, "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
         MockMvc mvc = mvc(List.of(site), List.of());

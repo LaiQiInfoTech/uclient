@@ -52,7 +52,7 @@ public final class UserverAgentOperation {
         if (authorization == null || authorization.isBlank()) {
             throw new IllegalArgumentException("认证凭据不能为空");
         }
-        var headers = new LinkedHashMap<>(context.authHeaders());
+        LinkedHashMap<String, String> headers = new LinkedHashMap<>(context.authHeaders());
         headers.put(name, authorization);
         return headers;
     }

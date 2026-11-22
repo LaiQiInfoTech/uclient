@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 final class KarvlParser {
     private static final Pattern VM_LIMIT = Pattern.compile(
@@ -123,7 +124,7 @@ final class KarvlParser {
         Element notice = document.selectFirst(".alert-danger, .alert-warning, .notice-border-2");
         if (notice != null) {
             String message = notice.text();
-            var limit = VM_LIMIT.matcher(message);
+            Matcher limit = VM_LIMIT.matcher(message);
             if (limit.find()) {
                 throw new KarvlException("VM_LIMIT_REACHED", "Karvl 当前账号最多允许 " + limit.group(1)
                         + " 台服务器，已达到数量上限。本次未创建服务器，请申请提高限额。");
