@@ -15,6 +15,7 @@ import { ThreadResource } from "./resources/thread.js";
 import { UserResource } from "./resources/user.js";
 import { WalletResource } from "./resources/wallet.js";
 import { AiResource } from "./resources/ai.js";
+import { QuestionResource } from "./resources/question.js";
 import { ArticleResource } from "./resources/article.js";
 import { ApiKeyResource } from "./resources/key.js";
 
@@ -29,6 +30,7 @@ export class Userver {
   readonly payment: PaymentResource;
   readonly wallet: WalletResource;
   readonly ai: AiResource;
+  readonly question: QuestionResource;
   readonly article: ArticleResource;
   readonly rss: RssResource;
   readonly agent: AgentResource;
@@ -51,6 +53,7 @@ export class Userver {
     this.payment = new PaymentResource(http, this.config);
     this.wallet = new WalletResource(http);
     this.ai = new AiResource(http);
+    this.question = new QuestionResource(http);
     this.article = new ArticleResource(http);
     this.rss = new RssResource(http);
     this.agent = new AgentResource(http);
