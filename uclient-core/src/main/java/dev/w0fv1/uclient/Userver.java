@@ -128,6 +128,7 @@ public class Userver {
     private final UserverHttpContentLogOperation httpContentLogOperation;
     private final UserverTrackingOperation trackingOperation;
     private final UserverRssOperation rssOperation;
+    private final dev.w0fv1.uclient.operation.UserverQuestionOperation questionOperation;
     private final dev.w0fv1.uclient.operation.UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
     private final UserverApiKeyOperation apiKeyOperation;
@@ -150,6 +151,7 @@ public class Userver {
         this.httpContentLogOperation = new UserverHttpContentLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
+        this.questionOperation = new dev.w0fv1.uclient.operation.UserverQuestionOperation(context);
         this.articleOperation = new dev.w0fv1.uclient.operation.UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
         this.apiKeyOperation = new UserverApiKeyOperation(context);
@@ -190,6 +192,8 @@ public class Userver {
     public Result<List<UserverRssSourceData>> listRssSources(Integer limit) {
         return rssOperation.listRssSources(limit);
     }
+
+    public dev.w0fv1.uclient.operation.UserverQuestionOperation question() { return questionOperation; }
 
     public dev.w0fv1.uclient.operation.UserverArticleOperation article() { return articleOperation; }
 

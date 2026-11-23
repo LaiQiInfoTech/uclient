@@ -68,6 +68,9 @@ import dev.w0fv1.uclient.value.eunm.Status;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import dev.w0fv1.uclient.dto.question.AnswerInput;
+import dev.w0fv1.uclient.dto.question.QuestionInput;
+import dev.w0fv1.uclient.value.question.QuestionView;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
@@ -83,6 +86,20 @@ public class UserverApiClient {
             Object body, tools.jackson.core.type.TypeReference<T> responseType) {
         JavaType type = objectMapper.getTypeFactory().constructType(responseType);
         return request("POST", config.getApiwUrl(), "/w/" + id + "/third-party/" + path, headers, body, type);
+    }
+
+    public IResponse<QuestionView> createQuestion(Long id, Map<String, String> headers, QuestionInput input) {
+        return post(config.getApiwUrl(), "/w/" + id + "/question", headers, input, QuestionView.class);
+    }
+
+    public IResponse<QuestionView> getQuestion(Long id, Map<String, String> headers, String uuid) {
+        return get(config.getApiwUrl(), "/w/" + id + "/question/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8),
+                headers, QuestionView.class);
+    }
+
+    public IResponse<QuestionView> answerQuestion(Long id, Map<String, String> headers, String uuid, AnswerInput input) {
+        return request("PUT", config.getApiwUrl(), "/w/" + id + "/question/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)
+                + "/answer", headers, input, QuestionView.class);
     }
 
     public IResponse<dev.w0fv1.uclient.value.article.ArticleWorkspace> listArticles(Long id, Map<String, String> headers) {

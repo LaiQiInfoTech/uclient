@@ -11,6 +11,7 @@ export type {
 } from "./result.js";
 export * from "./types/index.js";
 export * from "./types/article.js";
+export * from "./types/question.js";
 export { parseBasicAuthorization } from "./resources/user.js";
 export type { FileUploadOptions } from "./resources/file.js";
 export type { ArticleDetailOptions, ArticleListOptions } from "./resources/rss.js";
