@@ -103,6 +103,7 @@ describe("local guards", () => {
         "mailbox",
         "notification",
         "payment",
+        "question",
         "rss",
         "thread",
         "tracking",
