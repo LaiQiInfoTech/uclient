@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.Userver;
+import dev.w0fv1.uclient.UserverWeb;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -48,10 +49,17 @@ public class UserverSpringAutoConfiguration {
                 cacheManager);
     }
 
+    record WebSites(List<Userver> clients) {}
+
     @Bean
-    public WebMvcConfigurer userverSiteWebMvcConfigurer(@WebsiteClient List<Userver> sites) {
+    WebSites userverWebSites(List<Userver> clients) {
+        return new WebSites(clients.stream().filter(UserverWeb.class::isInstance).toList());
+    }
+
+    @Bean
+    public WebMvcConfigurer userverSiteWebMvcConfigurer(WebSites sites) {
         UserverSiteAccessTokenArgumentResolver resolver =
-                new UserverSiteAccessTokenArgumentResolver(sites);
+                new UserverSiteAccessTokenArgumentResolver(sites.clients());
         return new WebMvcConfigurer() {
             @Override
             public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
@@ -62,9 +70,9 @@ public class UserverSpringAutoConfiguration {
 
     @Bean
     public SmartInitializingSingleton userverAccessSiteValidator(
-            @WebsiteClient List<Userver> sites,
+            WebSites sites,
             @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping) {
-        return new UserverAccessSiteValidator(sites, handlerMapping);
+        return new UserverAccessSiteValidator(sites.clients(), handlerMapping);
     }
 
     @Bean
@@ -74,9 +82,9 @@ public class UserverSpringAutoConfiguration {
 
     @Bean
     public RouterFunction<ServerResponse> userverSiteRoutes(
-            @WebsiteClient List<Userver> sites,
+            WebSites sites,
             List<UserverCallbackContributor> contributors) {
-        return UserverSiteRoutes.create(sites, contributors);
+        return UserverSiteRoutes.create(sites.clients(), contributors);
     }
 
     @Bean

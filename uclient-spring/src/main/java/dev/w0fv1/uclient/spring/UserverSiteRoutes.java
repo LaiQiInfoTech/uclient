@@ -35,6 +35,9 @@ public final class UserverSiteRoutes {
             List<UserverCallbackContributor> contributors) {
         validateSites(sites);
         Map<String, UserverSiteCallbacks> callbacks = callbacksBySite(sites, contributors);
+        if (sites.isEmpty()) {
+            return request -> java.util.Optional.empty();
+        }
         RouterFunctions.Builder routes = RouterFunctions.route();
         for (Userver site : sites) {
             UserverSiteCallbacks siteCallbacks = callbacks.get(site.web().name());

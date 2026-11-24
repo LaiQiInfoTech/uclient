@@ -37,6 +37,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRoutesTest {
     @Test
+    void registersNoRoutesWhenThereAreNoWebClients() throws Exception {
+        MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(List.of(), List.of())).build()
+                .perform(get("/api/alpha/userver/auth-bootstrap"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void refundCallbackAuthenticatesSiteAndPreservesProcessingStatus() throws Exception {
         Userver site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<dev.w0fv1.uclient.value.UserverRefund> received = new AtomicReference<>();
