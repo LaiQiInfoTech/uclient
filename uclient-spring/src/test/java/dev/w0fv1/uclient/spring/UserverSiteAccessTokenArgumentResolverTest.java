@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import dev.w0fv1.uclient.UserverConfig;
@@ -28,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UserverSiteAccessTokenArgumentResolverTest {
-    private final UserverSite regenSite = site("regen", "regen-secret");
+    private final Userver regenSite = site("regen", "regen-secret");
     private final UserverSiteAccessTokenArgumentResolver resolver =
             new UserverSiteAccessTokenArgumentResolver(List.of(site("nfirco", "nfirco-secret"), regenSite),
                     (site, authorization) -> Result.success(JsonMapper.shared().readValue("""
@@ -247,13 +249,13 @@ class UserverSiteAccessTokenArgumentResolverTest {
         return new MethodParameter(method, 0);
     }
 
-    private UserverSite site(String name, String tokenSecret) {
+    private Userver site(String name, String tokenSecret) {
         UserverConfig config = UserverConfig.builder()
                 .baseUrl("accounts.example.com")
                 .websiteCredential(new UserverWebsiteCredential(1L, name + "-uuid", name + "-secret"))
                 .userTokenSecret(tokenSecret)
                 .build();
-        return UserverSite.builder(name, config, new ConcurrentMapCacheManager()).build();
+        return new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(name, config, new ConcurrentMapCacheManager()).build();
     }
 
     private String token(String secret, String websiteUuid, Role... roles) {

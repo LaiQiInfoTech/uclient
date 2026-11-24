@@ -15,7 +15,7 @@ public class UserverContext {
     public UserverContext(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         this.userverConfig = Objects.requireNonNull(userverConfig, "userverConfig is required");
         this.userverApiClient = Objects.requireNonNull(userverApiClient, "userverApiClient is required");
-        this.websiteCredential = Objects.requireNonNull(userverConfig.getWebsiteCredential(), "websiteCredential is required");
+        this.websiteCredential = userverConfig.getWebsiteCredential();
     }
 
     public UserverConfig userverConfig() {
@@ -27,10 +27,11 @@ public class UserverContext {
     }
 
     public Map<String, String> authHeaders() {
-        return Map.of("Authorization", "Bearer " + websiteCredential.getSecret());
+        return Map.of("Authorization", "Bearer " + websiteCredential().getSecret());
     }
 
     public UserverWebsiteCredential websiteCredential() {
+        if (websiteCredential == null) throw new IllegalStateException("Bind a website credential before using site APIs");
         return websiteCredential;
     }
 }

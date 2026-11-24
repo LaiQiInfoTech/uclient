@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.value.Result;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,7 +24,7 @@ import static org.mockito.Mockito.when;
 
 class UserverContentLogFilterTest {
 
-    private final UserverSite site = mock(UserverSite.class);
+    private final Userver site = mock(Userver.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
     private final UserverContentLogFilter filter = new UserverContentLogFilter(site);
 
     @Test
@@ -149,7 +151,7 @@ class UserverContentLogFilterTest {
     void excludesUserverInfrastructureEndpoints() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apiw/w/1/http_content_log");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(site.isContentLogPathExcluded("/apiw/w/1/http_content_log")).thenReturn(true);
+        when(site.web().isContentLogPathExcluded("/apiw/w/1/http_content_log")).thenReturn(true);
 
         filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("ok"));
 
@@ -169,7 +171,7 @@ class UserverContentLogFilterTest {
             assertThat(response.getContentAsString()).isEqualTo("page");
         }
 
-        verify(site, never()).isContentLogPathExcluded(any());
+        verify(site.web(), never()).isContentLogPathExcluded(any());
         verify(site, never()).createHttpContentLog(any());
     }
 
@@ -181,7 +183,7 @@ class UserverContentLogFilterTest {
         filter.doFilter(request, response,
                 (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("page"));
 
-        verify(site, never()).isContentLogPathExcluded(any());
+        verify(site.web(), never()).isContentLogPathExcluded(any());
         verify(site, never()).createHttpContentLog(any());
         assertThat(response.getContentAsString()).isEqualTo("page");
     }
@@ -191,7 +193,7 @@ class UserverContentLogFilterTest {
         String path = "/api/clash/node/0123456789abcdef0123456789abcdef/authorization";
         MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(site.isContentLogPathExcluded(path)).thenReturn(true);
+        when(site.web().isContentLogPathExcluded(path)).thenReturn(true);
 
         filter.doFilter(request, response,
                 (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("ok"));

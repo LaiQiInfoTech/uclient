@@ -1,37 +1,41 @@
 package dev.w0fv1.uclient;
 
-import dev.w0fv1.uclient.operation.UserverNotificationOperation;
-import dev.w0fv1.uclient.dto.SendNotification;
-import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
-import dev.w0fv1.uclient.value.UserverNotification;
-import java.util.UUID;
-
 import dev.w0fv1.uclient.authorizer.AccessAuth;
+import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
+import dev.w0fv1.uclient.authorizer.AccessControlException;
+import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
-import dev.w0fv1.uclient.dto.CreateDirectUThread;
-import dev.w0fv1.uclient.dto.CreateUThreadSection;
-import dev.w0fv1.uclient.dto.CreateUThreadMessage;
+import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
+import dev.w0fv1.uclient.dto.ManualRefundEvidence;
 import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
 import dev.w0fv1.uclient.dto.SaveMailbox;
-import dev.w0fv1.uclient.dto.UpdateUThread;
-import dev.w0fv1.uclient.dto.UpdateUThreadSection;
+import dev.w0fv1.uclient.dto.SendNotification;
+import dev.w0fv1.uclient.dto.article.ArticleInput;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
 import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
-import dev.w0fv1.uclient.operation.UserverCallbackOperation;
+import dev.w0fv1.uclient.operation.UserverAgentOperation;
 import dev.w0fv1.uclient.operation.UserverApiKeyOperation;
+import dev.w0fv1.uclient.operation.UserverArticleOperation;
+import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
 import dev.w0fv1.uclient.operation.UserverEventLogOperation;
-import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
 import dev.w0fv1.uclient.operation.UserverFileOperation;
+import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
+import dev.w0fv1.uclient.operation.UserverIpdeepClient;
+import dev.w0fv1.uclient.operation.UserverIpdeepOperation;
+import dev.w0fv1.uclient.operation.UserverKarvlOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
+import dev.w0fv1.uclient.operation.UserverNotificationOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
+import dev.w0fv1.uclient.operation.UserverQuestionOperation;
 import dev.w0fv1.uclient.operation.UserverRssOperation;
 import dev.w0fv1.uclient.operation.UserverThreadOperation;
 import dev.w0fv1.uclient.operation.UserverTrackingOperation;
@@ -39,81 +43,83 @@ import dev.w0fv1.uclient.operation.UserverUserOperation;
 import dev.w0fv1.uclient.operation.UserverWalletOperation;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.Result;
-import dev.w0fv1.uclient.value.UThreadAiteUserData;
-import dev.w0fv1.uclient.value.UThreadSectionData;
-import dev.w0fv1.uclient.value.UThreadSectionPage;
-import dev.w0fv1.uclient.value.UThreadData;
-import dev.w0fv1.uclient.value.UThreadInboxData;
-import dev.w0fv1.uclient.value.UThreadMessageData;
-import dev.w0fv1.uclient.value.UThreadMessageLikeState;
-import dev.w0fv1.uclient.value.UThreadMessagePage;
-import dev.w0fv1.uclient.value.UThreadMessageSlice;
-import dev.w0fv1.uclient.value.UThreadPage;
 import dev.w0fv1.uclient.value.UserverAuthorization;
-import dev.w0fv1.uclient.value.UserverFileUpload;
 import dev.w0fv1.uclient.value.UserverFileData;
+import dev.w0fv1.uclient.value.UserverFileUpload;
 import dev.w0fv1.uclient.value.UserverLoginData;
-import dev.w0fv1.uclient.value.UserverMailData;
 import dev.w0fv1.uclient.value.UserverMailMessageData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationData;
 import dev.w0fv1.uclient.value.UserverMailMicrosoftAuthorizationStartData;
 import dev.w0fv1.uclient.value.UserverMailboxData;
+import dev.w0fv1.uclient.value.UserverNotification;
+import dev.w0fv1.uclient.value.UserverRefund;
 import dev.w0fv1.uclient.value.UserverSmsMessageData;
+import dev.w0fv1.uclient.value.UserverTokenAudience;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
 import dev.w0fv1.uclient.value.UserverUserInfo;
-import dev.w0fv1.uclient.value.UserverWebsitePayment;
-import dev.w0fv1.uclient.value.UserverWallet;
-import dev.w0fv1.uclient.value.UserverWalletTransactionPage;
 import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
-import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
-import dev.w0fv1.uclient.dto.CreateWebsiteCashout;
-import dev.w0fv1.uclient.value.UserverCashout;
-import dev.w0fv1.uclient.value.UserverCashoutPage;
+import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.eunm.AuthType;
-import dev.w0fv1.uclient.value.eunm.Status;
-
+import dev.w0fv1.uclient.value.eunm.Role;
+import dev.w0fv1.uclient.value.ipdeep.IpdeepCredential;
+import dev.w0fv1.uclient.value.karvl.KarvlLogin;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 public class Userver {
+    private static final AccessTokenUtils TOKENS = new AccessTokenUtils();
+    private static final AccessAuthorizer AUTHORIZER = new AccessAuthorizer();
     private final UserverContext context;
 
-    public dev.w0fv1.uclient.operation.UserverKarvlOperation karvl(dev.w0fv1.uclient.value.karvl.KarvlLogin credential) {
-        return new dev.w0fv1.uclient.operation.UserverKarvlOperation(context, credential);
+    public UserverKarvlOperation karvl(KarvlLogin credential) {
+        return new UserverKarvlOperation(context, credential);
     }
 
-    public dev.w0fv1.uclient.operation.UserverIpdeepOperation ipdeep(dev.w0fv1.uclient.value.ipdeep.IpdeepCredential credential) {
-        return new dev.w0fv1.uclient.operation.UserverIpdeepOperation(context, credential);
+    public UserverIpdeepOperation ipdeep(IpdeepCredential credential) {
+        return new UserverIpdeepOperation(context, credential);
     }
 
-    public dev.w0fv1.uclient.operation.UserverIpdeepClient ipdeep(String key, String secret) {
-        return new dev.w0fv1.uclient.operation.UserverIpdeepClient(context,
-                new dev.w0fv1.uclient.value.ipdeep.IpdeepCredential(key, secret));
+    public UserverIpdeepClient ipdeep(String key, String secret) {
+        return new UserverIpdeepClient(context,
+                new IpdeepCredential(key, secret));
+    }
+
+    public UserverWeb web() {
+        throw new IllegalStateException("Website web integration is required");
+    }
+
+    public AccessAuth authenticate(String authorization, Role role) {
+        return authenticate(config(), authorization, null, role);
+    }
+
+    public static AccessAuth authenticate(UserverConfig site, String token, String deviceId, Role role) {
+        AccessAuth auth = AccessAuth.AnonymousAccessAuth();
+        if (token != null && !token.isBlank()) {
+            auth = TOKENS.decodeAuthorizationHeader(
+                    token,
+                    UserverTokenAudience.website(site.getWebsiteCredential().getUuid()),
+                    site.getUserTokenSecret());
+        }
+        auth.setDeviceId(deviceId);
+
+        AccessAuthorizer.AuthResult result = AUTHORIZER.authorize(
+                auth,
+                role);
+        if (result != AccessAuthorizer.AuthResult.PASS) {
+            throw new AccessControlException(result);
+        }
+        return auth;
     }
 
     public UserverConfig config() {
         return context.userverConfig();
     }
 
-    public static String userInfoCacheName(String siteName) {
-        return cacheName(siteName, "user-info");
-    }
+    private final UserverAgentOperation agentOperation;
 
-    public static String responseAttachmentCacheName(String siteName) {
-        return cacheName(siteName, "response-attachment");
-    }
-
-    private static String cacheName(String siteName, String key) {
-        String name = siteName == null ? null : siteName.trim();
-        if (name == null || name.isEmpty() || !name.matches("[a-z][a-z0-9-]*")) {
-            throw new IllegalArgumentException("site name is invalid");
-        }
-        return name + ".userver." + key;
-    }
-
-    private final dev.w0fv1.uclient.operation.UserverAgentOperation agentOperation;
-
-    public dev.w0fv1.uclient.operation.UserverAgentOperation agents() {
+    public UserverAgentOperation agents() {
         return agentOperation;
     }
 
@@ -128,8 +134,8 @@ public class Userver {
     private final UserverHttpContentLogOperation httpContentLogOperation;
     private final UserverTrackingOperation trackingOperation;
     private final UserverRssOperation rssOperation;
-    private final dev.w0fv1.uclient.operation.UserverQuestionOperation questionOperation;
-    private final dev.w0fv1.uclient.operation.UserverArticleOperation articleOperation;
+    private final UserverQuestionOperation questionOperation;
+    private final UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
     private final UserverApiKeyOperation apiKeyOperation;
 
@@ -139,7 +145,7 @@ public class Userver {
 
     public Userver(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         this.context = new UserverContext(userverConfig, userverApiClient);
-        this.agentOperation = new dev.w0fv1.uclient.operation.UserverAgentOperation(context);
+        this.agentOperation = new UserverAgentOperation(context);
         this.notificationOperation = new UserverNotificationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
@@ -151,10 +157,58 @@ public class Userver {
         this.httpContentLogOperation = new UserverHttpContentLogOperation(context);
         this.trackingOperation = new UserverTrackingOperation(context);
         this.rssOperation = new UserverRssOperation(context);
-        this.questionOperation = new dev.w0fv1.uclient.operation.UserverQuestionOperation(context);
-        this.articleOperation = new dev.w0fv1.uclient.operation.UserverArticleOperation(context);
+        this.questionOperation = new UserverQuestionOperation(context);
+        this.articleOperation = new UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
         this.apiKeyOperation = new UserverApiKeyOperation(context);
+    }
+
+    public UserverThreadOperation threads() {
+        return threadOperation;
+    }
+
+    public UserverNotificationOperation notifications() {
+        return notificationOperation;
+    }
+
+    public UserverCallbackOperation callbacks() {
+        return callbackOperation;
+    }
+
+    public UserverFileOperation files() {
+        return fileOperation;
+    }
+
+    public UserverUserOperation users() {
+        return userOperation;
+    }
+
+    public UserverMailOperation mail() {
+        return mailOperation;
+    }
+
+    public UserverPaymentOperation payments() {
+        return paymentOperation;
+    }
+
+    public UserverEventLogOperation eventLogs() {
+        return eventLogOperation;
+    }
+
+    public UserverHttpContentLogOperation httpContentLogs() {
+        return httpContentLogOperation;
+    }
+
+    public UserverTrackingOperation tracking() {
+        return trackingOperation;
+    }
+
+    public UserverRssOperation rss() {
+        return rssOperation;
+    }
+
+    public UserverWalletOperation wallet() {
+        return walletOperation;
     }
 
     public UserverApiKeyOperation keys() {
@@ -193,9 +247,9 @@ public class Userver {
         return rssOperation.listRssSources(limit);
     }
 
-    public dev.w0fv1.uclient.operation.UserverQuestionOperation question() { return questionOperation; }
+    public UserverQuestionOperation question() { return questionOperation; }
 
-    public dev.w0fv1.uclient.operation.UserverArticleOperation article() { return articleOperation; }
+    public UserverArticleOperation article() { return articleOperation; }
 
     public Result<List<UserverRssArticleSummaryData>> listRssArticles(Long sourceId, String keyword, OffsetDateTime since, Integer limit) {
         return rssOperation.listRssArticles(sourceId, keyword, since, limit);
@@ -251,10 +305,6 @@ public class Userver {
 
     public Result<UserverMailboxData> saveMailbox(SaveMailbox saveMailbox) {
         return mailOperation.saveMailbox(saveMailbox);
-    }
-
-    public Result<Integer> syncMailbox(Long mailboxId) {
-        return mailOperation.syncMailbox(mailboxId);
     }
 
     public Result<UserverLoginData> login(LoginData login) {
@@ -322,7 +372,7 @@ public class Userver {
 
     public Result<Void> updateUserRoles(
             String accessId,
-            java.util.Set<dev.w0fv1.uclient.value.eunm.Role> roles
+            Set<Role> roles
     ) {
         return userOperation.updateUserRoles(accessId, roles);
     }
@@ -337,10 +387,6 @@ public class Userver {
 
     public Result<Void> testMailboxImap(Long mailboxId) {
         return mailOperation.testMailboxImap(mailboxId);
-    }
-
-    public Result<List<UserverMailData>> listMailboxMail(Long mailboxId, Integer limit) {
-        return mailOperation.listMailboxMail(mailboxId, limit);
     }
 
     public Result<List<UserverMailMessageData>> listMailMessages(
@@ -393,24 +439,16 @@ public class Userver {
         return paymentOperation.getPaymentResult(paymentUuid);
     }
 
-    public Result<dev.w0fv1.uclient.value.UserverRefund> refundPayment(CreateRefund createRefund) {
+    public Result<UserverRefund> refundPayment(CreateRefund createRefund) {
         return paymentOperation.refundPayment(createRefund);
     }
 
-    public Result<dev.w0fv1.uclient.value.UserverRefund> getRefund(String requestId) {
+    public Result<UserverRefund> getRefund(String requestId) {
         return paymentOperation.getRefund(requestId);
     }
 
-    public Result<dev.w0fv1.uclient.value.UserverRefund> manualRefund(String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
+    public Result<UserverRefund> manualRefund(String requestId, ManualRefundEvidence evidence) {
         return paymentOperation.manualRefund(requestId, evidence);
-    }
-
-    public Result<UserverWallet> getWebsiteWallet() {
-        return walletOperation.get();
-    }
-
-    public Result<UserverWalletTransactionPage> listWebsiteWalletTransactions(Long offset, Integer size) {
-        return walletOperation.listTransactions(offset, size);
     }
 
     public Result<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
@@ -422,105 +460,57 @@ public class Userver {
         return walletOperation.transferUserRequestIfSufficient(requestUuid);
     }
 
-    public Result<UserverCashout> createWebsiteCashout(CreateWebsiteCashout request) {
-        return walletOperation.createCashout(request);
+    public Uinbox inbox(String accessId, String channel) {
+        return new Uinbox(notificationOperation, accessId, channel);
     }
 
-    public Result<UserverCashoutPage> listWebsiteCashouts(Long offset, Integer size) {
-        return walletOperation.listCashouts(offset, size);
+    public List<Ufile> resolveUfiles(String accessId, List<Long> ids) {
+        return fileOperation.resolveFiles(accessId, ids).orThrow(UserverException::new).stream()
+                .map(file -> new Ufile(fileOperation, file)).toList();
     }
 
-    public Result<UserverWebsitePayment> createSystemPayment(CreatePayment createPayment) {
-        return paymentOperation.createSystemPayment(createPayment);
+    public Uquestion uquestion(String uuid) {
+        return new Uquestion(questionOperation, uuid);
     }
 
-    public Result<dev.w0fv1.uclient.value.UThreadSubscription> getUThreadSubscription(String threadUuid, String userAccessId, String agentUuid) {
-        return threadOperation.getUThreadSubscription(threadUuid, userAccessId, agentUuid);
+    public Uquestion createUquestion(String question) {
+        return uquestion(questionOperation.create(question).orThrow(UserverException::new).uuid());
     }
 
-    public Result<UThreadPage> listUThread(Integer page, Integer size) {
-        return threadOperation.listUThread(page, size);
+    public Uarticle uarticle(String uuid) {
+        return new Uarticle(articleOperation, uuid);
     }
 
-    public Result<UThreadPage> listUThread(String sectionUuid, Integer page, Integer size) {
-        return threadOperation.listUThread(sectionUuid, page, size);
+    public Uarticle createUarticle(ArticleInput input) {
+        return uarticle(articleOperation.save(null, input).orThrow(UserverException::new).uuid());
     }
 
-    public Result<UThreadPage> listUThreadByStatus(Status status, Integer page, Integer size) {
-        return threadOperation.listUThreadByStatus(status, page, size);
+    public Upayment upayment(String uuid) {
+        return new Upayment(paymentOperation, uuid);
     }
 
-    public Result<UThreadMessagePage> listUThreadMessageByStatus(Status status, Integer page, Integer size) {
-        return threadOperation.listUThreadMessageByStatus(status, page, size);
+    public Upayment createUpayment(CreatePayment input) {
+        return upayment(paymentOperation.createPayment(input).orThrow(UserverException::new).getUuid());
     }
 
-    public Result<UThreadSectionPage> listUThreadSection(Integer page, Integer size) {
-        return threadOperation.listUThreadSection(page, size);
+    public Urefund urefund(String requestId) {
+        return new Urefund(paymentOperation, requestId);
     }
 
-    public Result<UThreadSectionData> createUThreadSection(CreateUThreadSection create) {
-        return threadOperation.createUThreadSection(create);
+    public Urefund createUrefund(CreateRefund input) {
+        return urefund(paymentOperation.refundPayment(input).orThrow(UserverException::new).requestId());
     }
 
-    public Result<UThreadSectionData> updateUThreadSection(String sectionUuid, UpdateUThreadSection update) {
-        return threadOperation.updateUThreadSection(sectionUuid, update);
+    public Umailbox umailbox(long id) {
+        return new Umailbox(mailOperation, id);
     }
 
-    public Result<UThreadData> createUThread(CreateUThread createUThread) {
-        return threadOperation.createUThread(createUThread);
+    public Uthread createUthread(CreateUThread input) {
+        return uthread(threadOperation.createUThread(input).orThrow(UserverException::new).getUuid());
     }
 
-    public Result<UThreadData> createDirectUThread(CreateDirectUThread createUThread) {
-        return threadOperation.createDirectUThread(createUThread);
-    }
-
-    public Result<List<UThreadInboxData>> listDirectUThreadInbox(String accessId) {
-        return threadOperation.listDirectUThreadInbox(accessId);
-    }
-
-    public Result<Void> markUThreadRead(String threadUuid, String accessId) {
-        return threadOperation.markUThreadRead(threadUuid, accessId);
-    }
-
-    public Result<UThreadData> closeUThread(String threadUuid) {
-        return threadOperation.closeUThread(threadUuid);
-    }
-
-    public Result<UThreadData> getUThread(String threadUuid) {
-        return threadOperation.getUThread(threadUuid);
-    }
-
-    public Result<UThreadData> updateUThread(String threadUuid, UpdateUThread updateUThread) {
-        return threadOperation.updateUThread(threadUuid, updateUThread);
-    }
-
-    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, Integer page, Integer size) {
-        return threadOperation.listUThreadMessage(threadUuid, page, size);
-    }
-
-    public Result<UThreadMessagePage> listUThreadMessage(String threadUuid, String viewerAccessId, Integer page, Integer size) {
-        return threadOperation.listUThreadMessage(threadUuid, viewerAccessId, page, size);
-    }
-
-    public Result<UThreadMessageData> createUThreadMessage(String threadUuid, CreateUThreadMessage createUThreadMessage) {
-        return threadOperation.createUThreadMessage(threadUuid, createUThreadMessage);
-    }
-
-    public Result<UThreadMessageLikeState> setUThreadMessageLike(
-            String threadUuid,
-            String messageUuid,
-            String accessId,
-            boolean liked
-    ) {
-        return threadOperation.setUThreadMessageLike(threadUuid, messageUuid, accessId, liked);
-    }
-
-    public Result<UThreadMessageData> updateUThreadMessageStatus(String messageUuid, Status status) {
-        return threadOperation.updateUThreadMessageStatus(messageUuid, status);
-    }
-
-    public Result<List<UThreadAiteUserData>> listUThreadAiteUser(String threadUuid) {
-        return threadOperation.listUThreadAiteUser(threadUuid);
+    public Uthread uthread(String uuid) {
+        return new Uthread(threadOperation, uuid);
     }
 
     public Result<Void> createEventLog(CreateEventLog createEventLog) {
@@ -538,11 +528,5 @@ public class Userver {
     public String buildPayUrl(String paymentUuid) {
         return paymentOperation.buildPayUrl(paymentUuid);
     }
-    public Result<UThreadMessageSlice> listDirectUThreadMessages(String threadUuid, String accessId, String before, int limit) {
-        return threadOperation.listDirectUThreadMessages(threadUuid, accessId, before, limit);
-    }
 
-    public Result<Void> markUThreadReadThrough(String threadUuid, String accessId, String messageUuid) {
-        return threadOperation.markUThreadReadThrough(threadUuid, accessId, messageUuid);
-    }
 }

@@ -58,3 +58,19 @@ export function dataOrElse<T>(response: IResponse<T>, operation: string, fallbac
   }
   return success(fallback);
 }
+
+export class UserverError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = "UserverError";
+  }
+}
+
+export function unwrap<T>(result: Result<T>): T {
+  if (result.isf || result.data == null) throw new UserverError(result.code, result.msg);
+  return result.data;
+}
+
+export function ensureSuccess(result: Result<unknown>): void {
+  if (result.isf) throw new UserverError(result.code, result.msg);
+}

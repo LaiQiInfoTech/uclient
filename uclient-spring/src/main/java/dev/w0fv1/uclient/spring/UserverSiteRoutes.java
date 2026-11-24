@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import org.slf4j.LoggerFactory;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.value.IResponse;
@@ -29,15 +31,18 @@ public final class UserverSiteRoutes {
     }
 
     public static RouterFunction<ServerResponse> create(
-            List<UserverSite> sites,
+            List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
         validateSites(sites);
         Map<String, UserverSiteCallbacks> callbacks = callbacksBySite(sites, contributors);
+        if (sites.isEmpty()) {
+            return request -> java.util.Optional.empty();
+        }
         RouterFunctions.Builder routes = RouterFunctions.route();
-        for (UserverSite site : sites) {
-            UserverSiteCallbacks siteCallbacks = callbacks.get(site.name());
-            String api = site.apiPrefix();
-            String callback = site.callbackPathPrefix();
+        for (Userver site : sites) {
+            UserverSiteCallbacks siteCallbacks = callbacks.get(site.web().name());
+            String api = site.web().apiPrefix();
+            String callback = site.web().callbackPathPrefix();
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
             routes.POST(api + "/track", request -> track(request, site));
             routes.PUT(api + "/notification/device", request -> notificationDevice(request, site));
@@ -57,17 +62,17 @@ public final class UserverSiteRoutes {
         return routes.build();
     }
 
-    private static ServerResponse authBootstrap(UserverSite site) {
-        String origin = site.publicUserverOrigin();
+    private static ServerResponse authBootstrap(Userver site) {
+        String origin = site.web().publicUserverOrigin();
         if (origin == null) {
             origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
         }
         Long websiteId = site.config().getWebsiteCredential().getId();
         return ServerResponse.ok().body(IResponse.success(
-                new UserverAuthBootstrap(websiteId, origin, site.apiPrefix() + "/track", site.apiPrefix() + "/notification/device")));
+                new UserverAuthBootstrap(websiteId, origin, site.web().apiPrefix() + "/track", site.web().apiPrefix() + "/notification/device")));
     }
 
-    private static ServerResponse notificationDevice(ServerRequest request, UserverSite site) {
+    private static ServerResponse notificationDevice(ServerRequest request, Userver site) {
         try {
             AccessAuth auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
                     request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.ACCESS_AUTHORIZATION),
@@ -91,7 +96,7 @@ public final class UserverSiteRoutes {
         }
     }
 
-    private static ServerResponse track(ServerRequest request, UserverSite site) {
+    private static ServerResponse track(ServerRequest request, Userver site) {
         TrackBehavior behavior = body(request, TrackBehavior.class);
         if (behavior == null) {
             return ServerResponse.badRequest()
@@ -105,7 +110,7 @@ public final class UserverSiteRoutes {
         return ServerResponse.ok().body("success");
     }
 
-    private static ServerResponse refund(ServerRequest request, UserverSite site, UserverSiteCallbacks callbacks) {
+    private static ServerResponse refund(ServerRequest request, Userver site, UserverSiteCallbacks callbacks) {
         ServerResponse failure = authenticate(request, site);
         if (failure != null) return failure;
         dev.w0fv1.uclient.value.UserverRefund notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
@@ -117,7 +122,7 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse payment(
             ServerRequest request,
-            UserverSite site,
+            Userver site,
             UserverSiteCallbacks callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
@@ -135,7 +140,7 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse userUpdate(
             ServerRequest request,
-            UserverSite site,
+            Userver site,
             UserverSiteCallbacks callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
@@ -146,13 +151,13 @@ public final class UserverSiteRoutes {
                 || notify.user().getAccessId().isBlank()) {
             return ServerResponse.badRequest().body("fail: user update notify is invalid");
         }
-        site.invalidateUserInfo(notify.user().getAccessId());
+        site.web().invalidateUserInfo(notify.user().getAccessId());
         return execute(() -> callbacks.handleUserUpdate(notify));
     }
 
     private static ServerResponse thread(
             ServerRequest request,
-            UserverSite site,
+            Userver site,
             UserverSiteCallbacks callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
@@ -170,7 +175,7 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse mail(
             ServerRequest request,
-            UserverSite site,
+            Userver site,
             UserverSiteCallbacks callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
@@ -188,7 +193,7 @@ public final class UserverSiteRoutes {
 
     private static ServerResponse walletTransfer(
             ServerRequest request,
-            UserverSite site,
+            Userver site,
             UserverSiteCallbacks callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
@@ -204,7 +209,7 @@ public final class UserverSiteRoutes {
         return execute(() -> callbacks.handleWalletTransfer(notify));
     }
 
-    private static ServerResponse authenticate(ServerRequest request, UserverSite site) {
+    private static ServerResponse authenticate(ServerRequest request, Userver site) {
         Result<Void> result = site.authenticateCallback(
                 request.headers().firstHeader("Website-Uuid"),
                 request.headers().firstHeader("Website-Secret"));
@@ -223,9 +228,9 @@ public final class UserverSiteRoutes {
         return ServerResponse.ok().body("success");
     }
 
-    private static ServerResponse unsupported(UserverSite site, String event) {
+    private static ServerResponse unsupported(Userver site, String event) {
         return ServerResponse.status(HttpStatus.NOT_IMPLEMENTED)
-                .body("fail: " + event + " callback is unsupported for " + site.name());
+                .body("fail: " + event + " callback is unsupported for " + site.web().name());
     }
 
     private static <T> T body(ServerRequest request, Class<T> type) {
@@ -238,11 +243,11 @@ public final class UserverSiteRoutes {
     }
 
     private static Map<String, UserverSiteCallbacks> callbacksBySite(
-            List<UserverSite> sites,
+            List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
         Map<String, UserverSiteCallbacks> callbacks = new LinkedHashMap<>();
-        for (UserverSite site : sites) {
-            callbacks.put(site.name(), new UserverSiteCallbacks());
+        for (Userver site : sites) {
+            callbacks.put(site.web().name(), new UserverSiteCallbacks());
         }
         for (UserverCallbackContributor contributor : contributors) {
             UserverSiteCallbacks siteCallbacks = callbacks.get(contributor.siteName());
@@ -255,20 +260,20 @@ public final class UserverSiteRoutes {
         return Map.copyOf(callbacks);
     }
 
-    private static void validateSites(List<UserverSite> sites) {
+    private static void validateSites(List<Userver> sites) {
         Set<String> names = new LinkedHashSet<>();
         Set<String> apiPrefixes = new LinkedHashSet<>();
         Set<String> callbackPrefixes = new LinkedHashSet<>();
-        for (UserverSite site : sites) {
-            if (!names.add(site.name())) {
-                throw new IllegalStateException("Duplicate userver site name: " + site.name());
+        for (Userver site : sites) {
+            if (!names.add(site.web().name())) {
+                throw new IllegalStateException("Duplicate userver site name: " + site.web().name());
             }
-            if (!apiPrefixes.add(site.apiPrefix())) {
-                throw new IllegalStateException("Duplicate userver site apiPrefix: " + site.apiPrefix());
+            if (!apiPrefixes.add(site.web().apiPrefix())) {
+                throw new IllegalStateException("Duplicate userver site apiPrefix: " + site.web().apiPrefix());
             }
-            if (!callbackPrefixes.add(site.callbackPathPrefix())) {
+            if (!callbackPrefixes.add(site.web().callbackPathPrefix())) {
                 throw new IllegalStateException(
-                        "Duplicate userver site callbackPathPrefix: " + site.callbackPathPrefix());
+                        "Duplicate userver site callbackPathPrefix: " + site.web().callbackPathPrefix());
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.TrackBehavior;
@@ -35,8 +37,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRoutesTest {
     @Test
+    void registersNoRoutesWhenThereAreNoWebClients() throws Exception {
+        MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(List.of(), List.of())).build()
+                .perform(get("/api/alpha/userver/auth-bootstrap"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void refundCallbackAuthenticatesSiteAndPreservesProcessingStatus() throws Exception {
-        UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<dev.w0fv1.uclient.value.UserverRefund> received = new AtomicReference<>();
         UserverCallbackContributor contributor = UserverCallbackContributor.forSite("alpha", callbacks -> callbacks.refund(refund -> {
             received.set(refund);
@@ -60,7 +69,7 @@ class UserverSiteRoutesTest {
     @Test
     void bindsOnlyTheSignedRecipientAndRejectsAnotherSite() throws Exception {
         UserverApiClient client = mock(UserverApiClient.class);
-        UserverSite site = UserverSite.builder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
+        Userver site = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder("alpha", config(11L, "alpha-uuid", "alpha-secret"), new ConcurrentMapCacheManager())
                 .apiPrefix("/api/alpha/userver").apiClient(client).build();
         dev.w0fv1.uclient.dto.RegisterNotificationDevice device = new dev.w0fv1.uclient.dto.RegisterNotificationDevice("android", "i", "t", true, java.util.Set.of("frontend"));
         when(client.bindNotificationDevice(org.mockito.ArgumentMatchers.eq(11L), org.mockito.ArgumentMatchers.anyMap(),
@@ -95,9 +104,9 @@ class UserverSiteRoutesTest {
 
     @Test
     void buildsSiteScopedAccountCenterLinkWithReturnUrl() {
-        UserverSite site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver site = site("alpha", 11L, "alpha-uuid", "alpha-secret");
 
-        UriComponents account = UriComponentsBuilder.fromUriString(site.buildAccountLink(
+        UriComponents account = UriComponentsBuilder.fromUriString(site.web().buildAccountLink(
                 "https://fallback.example.com",
                 "https://app.example.com/manage/nfirco/order?status=paid")).build();
 
@@ -112,13 +121,13 @@ class UserverSiteRoutesTest {
 
     @Test
     void accountCenterLinkUsesFallbackOriginWhenPublicOriginIsNotConfigured() {
-        UserverSite site = UserverSite.builder(
+        Userver site = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(
                         "alpha",
                         config(11L, "alpha-uuid", "alpha-secret"),
                         new ConcurrentMapCacheManager())
                 .build();
 
-        URI account = URI.create(site.buildAccountLink(
+        URI account = URI.create(site.web().buildAccountLink(
                 "http://127.0.0.1:9999",
                 "http://127.0.0.1:9999/manage/nfirco"));
 
@@ -136,11 +145,11 @@ class UserverSiteRoutesTest {
                 .baseUrl("accounts.example.com")
                 .loginPath("/identity/login")
                 .build();
-        UserverSite site = UserverSite.builder("alpha", config, new ConcurrentMapCacheManager())
+        Userver site = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder("alpha", config, new ConcurrentMapCacheManager())
                 .publicUserverOrigin("https://accounts.example.com")
                 .build();
 
-        URI login = URI.create(site.buildLoginLink(
+        URI login = URI.create(site.web().buildLoginLink(
                 "https://fallback.example.com",
                 "https://app.example.com/manage/nfirco"));
 
@@ -162,7 +171,7 @@ class UserverSiteRoutesTest {
     @Test
     void proxiesTrackingThroughTheSameOriginWithoutBrowserCredentials() throws Exception {
         UserverApiClient apiClient = mock(UserverApiClient.class);
-        UserverSite site = UserverSite.builder(
+        Userver site = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(
                         "alpha",
                         config(11L, "alpha-uuid", "alpha-secret"),
                         new ConcurrentMapCacheManager())
@@ -189,8 +198,8 @@ class UserverSiteRoutesTest {
 
     @Test
     void callbackRouteRejectsCredentialsFromAnotherSite() throws Exception {
-        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
-        UserverSite beta = site("beta", 22L, "beta-uuid", "beta-secret");
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver beta = site("beta", 22L, "beta-uuid", "beta-secret");
         MockMvc mvc = mvc(List.of(alpha, beta), List.of());
 
         mvc.perform(post("/api/alpha/userver/callback/user-update")
@@ -212,7 +221,7 @@ class UserverSiteRoutesTest {
 
     @Test
     void callbackMustBeExplicitlySupportedByTheSite() throws Exception {
-        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         MockMvc mvc = mvc(List.of(alpha), List.of());
 
         mvc.perform(post("/api/alpha/userver/callback/payment")
@@ -226,7 +235,7 @@ class UserverSiteRoutesTest {
 
     @Test
     void contributorAttachesBusinessCallbackToOneNamedSite() throws Exception {
-        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<String> handledOrder = new AtomicReference<>();
         UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
                 "alpha",
@@ -249,7 +258,7 @@ class UserverSiteRoutesTest {
 
     @Test
     void userUpdateCallbackReceivesSiteRolesAndStatuses() throws Exception {
-        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<UserverUserUpdate> handled = new AtomicReference<>();
         UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
                 "alpha",
@@ -276,7 +285,7 @@ class UserverSiteRoutesTest {
 
     @Test
     void walletTransferCallbackIsSiteScoped() throws Exception {
-        UserverSite alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         AtomicReference<UserverWalletTransferRequest> handled = new AtomicReference<>();
         UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
                 "alpha", callbacks -> callbacks.walletTransfer(notify -> {
@@ -298,8 +307,8 @@ class UserverSiteRoutesTest {
 
     @Test
     void duplicateRouteOwnershipFailsDuringApplicationStartup() {
-        UserverSite first = site("alpha", 11L, "alpha-uuid", "alpha-secret");
-        UserverSite duplicate = UserverSite.builder(
+        Userver first = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver duplicate = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(
                         "other",
                         config(22L, "other-uuid", "other-secret"),
                         new ConcurrentMapCacheManager())
@@ -313,12 +322,12 @@ class UserverSiteRoutesTest {
                 .hasMessageContaining("Duplicate userver site apiPrefix");
     }
 
-    private MockMvc mvc(List<UserverSite> sites, List<UserverCallbackContributor> contributors) {
+    private MockMvc mvc(List<Userver> sites, List<UserverCallbackContributor> contributors) {
         return MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(sites, contributors)).build();
     }
 
-    private UserverSite site(String name, Long id, String uuid, String secret) {
-        return UserverSite.builder(
+    private Userver site(String name, Long id, String uuid, String secret) {
+        return new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(
                         name,
                         config(id, uuid, secret),
                         new ConcurrentMapCacheManager())

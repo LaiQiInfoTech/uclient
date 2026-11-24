@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.ResponseAttachment;
@@ -57,7 +59,7 @@ public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice
         }
 
         AccessAuth auth = access.auth();
-        UserverSite site = access.site();
+        Userver site = access.site();
         List<ResponseAttachment> attachments = new ArrayList<>();
         if (auth.getExpiresAt() != null) {
             Instant renewalStartsAt = auth.getExpiresAt()
@@ -73,7 +75,7 @@ public final class UserverResponseAttachmentAdvice implements ResponseBodyAdvice
                 }
             }
         }
-        attachments.addAll(site.takeAtt(auth.getAccessId()));
+        attachments.addAll(site.web().takeAtt(auth.getAccessId()));
         if (attachments.isEmpty()) {
             return body;
         }

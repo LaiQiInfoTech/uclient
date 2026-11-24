@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.util.HttpContentLogPolicy;
 import dev.w0fv1.uclient.util.HttpContentLogText;
@@ -38,10 +40,10 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
             "(?i)(\\\"(?:password|token|secret|code|authorization|cookie|session)\\\"\\s*:\\s*)\\\"(?:\\\\.|[^\\\"])*\\\"");
     private static final Pattern FORM_SECRET = Pattern.compile(
             "(?i)(^|&)(password|token|secret|code|authorization|cookie|session)=[^&]*");
-    private final UserverSite site;
+    private final Userver site;
     private final ExecutorService submissionExecutor;
 
-    public UserverContentLogFilter(UserverSite site) {
+    public UserverContentLogFilter(Userver site) {
         this.site = site;
         submissionExecutor = new ThreadPoolExecutor(
                 1,
@@ -62,7 +64,7 @@ public final class UserverContentLogFilter extends OncePerRequestFilter {
         if (!HttpContentLogPolicy.shouldCapturePath(path)) {
             return true;
         }
-        return site.isContentLogPathExcluded(path);
+        return site.web().isContentLogPathExcluded(path);
     }
 
     @Override

@@ -1,11 +1,11 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
 import dev.w0fv1.uclient.UserverConfig;
-import dev.w0fv1.uclient.UserverConnection;
-import org.springframework.cache.CacheManager;
-
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import java.time.Duration;
 import java.util.Objects;
+import org.springframework.cache.CacheManager;
 
 public final class UserverFactory {
     private final String protocol;
@@ -43,27 +43,17 @@ public final class UserverFactory {
         this.cacheManager = Objects.requireNonNull(cacheManager, "cacheManager is required");
     }
 
-    public dev.w0fv1.uclient.Userver client(String connection) {
-        return new dev.w0fv1.uclient.Userver(config(connection));
-    }
-
-    public UserverSite site(String name, String connection) {
-        return UserverSite.builder(name, config(connection), cacheManager).build();
-    }
-
-    public UserverSite mainSite(String name, String connection) {
-        return UserverSite.builder(name, config(connection), cacheManager)
-                .apiPrefix("/api/userver")
-                .callbackPathPrefix("/userver/callback")
-                .mainSite()
+    public Userver site(String name, String apiPrefix, String callbackPrefix,
+                           UserverWebsiteCredential credential, String signingSecret) {
+        return new SpringWebsiteBuilder(name, config().websiteCredential(credential)
+                        .userTokenSecret(signingSecret).build(), cacheManager)
+                .apiPrefix(apiPrefix)
+                .callbackPathPrefix(callbackPrefix)
                 .build();
     }
 
-    private UserverConfig config(String value) {
-        UserverConnection connection = UserverConnection.parse(value);
+    public UserverConfig.Builder config() {
         return UserverConfig.builder()
-                .websiteCredential(connection.websiteCredential())
-                .userTokenSecret(connection.userTokenSecret())
                 .protocol(protocol)
                 .baseUrl(baseUrl)
                 .apiUrl(apiUrl)
@@ -71,7 +61,6 @@ public final class UserverFactory {
                 .adminUrl(adminUrl)
                 .loginPath(loginPath)
                 .accessTokenValidity(accessTokenValidity)
-                .accessTokenRenewalWindow(accessTokenRenewalWindow)
-                .build();
+                .accessTokenRenewalWindow(accessTokenRenewalWindow);
     }
 }
