@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.client.UserverApiClient;
@@ -27,27 +29,27 @@ class UserverSiteCacheTest {
     @Test
     void isolatesPendingAttachmentsBySiteAndAccessId() {
         ConcurrentMapCacheManager cacheManager = new ConcurrentMapCacheManager();
-        UserverSite regen = site("regen", cacheManager);
-        UserverSite nfirco = site("nfirco", cacheManager);
+        Userver regen = site("regen", cacheManager);
+        Userver nfirco = site("nfirco", cacheManager);
         ResponseAttachment attachment = ResponseAttachment.event("regen-event");
 
-        regen.addAtt("same-access-id", attachment);
+        regen.web().addAtt("same-access-id", attachment);
 
-        assertThat(nfirco.takeAtt("same-access-id")).isEmpty();
-        assertThat(regen.takeAtt("same-access-id")).containsExactly(attachment);
-        assertThat(regen.takeAtt("same-access-id")).isEmpty();
+        assertThat(nfirco.web().takeAtt("same-access-id")).isEmpty();
+        assertThat(regen.web().takeAtt("same-access-id")).containsExactly(attachment);
+        assertThat(regen.web().takeAtt("same-access-id")).isEmpty();
     }
 
     @Test
     void appendsAttachmentsForTheSameUser() {
-        UserverSite site = site("regen", new ConcurrentMapCacheManager());
+        Userver site = site("regen", new ConcurrentMapCacheManager());
         ResponseAttachment first = ResponseAttachment.event("first");
         ResponseAttachment second = ResponseAttachment.event("second");
 
-        site.addAtt("access-1", first);
-        site.addAtt("access-1", second);
+        site.web().addAtt("access-1", first);
+        site.web().addAtt("access-1", second);
 
-        assertThat(site.takeAtt("access-1")).containsExactly(first, second);
+        assertThat(site.web().takeAtt("access-1")).containsExactly(first, second);
     }
 
     @Test
@@ -59,7 +61,7 @@ class UserverSiteCacheTest {
                 .thenReturn(IResponse.success(userInfo));
         ConcurrentMapCacheManager cacheManager = new ConcurrentMapCacheManager();
         UserverConfig config = config("regen");
-        UserverSite site = UserverSite.builder("regen", config, cacheManager)
+        Userver site = new dev.w0fv1.uclient.spring.SpringWebsiteBuilder("regen", config, cacheManager)
                 .apiClient(client)
                 .build();
         AccessAuth auth = new AccessAuth(
@@ -69,14 +71,14 @@ class UserverSiteCacheTest {
 
         assertThat(site.getUserInfo(auth).getData()).isSameAs(userInfo);
         assertThat(site.getUserInfo(auth).getData()).isSameAs(userInfo);
-        site.invalidateUserInfo("access-1");
+        site.web().invalidateUserInfo("access-1");
         assertThat(site.getUserInfo(auth).getData()).isSameAs(userInfo);
 
         verify(client, times(2)).getUserInfo(anyLong(), anyString(), anyMap());
     }
 
-    private UserverSite site(String name, ConcurrentMapCacheManager cacheManager) {
-        return UserverSite.builder(name, config(name), cacheManager).build();
+    private Userver site(String name, ConcurrentMapCacheManager cacheManager) {
+        return new dev.w0fv1.uclient.spring.SpringWebsiteBuilder(name, config(name), cacheManager).build();
     }
 
     private UserverConfig config(String name) {

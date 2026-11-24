@@ -145,3 +145,5 @@ pnpm verify
 Tests start a real local HTTP server and assert every endpoint's method, path, query and body, plus upload, result semantics and token verification.
 
 Use [userver.question](src/resources/question.ts) to create a question, open its returned `answerUrl` for the recipient, and retrieve the answer by UUID.
+
+讨论主题与回复见 [Uthread](src/uthread.ts)，问题、文章、支付、退款、邮箱、收件箱与文件见 [站点资源对象](src/entities.ts)。

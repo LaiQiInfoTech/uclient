@@ -1,3 +1,13 @@
+import { authorizeAccess, userverTokenAudience, verifyAccessToken } from "./access-token.js";
+import { AuthStatus, Role } from "./types/enums.js";
+import type { AccessAuth, LoginData } from "./types/user.js";
+import { UserverError } from "./result.js";
+import { Uinbox, Ufile, Uquestion, Uarticle, Upayment, Urefund, Umailbox } from "./entities.js";
+import type { ArticleInput } from "./types/article.js";
+import type { CreatePayment, CreateRefund } from "./types/payment.js";
+import { Uthread } from "./uthread.js";
+import { unwrap } from "./result.js";
+import type { CreateUThread } from "./types/thread.js";
 import type { UserverOptions } from "./config.js";
 import { UserverConfig } from "./config.js";
 import { HttpClient } from "./http.js";
@@ -40,6 +50,77 @@ export class Userver {
   readonly callback: CallbackResource;
   readonly admin: AdminResource;
   readonly key: ApiKeyResource;
+
+  login(input: LoginData) {
+    return this.user.login(input);
+  }
+
+  authenticate(authorization: string | null, role: Role): AccessAuth {
+    const token = authorization?.trim();
+    let auth: AccessAuth = { accessId: "", roles: [Role.ANONYMOUS], status: AuthStatus.NORMAL };
+    if (token) {
+      const secret = this.config.userTokenSecret;
+      if (!secret) throw new Error("Website signing secret is required");
+      auth = verifyAccessToken(token.replace(/^Bearer +/i, ""), {
+        secret, audience: userverTokenAudience(this.config.website.uuid),
+      });
+    }
+    const result = authorizeAccess(auth, role);
+    if (result !== "PASS") throw new UserverError(result, "Website authorization failed");
+    return auth;
+  }
+
+  inbox(accessId: string, channel: string): Uinbox {
+    return new Uinbox(this.notification, accessId, channel);
+  }
+
+  async resolveUfiles(accessId: string, ids: number[]): Promise<Ufile[]> {
+    return unwrap(await this.file.resolve(accessId, ids)).map(file => new Ufile(this.file, file));
+  }
+
+  uquestion(uuid: string): Uquestion {
+    return new Uquestion(this.question, uuid);
+  }
+
+  async createUquestion(question: string): Promise<Uquestion> {
+    return this.uquestion(unwrap(await this.question.create(question)).uuid);
+  }
+
+  uarticle(uuid: string): Uarticle {
+    return new Uarticle(this.article, uuid);
+  }
+
+  async createUarticle(input: ArticleInput): Promise<Uarticle> {
+    return this.uarticle(unwrap(await this.article.save(null, input)).uuid);
+  }
+
+  upayment(uuid: string): Upayment {
+    return new Upayment(this.payment, uuid);
+  }
+
+  async createUpayment(input: CreatePayment): Promise<Upayment> {
+    return this.upayment(unwrap(await this.payment.create(input)).uuid);
+  }
+
+  urefund(requestId: string): Urefund {
+    return new Urefund(this.payment, requestId);
+  }
+
+  async createUrefund(input: CreateRefund): Promise<Urefund> {
+    return this.urefund(unwrap(await this.payment.refund(input)).requestId);
+  }
+
+  umailbox(id: number): Umailbox {
+    return new Umailbox(this.mailbox, id);
+  }
+
+  async createUthread(input: CreateUThread): Promise<Uthread> {
+    return this.uthread(unwrap(await this.thread.create(input)).uuid);
+  }
+
+  uthread(uuid: string): Uthread {
+    return new Uthread(this.thread, uuid);
+  }
 
   constructor(options: UserverOptions | UserverConfig) {
     this.config = options instanceof UserverConfig ? options : new UserverConfig(options);

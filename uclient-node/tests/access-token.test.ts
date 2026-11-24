@@ -1,3 +1,4 @@
+import { Userver } from "../src/userver.js";
 import { createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
@@ -30,6 +31,8 @@ describe("access token verification", () => {
     const claims = payload();
     const expiresAt = new Date((claims.exp as number) * 1000).toISOString();
 
+    const site = new Userver({ baseUrl: "https://example.test", website: { id: 1, uuid: audience.slice("userver:website:".length), secret: "api-key" }, userTokenSecret: secret });
+    expect(site.authenticate("Bearer " + sign(claims), Role.USER).accessId).toBe("alice");
     expect(verifyAccessToken(sign(claims), { secret, audience })).toEqual({
       accessId: "alice",
       roles: ["USER"],

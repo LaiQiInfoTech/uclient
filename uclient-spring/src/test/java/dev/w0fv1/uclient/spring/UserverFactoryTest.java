@@ -1,6 +1,8 @@
 package dev.w0fv1.uclient.spring;
 
-import dev.w0fv1.uclient.UserverConnection;
+import dev.w0fv1.uclient.Userver;
+
+import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
@@ -20,45 +22,39 @@ class UserverFactoryTest {
             Duration.ofHours(48),
             Duration.ofHours(2),
             new ConcurrentMapCacheManager());
-    private final String connection = UserverConnection.of(
+    private final UserverWebsiteCredential credential = new UserverWebsiteCredential(
             103L,
             "site-uuid",
-            "site-secret",
-            "token-secret").toJson();
+            "site-secret");
 
     @Test
     void derivesSubsiteRoutesFromSiteName() {
-        UserverSite site = factory.site("foo", connection);
+        Userver site = factory.site("foo", "/api/foo/userver", "/api/foo/userver/callback", credential, "token-secret");
 
-        assertThat(site.apiPrefix()).isEqualTo("/api/foo/userver");
-        assertThat(site.callbackPathPrefix()).isEqualTo("/api/foo/userver/callback");
+        assertThat(site.web().apiPrefix()).isEqualTo("/api/foo/userver");
+        assertThat(site.web().callbackPathPrefix()).isEqualTo("/api/foo/userver/callback");
         assertThat(site.config().getWebsiteCredential().getId()).isEqualTo(103L);
-        assertThat(UserverSite.userInfoCacheName("foo"))
-                .isEqualTo("foo.userver.user-info");
-        assertThat(UserverSite.responseAttachmentCacheName("foo"))
-                .isEqualTo("foo.userver.response-attachment");
     }
 
     @Test
-    void appliesMainSiteRoutesExplicitly() {
-        UserverSite site = factory.mainSite("nfirco", connection);
+    void appliesExplicitRoutes() {
+        Userver site = factory.site("nfirco", "/api/userver", "/userver/callback", credential, "token-secret");
 
-        assertThat(site.apiPrefix()).isEqualTo("/api/userver");
-        assertThat(site.callbackPathPrefix()).isEqualTo("/userver/callback");
-        assertThat(site.mainSite()).isTrue();
+        assertThat(site.web().apiPrefix()).isEqualTo("/api/userver");
+        assertThat(site.web().callbackPathPrefix()).isEqualTo("/userver/callback");
     }
 
     @Test
     void excludesContentLogPathsWithSpringPathPatterns() {
-        UserverSite site = factory.mainSite("nfirco", connection)
-                .addExcludeContentLogPath("/api/clash/node/{nodeKey}/authorization")
+        Userver site = factory.site("nfirco", "/api/userver", "/userver/callback", credential, "token-secret");
+        site.web().addExcludeContentLogPath("/api/clash/node/{nodeKey}/authorization")
                 .addExcludeContentLogPath("/internal/**");
 
-        assertThat(site.isContentLogPathExcluded(
+        assertThat(site.web().isContentLogPathExcluded(
                 "/api/clash/node/0123456789abcdef0123456789abcdef/authorization")).isTrue();
-        assertThat(site.isContentLogPathExcluded("/internal/jobs/nightly/run")).isTrue();
-        assertThat(site.isContentLogPathExcluded("/api/clash/node/key/subscription")).isFalse();
-        assertThatThrownBy(() -> site.addExcludeContentLogPath("api/clash/**"))
+        assertThat(site.web().isContentLogPathExcluded("/internal/jobs/nightly/run")).isTrue();
+        assertThat(site.web().isContentLogPathExcluded("/api/clash/node/key/subscription")).isFalse();
+        assertThatThrownBy(() -> site.web().addExcludeContentLogPath("api/clash/**"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

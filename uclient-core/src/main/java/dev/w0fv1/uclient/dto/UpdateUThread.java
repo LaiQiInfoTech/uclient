@@ -5,6 +5,7 @@ import dev.w0fv1.uclient.value.eunm.UThreadAccessMode;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
 @Data
 public class UpdateUThread {
     @Size(max = 256)

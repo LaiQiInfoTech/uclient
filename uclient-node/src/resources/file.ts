@@ -1,6 +1,6 @@
 import type { HttpClient } from "../http.js";
 import type { Result } from "../result.js";
-import { failure, requireData, success } from "../result.js";
+import { failure, requireData, success, toResult } from "../result.js";
 import type { UserverFileData, UserverFileUpload, UserverUploadFileUrl } from "../types/file.js";
 
 export interface FileUploadOptions extends UserverFileUpload {
@@ -69,10 +69,10 @@ export class FileResource {
       .then((response) => requireData(response, "读取文件"));
   }
 
-  delete(fileId: number, downloadUrl: string): Promise<Result<null>> {
+  delete(fileId: number, downloadUrl: string | null): Promise<Result<null>> {
     return this.http
       .apiw<null>("DELETE", "/file", { body: { fileId, downloadUrl } })
-      .then((response) => requireData(response, "删除文件"));
+      .then((response) => toResult(response, "删除文件"));
   }
 }
 

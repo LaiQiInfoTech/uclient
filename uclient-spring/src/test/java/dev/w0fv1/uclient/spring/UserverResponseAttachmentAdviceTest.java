@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import dev.w0fv1.uclient.UserverConfig;
@@ -37,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserverResponseAttachmentAdviceTest {
     private static final String SECRET = "regen-secret";
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
-    private final UserverSite site = site();
+    private final Userver site = site();
     private final MockMvc mvc = MockMvcBuilders
             .standaloneSetup(new Fixture())
             .setCustomArgumentResolvers(new UserverSiteAccessTokenArgumentResolver(List.of(site)))
@@ -83,7 +85,7 @@ class UserverResponseAttachmentAdviceTest {
 
     @Test
     void returnsPendingAttachmentOnceOnTheUsersNextResponse() throws Exception {
-        site.addAtt(
+        site.web().addAtt(
                 "user-1",
                 dev.w0fv1.uclient.value.ResponseAttachment.event("membership-updated"));
 
@@ -101,7 +103,7 @@ class UserverResponseAttachmentAdviceTest {
                 .andExpect(jsonPath("$.att").isEmpty());
     }
 
-    private UserverSite site() {
+    private Userver site() {
         UserverConfig config = UserverConfig.builder()
                 .baseUrl("accounts.example.com")
                 .websiteCredential(new UserverWebsiteCredential(1L, "regen-uuid", "regen-secret"))
@@ -109,7 +111,7 @@ class UserverResponseAttachmentAdviceTest {
                 .accessTokenValidity(Duration.ofHours(48))
                 .accessTokenRenewalWindow(Duration.ofHours(2))
                 .build();
-        UserverSite site = spy(UserverSite.builder("regen", config, new ConcurrentMapCacheManager()).build());
+        Userver site = spy(new dev.w0fv1.uclient.spring.SpringWebsiteBuilder("regen", config, new ConcurrentMapCacheManager()).build());
         doReturn(Result.success(new UserverAuthorization(
                 null,
                 new UserverAccessToken(new Role[]{Role.USER}, "renewed-token", 1L)

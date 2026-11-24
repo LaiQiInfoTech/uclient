@@ -18,3 +18,6 @@ export type { ArticleDetailOptions, ArticleListOptions } from "./resources/rss.j
 export type { DirectMessageOptions, MessageListOptions, PageOptions, ThreadListOptions } from "./resources/thread.js";
 export { verifyAccessToken, authorizeAccess, userverTokenAudience } from "./access-token.js";
 export type { AccessResult, VerifyAccessTokenOptions } from "./access-token.js";
+export { Uthread, UthreadMessage } from "./uthread.js";
+export { UserverError } from "./result.js";
+export { Uinbox, Ufile, Uquestion, Uarticle, Upayment, Urefund, Umailbox } from "./entities.js";

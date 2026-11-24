@@ -6,7 +6,8 @@ export interface UserverWebsiteCredential {
 
 export interface UserverOptions {
   baseUrl: string;
-  website: UserverWebsiteCredential;
+  website?: UserverWebsiteCredential;
+  userTokenSecret?: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
   apiwUrl?: string;
@@ -19,7 +20,13 @@ export class UserverConfig {
   readonly origin: string;
   readonly apiwUrl: string;
   readonly apimUrl: string;
-  readonly website: UserverWebsiteCredential;
+  private readonly credential?: UserverWebsiteCredential;
+  readonly userTokenSecret?: string;
+
+  get website(): UserverWebsiteCredential {
+    if (!this.credential) throw new Error("Bind a website credential before using site APIs");
+    return this.credential;
+  }
   readonly timeoutMs: number;
   readonly fetch: typeof fetch;
 
@@ -28,7 +35,7 @@ export class UserverConfig {
     if (base.pathname !== "/" || base.search || base.hash) {
       throw new Error("baseUrl must not contain a path, query or hash");
     }
-    const website = normalizeWebsite(options.website);
+    const website = options.website === undefined ? undefined : normalizeWebsite(options.website);
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       throw new Error("timeoutMs must be positive");
@@ -40,7 +47,8 @@ export class UserverConfig {
     this.apimUrl = trimTrailingSlash(
       options.apimUrl ? parseHttpUrl(options.apimUrl, "apimUrl").toString() : base.origin + "/apim",
     );
-    this.website = website;
+    this.credential = website;
+    this.userTokenSecret = options.userTokenSecret;
     this.timeoutMs = timeoutMs;
     this.fetch = options.fetch ?? globalThis.fetch;
     if (typeof this.fetch !== "function") {

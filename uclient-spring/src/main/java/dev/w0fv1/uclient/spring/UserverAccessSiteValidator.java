@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
+import dev.w0fv1.uclient.Userver;
+
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -13,9 +15,9 @@ final class UserverAccessSiteValidator implements SmartInitializingSingleton {
     private final RequestMappingHandlerMapping handlerMapping;
 
     UserverAccessSiteValidator(
-            List<UserverSite> sites,
+            List<Userver> sites,
             RequestMappingHandlerMapping handlerMapping) {
-        this.siteNames = sites.stream().map(UserverSite::name).collect(Collectors.toUnmodifiableSet());
+        this.siteNames = sites.stream().map(site -> site.web().name()).collect(Collectors.toUnmodifiableSet());
         this.handlerMapping = handlerMapping;
     }
 
