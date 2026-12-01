@@ -502,7 +502,7 @@ public class UserverApiClient {
     }
 
     public IResponse<List<UserverRssSourceData>> listRssSources(Long id, Map<String, String> headers, Integer limit) {
-        String path = "/w/" + id + "/rss/sources" + (limit != null ? "?limit=" + limit : "");
+        String path = "/w/" + id + "/rss/source" + (limit != null ? "?limit=" + limit : "");
         return getList(config.getApiwUrl(), path, headers, UserverRssSourceData.class);
     }
 
@@ -521,7 +521,7 @@ public class UserverApiClient {
             query.append("limit=").append(limit).append("&");
         }
         String queryString = query.length() > 1 ? query.substring(0, query.length() - 1) : "";
-        return getList(config.getApiwUrl(), "/w/" + id + "/rss/articles" + queryString, headers, UserverRssArticleSummaryData.class);
+        return getList(config.getApiwUrl(), "/w/" + id + "/rss/article" + queryString, headers, UserverRssArticleSummaryData.class);
     }
 
     public IResponse<UserverRssArticleDetailData> getRssArticleDetail(Long id, Map<String, String> headers, Long articleId, String articleUuid, String format) {
@@ -536,7 +536,7 @@ public class UserverApiClient {
             query.append("format=").append(URLEncoder.encode(format, StandardCharsets.UTF_8)).append("&");
         }
         String queryString = query.length() > 1 ? query.substring(0, query.length() - 1) : "";
-        return get(config.getApiwUrl(), "/w/" + id + "/rss/article" + queryString, headers, UserverRssArticleDetailData.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/rss/article/detail" + queryString, headers, UserverRssArticleDetailData.class);
     }
 
     private <T> IResponse<T> get(String baseUrl, String path, Map<String, String> headers, Class<T> dataType) {
@@ -557,7 +557,7 @@ public class UserverApiClient {
             Map<String, String> headers,
             UpdateWebsiteUserRoles update
     ) {
-        return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/roles", headers, update, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/role", headers, update, Void.class);
     }
 
     private static void appendQueryParam(StringBuilder query, String name, Object value) {

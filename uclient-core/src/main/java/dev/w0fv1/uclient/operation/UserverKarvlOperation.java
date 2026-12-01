@@ -38,7 +38,7 @@ public final class UserverKarvlOperation {
 
     public Result<KarvlServer.Credential> credentials(UUID input) {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "karvl/credentials", new PlatformRequest<>(credential, input),
+                context.authHeaders(), "karvl/credential", new PlatformRequest<>(credential, input),
                 new TypeReference<KarvlServer.Credential>() {}).toResult("Karvl credentials");
     }
 

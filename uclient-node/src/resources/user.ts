@@ -87,7 +87,7 @@ export class UserResource {
 
   updateUserRoles(accessId: string, roles: Role[]): Promise<Result<null>> {
     return this.http
-      .apiw<null>("POST", "/user/" + encodeURIComponent(accessId) + "/roles", { body: { roles } })
+      .apiw<null>("POST", "/user/" + encodeURIComponent(accessId) + "/role", { body: { roles } })
       .then((response) => toResult(response, "设置网站用户角色"));
   }
 }

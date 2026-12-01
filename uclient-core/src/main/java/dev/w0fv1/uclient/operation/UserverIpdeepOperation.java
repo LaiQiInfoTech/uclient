@@ -38,13 +38,13 @@ public final class UserverIpdeepOperation {
 
     public Result<List<IpdeepStaticPackage>> residentialPackages() {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/residential-packages", new PlatformRequest<>(credential, null),
+                context.authHeaders(), "ipdeep/residential-package", new PlatformRequest<>(credential, null),
                 new TypeReference<List<IpdeepStaticPackage>>() {}).toResult("Ipdeep residentialPackages");
     }
 
     public Result<List<IpdeepStaticProduct>> residentialProducts() {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/residential-products", new PlatformRequest<>(credential, null),
+                context.authHeaders(), "ipdeep/residential-product", new PlatformRequest<>(credential, null),
                 new TypeReference<List<IpdeepStaticProduct>>() {}).toResult("Ipdeep residentialProducts");
     }
 
@@ -62,13 +62,13 @@ public final class UserverIpdeepOperation {
 
     public Result<IpdeepOrderPage> orders(IpdeepOrderPageQuery input) {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/orders", new PlatformRequest<>(credential, input),
+                context.authHeaders(), "ipdeep/order/query", new PlatformRequest<>(credential, input),
                 new TypeReference<IpdeepOrderPage>() {}).toResult("Ipdeep orders");
     }
 
     public Result<List<IpdeepAreaNode>> areas() {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/areas", new PlatformRequest<>(credential, null),
+                context.authHeaders(), "ipdeep/area", new PlatformRequest<>(credential, null),
                 new TypeReference<List<IpdeepAreaNode>>() {}).toResult("Ipdeep areas");
     }
 
@@ -92,19 +92,19 @@ public final class UserverIpdeepOperation {
 
     public Result<List<IpdeepDynamicRegion>> dynamicCountries() {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/dynamic-countries", new PlatformRequest<>(credential, null),
+                context.authHeaders(), "ipdeep/dynamic-country", new PlatformRequest<>(credential, null),
                 new TypeReference<List<IpdeepDynamicRegion>>() {}).toResult("Ipdeep dynamicCountries");
     }
 
     public Result<List<IpdeepDynamicRegion>> dynamicStates(String input) {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/dynamic-states", new PlatformRequest<>(credential, input),
+                context.authHeaders(), "ipdeep/dynamic-state", new PlatformRequest<>(credential, input),
                 new TypeReference<List<IpdeepDynamicRegion>>() {}).toResult("Ipdeep dynamicStates");
     }
 
     public Result<List<IpdeepDynamicRegion>> dynamicCities(IpdeepDynamicLocation input) {
         return context.userverApiClient().platformRequest(context.websiteCredential().getId(),
-                context.authHeaders(), "ipdeep/dynamic-cities", new PlatformRequest<>(credential, input),
+                context.authHeaders(), "ipdeep/dynamic-city", new PlatformRequest<>(credential, input),
                 new TypeReference<List<IpdeepDynamicRegion>>() {}).toResult("Ipdeep dynamicCities");
     }
 
