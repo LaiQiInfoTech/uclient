@@ -25,19 +25,19 @@ export class RssResource {
 
   listSources(limit?: number | null): Promise<Result<UserverRssSourceData[]>> {
     return this.http
-      .apiw<UserverRssSourceData[]>("GET", "/rss/sources", { query: { limit } })
+      .apiw<UserverRssSourceData[]>("GET", "/rss/source", { query: { limit } })
       .then((response) => dataOrElse(response, "获取RSS订阅源列表", []));
   }
 
   listArticles(options: ArticleListOptions = {}): Promise<Result<UserverRssArticleSummaryData[]>> {
     return this.http
-      .apiw<UserverRssArticleSummaryData[]>("GET", "/rss/articles", { query: { ...options } })
+      .apiw<UserverRssArticleSummaryData[]>("GET", "/rss/article", { query: { ...options } })
       .then((response) => dataOrElse(response, "获取RSS文章摘要列表", []));
   }
 
   getArticle(options: ArticleDetailOptions = {}): Promise<Result<UserverRssArticleDetailData>> {
     return this.http
-      .apiw<UserverRssArticleDetailData>("GET", "/rss/article", { query: { ...options } })
+      .apiw<UserverRssArticleDetailData>("GET", "/rss/article/detail", { query: { ...options } })
       .then((response) => requireData(response, "获取RSS文章详情"));
   }
 }

@@ -129,7 +129,7 @@ const cases: EndpointCase[] = [
     name: "update user roles",
     call: (u) => u.user.updateUserRoles("alice", [Role.USER]),
     method: "POST",
-    path: "/apiw/w/7/user/alice/roles",
+    path: "/apiw/w/7/user/alice/role",
     body: { roles: ["USER"] },
   },
   {
@@ -582,7 +582,7 @@ const cases: EndpointCase[] = [
     name: "list rss sources",
     call: (u) => u.rss.listSources(5),
     method: "GET",
-    path: "/apiw/w/7/rss/sources",
+    path: "/apiw/w/7/rss/source",
     query: { limit: "5" },
   },
   {
@@ -590,14 +590,14 @@ const cases: EndpointCase[] = [
     call: (u) =>
       u.rss.listArticles({ sourceId: 2, keyword: "ai agent", since: "2026-01-01T00:00:00Z", limit: 10 }),
     method: "GET",
-    path: "/apiw/w/7/rss/articles",
+    path: "/apiw/w/7/rss/article",
     query: { sourceId: "2", keyword: "ai agent", since: "2026-01-01T00:00:00Z", limit: "10" },
   },
   {
     name: "get rss article",
     call: (u) => u.rss.getArticle({ articleUuid: "art-1", format: "text" }),
     method: "GET",
-    path: "/apiw/w/7/rss/article",
+    path: "/apiw/w/7/rss/article/detail",
     query: { articleUuid: "art-1", format: "text" },
   },
   {
