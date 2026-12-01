@@ -13,6 +13,15 @@ public record UserverRefund(
         OffsetDateTime completedTime,
         String failureCode,
         String failureMessage,
-        long revision
+        long revision,
+        String key,
+        OffsetDateTime createdTime,
+        OffsetDateTime updatedTime
 ) {
+    public UserverRefund(String uuid, String paymentUuid, String requestId, BigDecimal amount,
+                         RefundStatus status, OffsetDateTime completedTime, String failureCode,
+                         String failureMessage, long revision) {
+        this(uuid, paymentUuid, requestId, amount, status, completedTime, failureCode, failureMessage,
+                revision, null, null, null);
+    }
 }

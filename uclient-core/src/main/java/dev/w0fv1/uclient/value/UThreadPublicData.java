@@ -11,6 +11,7 @@ import java.util.List;
 public class UThreadPublicData {
     private UThreadKind kind;
     private String uuid;
+    private String key;
     private String sectionUuid;
     private String sectionName;
     private String title;

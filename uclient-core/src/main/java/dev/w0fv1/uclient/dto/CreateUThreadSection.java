@@ -9,6 +9,9 @@ import java.util.List;
 
 @Data
 public class CreateUThreadSection {
+    @Size(max = 255)
+    private String key;
+
     @NotBlank
     @Size(max = 128)
     private String name;

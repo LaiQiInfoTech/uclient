@@ -13,8 +13,12 @@ public class UserverQuestionOperation {
     }
 
     public Result<QuestionView> create(String question) {
+        return create(question, null);
+    }
+
+    public Result<QuestionView> create(String question, String key) {
         return context.userverApiClient().createQuestion(context.websiteCredential().getId(), context.authHeaders(),
-                new QuestionInput(question)).requireData("创建问题");
+                new QuestionInput(question, key)).requireData("创建问题");
     }
 
     public Result<QuestionView> get(String uuid) {

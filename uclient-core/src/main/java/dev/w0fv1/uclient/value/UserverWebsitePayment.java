@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 public class UserverWebsitePayment {
 
     private String uuid;
+    private String key;
     private String orderId;
     private String goodsId;
     private String userAccessId;
@@ -31,6 +32,7 @@ public class UserverWebsitePayment {
     private PayType payType;
     private PaymentStatus paymentStatus;
     private OffsetDateTime createdTime;
+    private OffsetDateTime updatedTime;
     private OffsetDateTime expiresAt;
     private OffsetDateTime payableUntil;
     private boolean payable;

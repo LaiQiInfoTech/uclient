@@ -6,5 +6,5 @@ import java.time.OffsetDateTime;
 
 public record ArticleView(String uuid, String title, String markdown, String categoryUuid,
         String authorAccessId, ArticleVisibility visibility, ArticlePublication publication,
-        int sortOrder, String readingUrl, OffsetDateTime updatedTime) {
+        int sortOrder, String readingUrl, OffsetDateTime updatedTime, String key, OffsetDateTime createdTime) {
 }

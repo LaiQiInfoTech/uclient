@@ -9,6 +9,7 @@ import java.util.List;
 @Data
 public class UThreadMessagePublicData {
     private String uuid;
+    private String key;
     private String threadUuid;
     private String content;
     private String agentUuid;

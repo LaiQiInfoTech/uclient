@@ -10,6 +10,9 @@ import java.util.List;
 
 @Data
 public class CreateUThread {
+    @Size(max = 255)
+    private String key;
+
     @NotNull
     private dev.w0fv1.uclient.value.eunm.Status status = dev.w0fv1.uclient.value.eunm.Status.HIDDEN;
 

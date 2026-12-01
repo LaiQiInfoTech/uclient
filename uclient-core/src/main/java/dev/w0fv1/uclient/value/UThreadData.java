@@ -12,6 +12,7 @@ import java.util.List;
 public class UThreadData {
     private Long id;
     private String uuid;
+    private String key;
     private Long websiteId;
     private String sectionUuid;
     private String sectionName;
