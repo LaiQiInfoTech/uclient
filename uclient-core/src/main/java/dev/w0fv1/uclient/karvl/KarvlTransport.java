@@ -26,7 +26,7 @@ final class KarvlTransport {
     private final OkHttpClient http;
     private final OkHttpClient readHttp;
 
-    private enum RequestSemantics {
+    private enum RequestPolicy {
         READ, AUTHENTICATE, MUTATE
     }
 
@@ -70,23 +70,23 @@ final class KarvlTransport {
         }
 
         Page get(String path) {
-            return exchange(path, null, RequestSemantics.READ);
+            return exchange(path, null, RequestPolicy.READ);
         }
 
         Page query(String path, Map<String, String> fields) {
-            return exchange(path, fields, RequestSemantics.READ);
+            return exchange(path, fields, RequestPolicy.READ);
         }
 
         Page authenticate(String path, Map<String, String> fields) {
-            return exchange(path, fields, RequestSemantics.AUTHENTICATE);
+            return exchange(path, fields, RequestPolicy.AUTHENTICATE);
         }
 
         Page mutate(String path, Map<String, String> fields) {
-            return exchange(path, fields, RequestSemantics.MUTATE);
+            return exchange(path, fields, RequestPolicy.MUTATE);
         }
 
-        private Page exchange(String path, Map<String, String> fields, RequestSemantics semantics) {
-            boolean mutation = semantics == RequestSemantics.MUTATE;
+        private Page exchange(String path, Map<String, String> fields, RequestPolicy semantics) {
+            boolean mutation = semantics == RequestPolicy.MUTATE;
             HttpUrl url = baseUrl.resolve(path);
             if (url == null) {
                 throw KarvlException.FormatChanged();
@@ -139,7 +139,7 @@ final class KarvlTransport {
                     builder.post(body).header("Origin", baseUrl.toString().replaceAll("/$", ""))
                             .header("Referer", baseUrl.resolve(path).toString());
                 }
-                OkHttpClient requestClient = body == null || semantics == RequestSemantics.READ ? readHttp : http;
+                OkHttpClient requestClient = body == null || semantics == RequestPolicy.READ ? readHttp : http;
                 try (Response response = requestClient.newCall(builder.build()).execute()) {
                     for (Cookie cookie : Cookie.parseAll(url, response.headers())) {
                         if (cookie.name().equals("PHPSESSID") && cookie.matches(baseUrl)) {
@@ -161,7 +161,7 @@ final class KarvlTransport {
                             if (mutation) {
                                 throw KarvlException.OutcomeUnknown();
                             }
-                            if (semantics == RequestSemantics.AUTHENTICATE) {
+                            if (semantics == RequestPolicy.AUTHENTICATE) {
                                 throw new KarvlException("UPSTREAM_REDIRECT", "Karvl 登录请求发生非预期跳转");
                             }
                         } else {

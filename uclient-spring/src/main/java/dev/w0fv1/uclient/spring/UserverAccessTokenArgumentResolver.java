@@ -1,10 +1,10 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
-import dev.w0fv1.uclient.value.UserverRequestHeaders;
+import dev.w0fv1.uclient.value.UserverRequestHeader;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
-import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
+import dev.w0fv1.uclient.authorizer.AccessTokenCodec;
 import dev.w0fv1.uclient.value.eunm.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,7 +28,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
     private final Function<A, Role> roleResolver;
     private final Function<HttpServletRequest, String> secretResolver;
     private final Function<HttpServletRequest, String> audienceResolver;
-    private final AccessTokenUtils tokenUtils = new AccessTokenUtils();
+    private final AccessTokenCodec tokenUtils = new AccessTokenCodec();
     private final AccessAuthorizer authorizer = new AccessAuthorizer();
 
     public UserverAccessTokenArgumentResolver(
@@ -79,7 +79,7 @@ public final class UserverAccessTokenArgumentResolver<A extends Annotation>
         String attribute = UserverAccessTokenArgumentResolver.class.getName() + ".deviceId";
         if (request.getAttribute(attribute) instanceof String existing) return existing;
         AccessAuth normalized = AccessAuth.AnonymousAccessAuth();
-        normalized.setDeviceId(request.getHeader(UserverRequestHeaders.DEVICE_ID));
+        normalized.setDeviceId(request.getHeader(UserverRequestHeader.DEVICE_ID));
         String deviceId = normalized.getDeviceId();
         if (deviceId == null && request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {

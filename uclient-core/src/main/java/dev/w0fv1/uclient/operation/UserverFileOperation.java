@@ -3,7 +3,7 @@ package dev.w0fv1.uclient.operation;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
-import dev.w0fv1.uclient.dto.ResolveUserverFiles;
+import dev.w0fv1.uclient.dto.UserverFileResolveRequest;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverFileUpload;
 import dev.w0fv1.uclient.value.UserverUploadFileUrl;
@@ -46,7 +46,7 @@ public class UserverFileOperation {
         return context.userverApiClient().resolveFiles(
                 credential.getId(),
                 context.authHeaders(),
-                new ResolveUserverFiles(accessId, fileIds))
+                new UserverFileResolveRequest(accessId, fileIds))
                 .requireData("读取文件");
     }
 

@@ -3,7 +3,7 @@ package dev.w0fv1.uclient;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
-import dev.w0fv1.uclient.authorizer.AccessTokenUtils;
+import dev.w0fv1.uclient.authorizer.AccessTokenCodec;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
@@ -69,7 +69,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public class Userver {
-    private static final AccessTokenUtils TOKENS = new AccessTokenUtils();
+    private static final AccessTokenCodec TOKENS = new AccessTokenCodec();
     private static final AccessAuthorizer AUTHORIZER = new AccessAuthorizer();
     private final UserverContext context;
 

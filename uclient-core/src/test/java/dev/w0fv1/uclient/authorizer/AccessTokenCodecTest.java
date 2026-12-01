@@ -13,12 +13,12 @@ import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class AccessTokenUtilsTest {
+class AccessTokenCodecTest {
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private static final String SECRET = "access-token-secret";
     private static final String AUDIENCE = "userver:website:site-1";
-    private final AccessTokenUtils tokenUtils =
-            new AccessTokenUtils(Clock.fixed(NOW, ZoneOffset.UTC));
+    private final AccessTokenCodec tokenUtils =
+            new AccessTokenCodec(Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void issuedTokenRoundTripsIdentityRolesAndExpiration() {
@@ -46,7 +46,7 @@ class AccessTokenUtilsTest {
         auth.setAccessId("user-1");
         auth.setRoles(new Role[]{Role.USER});
 
-        AccessTokenUtils pastIssuer = new AccessTokenUtils(
+        AccessTokenCodec pastIssuer = new AccessTokenCodec(
                 Clock.fixed(NOW.minus(Duration.ofHours(49)), ZoneOffset.UTC));
         UserverAccessToken token = pastIssuer.issueAccessToken(
                 auth,

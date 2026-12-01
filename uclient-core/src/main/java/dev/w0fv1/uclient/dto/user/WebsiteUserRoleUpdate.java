@@ -7,14 +7,14 @@ import lombok.Data;
 import java.util.Set;
 
 @Data
-public class UpdateWebsiteUserRoles {
+public class WebsiteUserRoleUpdate {
     @NotEmpty
     private Set<Role> roles;
 
-    public UpdateWebsiteUserRoles() {
+    public WebsiteUserRoleUpdate() {
     }
 
-    public UpdateWebsiteUserRoles(Set<Role> roles) {
+    public WebsiteUserRoleUpdate(Set<Role> roles) {
         this.roles = roles;
     }
 }

@@ -26,32 +26,32 @@ import java.util.Set;
 import java.util.function.Supplier;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 
-public final class UserverSiteRoutes {
-    private UserverSiteRoutes() {
+public final class UserverSiteRouteRegistry {
+    private UserverSiteRouteRegistry() {
     }
 
     public static RouterFunction<ServerResponse> create(
             List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
         validateSites(sites);
-        Map<String, UserverSiteCallbacks> callbacks = callbacksBySite(sites, contributors);
+        Map<String, UserverSiteCallbackRegistry> callbacks = callbacksBySite(sites, contributors);
         if (sites.isEmpty()) {
             return request -> java.util.Optional.empty();
         }
         RouterFunctions.Builder routes = RouterFunctions.route();
         for (Userver site : sites) {
-            UserverSiteCallbacks siteCallbacks = callbacks.get(site.web().name());
+            UserverSiteCallbackRegistry siteCallbacks = callbacks.get(site.web().name());
             String api = site.web().apiPrefix();
             String callback = site.web().callbackPathPrefix();
             routes.GET(api + "/auth-bootstrap", request -> authBootstrap(site));
             routes.POST(api + "/track", request -> track(request, site));
             routes.PUT(api + "/notification/device", request -> notificationDevice(request, site));
             routes.DELETE(api + "/notification/device", request -> notificationDevice(request, site));
-            routes.GET(callback + "/payment", UserverSiteRoutes::ping);
-            routes.GET(callback + "/user-update", UserverSiteRoutes::ping);
-            routes.GET(callback + "/thread", UserverSiteRoutes::ping);
-            routes.GET(callback + "/mail", UserverSiteRoutes::ping);
-            routes.GET(callback + "/wallet-transfer", UserverSiteRoutes::ping);
+            routes.GET(callback + "/payment", UserverSiteRouteRegistry::ping);
+            routes.GET(callback + "/user-update", UserverSiteRouteRegistry::ping);
+            routes.GET(callback + "/thread", UserverSiteRouteRegistry::ping);
+            routes.GET(callback + "/mail", UserverSiteRouteRegistry::ping);
+            routes.GET(callback + "/wallet-transfer", UserverSiteRouteRegistry::ping);
             routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
             routes.POST(callback + "/refund", request -> refund(request, site, siteCallbacks));
             routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
@@ -75,8 +75,8 @@ public final class UserverSiteRoutes {
     private static ServerResponse notificationDevice(ServerRequest request, Userver site) {
         try {
             AccessAuth auth = UserverSiteAccessTokenArgumentResolver.authenticate(site,
-                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.ACCESS_AUTHORIZATION),
-                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeaders.DEVICE_ID),
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeader.ACCESS_AUTHORIZATION),
+                    request.headers().firstHeader(dev.w0fv1.uclient.value.UserverRequestHeader.DEVICE_ID),
                     dev.w0fv1.uclient.value.eunm.Role.USER);
             if (request.method() == org.springframework.http.HttpMethod.DELETE) {
                 String application = request.param("application").orElse("");
@@ -110,7 +110,7 @@ public final class UserverSiteRoutes {
         return ServerResponse.ok().body("success");
     }
 
-    private static ServerResponse refund(ServerRequest request, Userver site, UserverSiteCallbacks callbacks) {
+    private static ServerResponse refund(ServerRequest request, Userver site, UserverSiteCallbackRegistry callbacks) {
         ServerResponse failure = authenticate(request, site);
         if (failure != null) return failure;
         dev.w0fv1.uclient.value.UserverRefund notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
@@ -123,7 +123,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse payment(
             ServerRequest request,
             Userver site,
-            UserverSiteCallbacks callbacks) {
+            UserverSiteCallbackRegistry callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
             return authenticationFailure;
@@ -141,7 +141,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse userUpdate(
             ServerRequest request,
             Userver site,
-            UserverSiteCallbacks callbacks) {
+            UserverSiteCallbackRegistry callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
             return authenticationFailure;
@@ -158,7 +158,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse thread(
             ServerRequest request,
             Userver site,
-            UserverSiteCallbacks callbacks) {
+            UserverSiteCallbackRegistry callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
             return authenticationFailure;
@@ -176,7 +176,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse mail(
             ServerRequest request,
             Userver site,
-            UserverSiteCallbacks callbacks) {
+            UserverSiteCallbackRegistry callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
             return authenticationFailure;
@@ -194,7 +194,7 @@ public final class UserverSiteRoutes {
     private static ServerResponse walletTransfer(
             ServerRequest request,
             Userver site,
-            UserverSiteCallbacks callbacks) {
+            UserverSiteCallbackRegistry callbacks) {
         ServerResponse authenticationFailure = authenticate(request, site);
         if (authenticationFailure != null) {
             return authenticationFailure;
@@ -237,20 +237,20 @@ public final class UserverSiteRoutes {
         try {
             return request.body(type);
         } catch (Exception exception) {
-            LoggerFactory.getLogger(UserverSiteRoutes.class).warn("读取 Userver 回调请求失败 path={}", request.path(), exception);
+            LoggerFactory.getLogger(UserverSiteRouteRegistry.class).warn("读取 Userver 回调请求失败 path={}", request.path(), exception);
             return null;
         }
     }
 
-    private static Map<String, UserverSiteCallbacks> callbacksBySite(
+    private static Map<String, UserverSiteCallbackRegistry> callbacksBySite(
             List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
-        Map<String, UserverSiteCallbacks> callbacks = new LinkedHashMap<>();
+        Map<String, UserverSiteCallbackRegistry> callbacks = new LinkedHashMap<>();
         for (Userver site : sites) {
-            callbacks.put(site.web().name(), new UserverSiteCallbacks());
+            callbacks.put(site.web().name(), new UserverSiteCallbackRegistry());
         }
         for (UserverCallbackContributor contributor : contributors) {
-            UserverSiteCallbacks siteCallbacks = callbacks.get(contributor.siteName());
+            UserverSiteCallbackRegistry siteCallbacks = callbacks.get(contributor.siteName());
             if (siteCallbacks == null) {
                 throw new IllegalStateException(
                         "Userver callback contributor references unknown site: " + contributor.siteName());

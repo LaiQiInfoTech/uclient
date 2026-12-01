@@ -19,7 +19,7 @@ import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
 import dev.w0fv1.uclient.dto.PostEmailData;
 import dev.w0fv1.uclient.dto.SaveMailbox;
-import dev.w0fv1.uclient.dto.ResolveUserverFiles;
+import dev.w0fv1.uclient.dto.UserverFileResolveRequest;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.dto.SendNotification;
 import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
@@ -33,7 +33,7 @@ import dev.w0fv1.uclient.dto.rss.UserverRssArticleDetailData;
 import dev.w0fv1.uclient.dto.rss.UserverRssArticleSummaryData;
 import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
-import dev.w0fv1.uclient.dto.user.UpdateWebsiteUserRoles;
+import dev.w0fv1.uclient.dto.user.WebsiteUserRoleUpdate;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.MediaTypeEnum;
@@ -254,7 +254,7 @@ public class UserverApiClient {
         return post(config.getApiwUrl(), "/w/" + id + "/file/upload-url", headers, upload, UserverUploadFileUrl.class);
     }
 
-    public IResponse<List<UserverFileData>> resolveFiles(Long id, Map<String, String> headers, ResolveUserverFiles request) {
+    public IResponse<List<UserverFileData>> resolveFiles(Long id, Map<String, String> headers, UserverFileResolveRequest request) {
         return postList(config.getApiwUrl(), "/w/" + id + "/file/resolve", headers, request, UserverFileData.class);
     }
 
@@ -555,7 +555,7 @@ public class UserverApiClient {
             Long id,
             String accessId,
             Map<String, String> headers,
-            UpdateWebsiteUserRoles update
+            WebsiteUserRoleUpdate update
     ) {
         return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/role", headers, update, Void.class);
     }

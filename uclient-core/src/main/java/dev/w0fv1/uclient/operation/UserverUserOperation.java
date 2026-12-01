@@ -2,7 +2,7 @@ package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
-import dev.w0fv1.uclient.dto.user.UpdateWebsiteUserRoles;
+import dev.w0fv1.uclient.dto.user.WebsiteUserRoleUpdate;
 import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.Result;
@@ -103,7 +103,7 @@ public class UserverUserOperation {
                 credential.getId(),
                 accessId,
                 context.authHeaders(),
-                new UpdateWebsiteUserRoles(roles)
+                new WebsiteUserRoleUpdate(roles)
         );
         return response.toResult("设置网站用户角色");
     }

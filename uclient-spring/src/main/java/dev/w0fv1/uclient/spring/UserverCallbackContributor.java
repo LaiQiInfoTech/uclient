@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 
 public record UserverCallbackContributor(
         String siteName,
-        Consumer<UserverSiteCallbacks> contribution) {
+        Consumer<UserverSiteCallbackRegistry> contribution) {
 
     public UserverCallbackContributor {
         if (siteName == null || siteName.isBlank()) {
@@ -16,7 +16,7 @@ public record UserverCallbackContributor(
 
     public static UserverCallbackContributor forSite(
             String siteName,
-            Consumer<UserverSiteCallbacks> contribution) {
+            Consumer<UserverSiteCallbackRegistry> contribution) {
         return new UserverCallbackContributor(siteName, contribution);
     }
 }

@@ -2,28 +2,29 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
-import dev.w0fv1.uclient.value.UserverRequestHeaders;
+import dev.w0fv1.uclient.value.UserverRequestHeader;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
-import java.io.Serializable;
 import java.net.URI;
 import java.util.Objects;
 import java.util.Set;
 
 public final class UserverHttpSession {
-    private static final String PREFIX = UserverHttpSession.class.getName() + ".";
+    private static final String USERVER_TOKEN_PREFIX = UserverHttpSession.class.getName() + ":userver:";
+    private static final String ACCESS_TOKEN_PREFIX = UserverHttpSession.class.getName() + ":access:";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     private UserverHttpSession() {}
 
-    public record Tokens(String userverToken, String accessToken) implements Serializable {}
+    public record TokenPair(String userverToken, String accessToken) {}
 
-    public static void save(HttpServletRequest request, String audience, Tokens tokens) {
+    public static void save(HttpServletRequest request, String audience, TokenPair tokens) {
         Objects.requireNonNull(audience);
         Objects.requireNonNull(tokens);
         HttpSession session = request.getSession(true);
         request.changeSessionId();
-        session.setAttribute(PREFIX + audience, tokens);
+        session.setAttribute(USERVER_TOKEN_PREFIX + audience, tokens.userverToken());
+        session.setAttribute(ACCESS_TOKEN_PREFIX + audience, tokens.accessToken());
     }
 
     public static void clear(HttpServletRequest request, String audience) {
@@ -31,7 +32,10 @@ public final class UserverHttpSession {
     }
 
     public static void clear(HttpSession session, String audience) {
-        if (session != null) session.removeAttribute(PREFIX + Objects.requireNonNull(audience));
+        if (session == null) return;
+        Objects.requireNonNull(audience);
+        session.removeAttribute(USERVER_TOKEN_PREFIX + audience);
+        session.removeAttribute(ACCESS_TOKEN_PREFIX + audience);
     }
 
     public static String userverToken(HttpServletRequest request, String audience) {
@@ -39,16 +43,16 @@ public final class UserverHttpSession {
     }
 
     public static String accessToken(HttpServletRequest request, String audience) {
-        return resolve(request, audience, UserverRequestHeaders.ACCESS_AUTHORIZATION, false);
+        return resolve(request, audience, UserverRequestHeader.ACCESS_AUTHORIZATION, false);
     }
 
     private static String resolve(HttpServletRequest request, String audience, String header, boolean userver) {
         String explicit = request.getHeader(header);
         if (explicit != null) return explicit;
         HttpSession session = request.getSession(false);
-        if (session == null || audience == null || !(session.getAttribute(PREFIX + audience) instanceof Tokens tokens)) return null;
-        String token = userver ? tokens.userverToken() : tokens.accessToken();
-        if (token != null && !SAFE_METHODS.contains(request.getMethod())) requireSameOrigin(request);
+        String prefix = userver ? USERVER_TOKEN_PREFIX : ACCESS_TOKEN_PREFIX;
+        if (session == null || audience == null || !(session.getAttribute(prefix + audience) instanceof String token)) return null;
+        if (!SAFE_METHODS.contains(request.getMethod())) requireSameOrigin(request);
         return token;
     }
 
