@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient;
 
+import dev.w0fv1.uclient.value.UserverSiteCredentials;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import okhttp3.HttpUrl;
 import org.apache.commons.lang3.StringUtils;
@@ -8,10 +9,13 @@ import org.apache.commons.lang3.Strings;
 import java.io.Serializable;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 public final class UserverConfig implements Serializable {
     private final UserverWebsiteCredential websiteCredential;
     private final String userTokenSecret;
+    private transient volatile Supplier<UserverSiteCredentials> credentialsSupplier;
+    private volatile UserverSiteCredentials resolvedCredentials;
     private final String protocol;
     private final String baseUrl;
     private final HttpUrl host;
@@ -28,6 +32,10 @@ public final class UserverConfig implements Serializable {
         }
         this.websiteCredential = builder.websiteCredential;
         this.userTokenSecret = StringUtils.trimToNull(builder.userTokenSecret);
+        this.credentialsSupplier = builder.credentialsSupplier;
+        if (credentialsSupplier != null && (websiteCredential != null || userTokenSecret != null)) {
+            throw new IllegalArgumentException("Choose either supplied or explicit Userver site credentials");
+        }
         this.protocol = Objects.requireNonNull(StringUtils.trimToNull(builder.protocol), "protocol is required");
         this.baseUrl = Objects.requireNonNull(StringUtils.trimToNull(builder.baseUrl), "baseUrl is required");
         this.host = HttpUrl.parse(protocol + "://" + baseUrl);
@@ -76,11 +84,25 @@ public final class UserverConfig implements Serializable {
     }
 
     public UserverWebsiteCredential getWebsiteCredential() {
-        return websiteCredential;
+        UserverSiteCredentials credentials = resolveCredentials();
+        return credentials == null ? websiteCredential : credentials.websiteCredential();
     }
 
     public String getUserTokenSecret() {
-        return userTokenSecret;
+        UserverSiteCredentials credentials = resolveCredentials();
+        return credentials == null ? userTokenSecret : credentials.userTokenSecret();
+    }
+
+    private UserverSiteCredentials resolveCredentials() {
+        if (credentialsSupplier != null) {
+            synchronized (this) {
+                if (credentialsSupplier != null) {
+                    resolvedCredentials = Objects.requireNonNull(credentialsSupplier.get(), "Userver site credentials are required");
+                    credentialsSupplier = null;
+                }
+            }
+        }
+        return resolvedCredentials;
     }
 
     public String getProtocol() {
@@ -129,7 +151,7 @@ public final class UserverConfig implements Serializable {
     }
 
     public void requireWebsiteCredential(String siteName) {
-        if (websiteCredential == null || userTokenSecret == null) {
+        if (credentialsSupplier == null && resolvedCredentials == null && (websiteCredential == null || userTokenSecret == null)) {
             throw new IllegalStateException(siteName + " userver credential is incomplete");
         }
     }
@@ -137,6 +159,7 @@ public final class UserverConfig implements Serializable {
     public static final class Builder {
         private UserverWebsiteCredential websiteCredential;
         private String userTokenSecret;
+        private Supplier<UserverSiteCredentials> credentialsSupplier;
         private String protocol = "https";
         private String baseUrl;
         private String apiUrl;
@@ -153,6 +176,11 @@ public final class UserverConfig implements Serializable {
 
         public Builder userTokenSecret(String userTokenSecret) {
             this.userTokenSecret = userTokenSecret;
+            return this;
+        }
+
+        public Builder credentialsSupplier(Supplier<UserverSiteCredentials> credentialsSupplier) {
+            this.credentialsSupplier = Objects.requireNonNull(credentialsSupplier, "credentialsSupplier is required");
             return this;
         }
 

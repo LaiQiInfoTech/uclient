@@ -1,12 +1,15 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.Userver;
+import dev.w0fv1.uclient.UserverConfig;
 
+import dev.w0fv1.uclient.value.UserverSiteCredentials;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,6 +45,47 @@ class UserverFactoryTest {
 
         assertThat(site.web().apiPrefix()).isEqualTo("/api/userver");
         assertThat(site.web().callbackPathPrefix()).isEqualTo("/userver/callback");
+    }
+
+    @Test
+    void routeMetadataIsAvailableBeforeRemoteSiteCredentialsAreResolved() {
+        AtomicInteger registrations = new AtomicInteger();
+        UserverConfig config = factory.config().credentialsSupplier(() -> {
+            registrations.incrementAndGet();
+            return new UserverSiteCredentials(credential, "token-secret");
+        }).build();
+        Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/api/userver")
+                .callbackPathPrefix("/userver/callback")
+                .build();
+
+        assertThat(site.web().apiPrefix()).isEqualTo("/api/userver");
+        assertThat(site.web().callbackPathPrefix()).isEqualTo("/userver/callback");
+        assertThat(registrations).hasValue(0);
+        assertThat(site.config().getWebsiteCredential()).isSameAs(credential);
+        assertThat(site.config().getUserTokenSecret()).isEqualTo("token-secret");
+        assertThat(registrations).hasValue(1);
+    }
+
+    @Test
+    void unsuccessfulRegistrationDoesNotStorePartialCredentials() {
+        AtomicInteger registrations = new AtomicInteger();
+        UserverConfig config = factory.config().credentialsSupplier(() -> {
+            if (registrations.incrementAndGet() == 1) {
+                throw new IllegalStateException("Userver is not ready");
+            }
+            return new UserverSiteCredentials(credential, "token-secret");
+        }).build();
+        Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/api/userver")
+                .callbackPathPrefix("/userver/callback")
+                .build();
+
+        assertThatThrownBy(() -> site.config().getWebsiteCredential())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Userver is not ready");
+        assertThat(site.config().getUserTokenSecret()).isEqualTo("token-secret");
+        assertThat(registrations).hasValue(2);
     }
 
     @Test

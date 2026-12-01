@@ -10,12 +10,10 @@ import java.util.Objects;
 public class UserverContext {
     private final UserverConfig userverConfig;
     private final UserverApiClient userverApiClient;
-    private final UserverWebsiteCredential websiteCredential;
 
     public UserverContext(UserverConfig userverConfig, UserverApiClient userverApiClient) {
         this.userverConfig = Objects.requireNonNull(userverConfig, "userverConfig is required");
         this.userverApiClient = Objects.requireNonNull(userverApiClient, "userverApiClient is required");
-        this.websiteCredential = userverConfig.getWebsiteCredential();
     }
 
     public UserverConfig userverConfig() {
@@ -31,6 +29,7 @@ public class UserverContext {
     }
 
     public UserverWebsiteCredential websiteCredential() {
+        UserverWebsiteCredential websiteCredential = userverConfig.getWebsiteCredential();
         if (websiteCredential == null) throw new IllegalStateException("Bind a website credential before using site APIs");
         return websiteCredential;
     }
