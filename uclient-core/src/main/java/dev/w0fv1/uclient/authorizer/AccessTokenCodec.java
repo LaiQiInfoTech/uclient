@@ -19,14 +19,14 @@ import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.Objects;
 
-public class AccessTokenUtils {
+public class AccessTokenCodec {
     private final Clock clock;
 
-    public AccessTokenUtils() {
+    public AccessTokenCodec() {
         this(Clock.systemUTC());
     }
 
-    public AccessTokenUtils(Clock clock) {
+    public AccessTokenCodec(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
@@ -103,7 +103,7 @@ public class AccessTokenUtils {
             auth.setRoles(new Role[]{Role.ANONYMOUS});
             auth.setStatus(AuthStatus.INVALID);
         } catch (Exception exception) {
-            LoggerFactory.getLogger(AccessTokenUtils.class).warn("解析访问身份失败", exception);
+            LoggerFactory.getLogger(AccessTokenCodec.class).warn("解析访问身份失败", exception);
             auth.setRoles(new Role[]{Role.ANONYMOUS});
             auth.setStatus(AuthStatus.INVALID);
 

@@ -86,7 +86,7 @@ class UserverSiteAccessTokenArgumentResolverTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apim/action");
         request.addHeader("Origin", "http://localhost");
         UserverHttpSession.save(request, UserverTokenAudience.website("regen-uuid"),
-                new UserverHttpSession.Tokens(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
+                new UserverHttpSession.TokenPair(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
 
         AccessAuth auth = resolver.resolveArgument(
                 parameter("regenAdmin"), null, new ServletWebRequest(request), null);
@@ -100,14 +100,14 @@ class UserverSiteAccessTokenArgumentResolverTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apim/action");
         request.addHeader("Origin", "https://other.example");
         UserverHttpSession.save(request, UserverTokenAudience.website("nfirco-uuid"),
-                new UserverHttpSession.Tokens(null, token("nfirco-secret", "nfirco-uuid", Role.ADMIN)));
+                new UserverHttpSession.TokenPair(null, token("nfirco-secret", "nfirco-uuid", Role.ADMIN)));
 
         assertThatThrownBy(() -> resolver.resolveArgument(
                 parameter("regenAdmin"), null, new ServletWebRequest(request), null))
                 .isInstanceOf(AccessControlException.class);
 
         UserverHttpSession.save(request, UserverTokenAudience.website("regen-uuid"),
-                new UserverHttpSession.Tokens(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
+                new UserverHttpSession.TokenPair(null, token("regen-secret", "regen-uuid", Role.ADMIN)));
         assertThatThrownBy(() -> resolver.resolveArgument(
                 parameter("regenAdmin"), null, new ServletWebRequest(request), null))
                 .isInstanceOf(AccessControlException.class);
@@ -118,8 +118,8 @@ class UserverSiteAccessTokenArgumentResolverTest {
         MockHttpServletRequest login = new MockHttpServletRequest();
         String audience = UserverTokenAudience.website("regen-uuid");
         String otherAudience = UserverTokenAudience.website("nfirco-uuid");
-        UserverHttpSession.save(login, audience, new UserverHttpSession.Tokens("previous-user-token", null));
-        UserverHttpSession.save(login, otherAudience, new UserverHttpSession.Tokens("another-site-token", null));
+        UserverHttpSession.save(login, audience, new UserverHttpSession.TokenPair("previous-user-token", null));
+        UserverHttpSession.save(login, otherAudience, new UserverHttpSession.TokenPair("another-site-token", null));
         String sessionId = login.getSession().getId();
         login.addHeader("Authorization", "Basic dXNlcjpwYXNz");
 
@@ -198,8 +198,8 @@ class UserverSiteAccessTokenArgumentResolverTest {
         String expiredToken = token("regen-secret", "regen-uuid", Instant.now().minusSeconds(3600), Role.USER);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/public");
         request.addHeader("Userver-Device-Id", "device-1");
-        UserverHttpSession.save(request, audience, new UserverHttpSession.Tokens(null, expiredToken));
-        UserverHttpSession.save(request, otherAudience, new UserverHttpSession.Tokens("other-site-token", null));
+        UserverHttpSession.save(request, audience, new UserverHttpSession.TokenPair(null, expiredToken));
+        UserverHttpSession.save(request, otherAudience, new UserverHttpSession.TokenPair("other-site-token", null));
 
         assertThatThrownBy(() -> resolver.resolveArgument(parameter("regenUser"), null, new ServletWebRequest(request), null))
                 .isInstanceOfSatisfying(AccessControlException.class, error -> assertThat(error.getResult()).isEqualTo(AuthResult.EXPIRED));

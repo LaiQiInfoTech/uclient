@@ -6,7 +6,7 @@ import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverLoginData;
-import dev.w0fv1.uclient.value.UserverRequestHeaders;
+import dev.w0fv1.uclient.value.UserverRequestHeader;
 import dev.w0fv1.uclient.value.UserverTokenAudience;
 import dev.w0fv1.uclient.value.eunm.Role;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,7 +60,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
         }
 
-        String token = webRequest.getHeader(UserverRequestHeaders.ACCESS_AUTHORIZATION);
+        String token = webRequest.getHeader(UserverRequestHeader.ACCESS_AUTHORIZATION);
         String basicAuthorization = webRequest.getHeader("Authorization");
         if (token != null && token.isBlank() || basicAuthorization != null && basicAuthorization.isBlank()) {
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
@@ -105,7 +105,7 @@ public final class UserverSiteAccessTokenArgumentResolver implements HandlerMeth
             throw new AccessControlException(AccessAuthorizer.AuthResult.INVALID);
         }
         String audience = UserverTokenAudience.website(access.site().config().getWebsiteCredential().getUuid());
-        UserverHttpSession.save(request, audience, new UserverHttpSession.Tokens(null, access.token()));
+        UserverHttpSession.save(request, audience, new UserverHttpSession.TokenPair(null, access.token()));
     }
 
     record ResolvedAccess(Userver site, AccessAuth auth, String token) {}

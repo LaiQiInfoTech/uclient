@@ -2,7 +2,7 @@ package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.authorizer.AccessAuthorizer;
 import dev.w0fv1.uclient.authorizer.AccessControlException;
-import dev.w0fv1.uclient.value.UserverRequestHeaders;
+import dev.w0fv1.uclient.value.UserverRequestHeader;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
@@ -16,9 +16,9 @@ public final class UserverHttpSession {
 
     private UserverHttpSession() {}
 
-    public record Tokens(String userverToken, String accessToken) implements Serializable {}
+    public record TokenPair(String userverToken, String accessToken) implements Serializable {}
 
-    public static void save(HttpServletRequest request, String audience, Tokens tokens) {
+    public static void save(HttpServletRequest request, String audience, TokenPair tokens) {
         Objects.requireNonNull(audience);
         Objects.requireNonNull(tokens);
         HttpSession session = request.getSession(true);
@@ -39,14 +39,14 @@ public final class UserverHttpSession {
     }
 
     public static String accessToken(HttpServletRequest request, String audience) {
-        return resolve(request, audience, UserverRequestHeaders.ACCESS_AUTHORIZATION, false);
+        return resolve(request, audience, UserverRequestHeader.ACCESS_AUTHORIZATION, false);
     }
 
     private static String resolve(HttpServletRequest request, String audience, String header, boolean userver) {
         String explicit = request.getHeader(header);
         if (explicit != null) return explicit;
         HttpSession session = request.getSession(false);
-        if (session == null || audience == null || !(session.getAttribute(PREFIX + audience) instanceof Tokens tokens)) return null;
+        if (session == null || audience == null || !(session.getAttribute(PREFIX + audience) instanceof TokenPair tokens)) return null;
         String token = userver ? tokens.userverToken() : tokens.accessToken();
         if (token != null && !SAFE_METHODS.contains(request.getMethod())) requireSameOrigin(request);
         return token;

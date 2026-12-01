@@ -1,6 +1,6 @@
 package dev.w0fv1.uclient;
 
-import dev.w0fv1.uclient.value.UserverSiteCredentials;
+import dev.w0fv1.uclient.value.UserverSiteCredential;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import okhttp3.HttpUrl;
 import org.apache.commons.lang3.StringUtils;
@@ -14,8 +14,8 @@ import java.util.function.Supplier;
 public final class UserverConfig implements Serializable {
     private final UserverWebsiteCredential websiteCredential;
     private final String userTokenSecret;
-    private transient volatile Supplier<UserverSiteCredentials> credentialsSupplier;
-    private volatile UserverSiteCredentials resolvedCredentials;
+    private transient volatile Supplier<UserverSiteCredential> credentialsSupplier;
+    private volatile UserverSiteCredential resolvedCredentials;
     private final String protocol;
     private final String baseUrl;
     private final HttpUrl host;
@@ -84,16 +84,16 @@ public final class UserverConfig implements Serializable {
     }
 
     public UserverWebsiteCredential getWebsiteCredential() {
-        UserverSiteCredentials credentials = resolveCredentials();
+        UserverSiteCredential credentials = resolveCredentials();
         return credentials == null ? websiteCredential : credentials.websiteCredential();
     }
 
     public String getUserTokenSecret() {
-        UserverSiteCredentials credentials = resolveCredentials();
+        UserverSiteCredential credentials = resolveCredentials();
         return credentials == null ? userTokenSecret : credentials.userTokenSecret();
     }
 
-    private UserverSiteCredentials resolveCredentials() {
+    private UserverSiteCredential resolveCredentials() {
         if (credentialsSupplier != null) {
             synchronized (this) {
                 if (credentialsSupplier != null) {
@@ -159,7 +159,7 @@ public final class UserverConfig implements Serializable {
     public static final class Builder {
         private UserverWebsiteCredential websiteCredential;
         private String userTokenSecret;
-        private Supplier<UserverSiteCredentials> credentialsSupplier;
+        private Supplier<UserverSiteCredential> credentialsSupplier;
         private String protocol = "https";
         private String baseUrl;
         private String apiUrl;
@@ -179,7 +179,7 @@ public final class UserverConfig implements Serializable {
             return this;
         }
 
-        public Builder credentialsSupplier(Supplier<UserverSiteCredentials> credentialsSupplier) {
+        public Builder credentialsSupplier(Supplier<UserverSiteCredential> credentialsSupplier) {
             this.credentialsSupplier = Objects.requireNonNull(credentialsSupplier, "credentialsSupplier is required");
             return this;
         }

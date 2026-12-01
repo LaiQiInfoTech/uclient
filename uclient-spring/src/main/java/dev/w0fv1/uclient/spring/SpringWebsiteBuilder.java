@@ -126,22 +126,22 @@ public final class SpringWebsiteBuilder {
         public void addAtt(String accessId, ResponseAttachment attachment) {
             String key = cacheKey(accessId);
             Objects.requireNonNull(attachment, "attachment is required");
-            PendingResponseAttachments pending = responseAttachmentCache.get(
+            PendingResponseAttachmentBatch pending = responseAttachmentCache.get(
                     key,
-                    PendingResponseAttachments.class);
+                    PendingResponseAttachmentBatch.class);
             List<ResponseAttachment> attachments = new ArrayList<>();
             if (pending != null) {
                 attachments.addAll(pending.attachments());
             }
             attachments.add(attachment);
-            responseAttachmentCache.put(key, new PendingResponseAttachments(attachments));
+            responseAttachmentCache.put(key, new PendingResponseAttachmentBatch(attachments));
         }
 
         public List<ResponseAttachment> takeAtt(String accessId) {
             String key = cacheKey(accessId);
-            PendingResponseAttachments pending = responseAttachmentCache.get(
+            PendingResponseAttachmentBatch pending = responseAttachmentCache.get(
                     key,
-                    PendingResponseAttachments.class);
+                    PendingResponseAttachmentBatch.class);
             if (pending == null) {
                 return List.of();
             }

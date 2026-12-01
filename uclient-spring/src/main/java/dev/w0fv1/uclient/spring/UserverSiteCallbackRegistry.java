@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
-public final class UserverSiteCallbacks {
+public final class UserverSiteCallbackRegistry {
     private Function<dev.w0fv1.uclient.value.UserverRefund, Result<Void>> refund;
     private Function<UserverPaymentNotify, Result<Void>> payment;
 

@@ -3,9 +3,9 @@ package dev.w0fv1.uclient.value;
 import java.io.Serializable;
 import org.apache.commons.lang3.StringUtils;
 
-public record UserverSiteCredentials(UserverWebsiteCredential websiteCredential, String userTokenSecret)
+public record UserverSiteCredential(UserverWebsiteCredential websiteCredential, String userTokenSecret)
         implements Serializable {
-    public UserverSiteCredentials {
+    public UserverSiteCredential {
         userTokenSecret = StringUtils.trimToNull(userTokenSecret);
         if (websiteCredential == null || !websiteCredential.isValid() || userTokenSecret == null) {
             throw new IllegalArgumentException("Userver site credentials are incomplete");
@@ -14,6 +14,6 @@ public record UserverSiteCredentials(UserverWebsiteCredential websiteCredential,
 
     @Override
     public String toString() {
-        return "UserverSiteCredentials[redacted]";
+        return "UserverSiteCredential[redacted]";
     }
 }

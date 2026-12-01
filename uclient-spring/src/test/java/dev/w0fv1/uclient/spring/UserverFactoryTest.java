@@ -3,7 +3,7 @@ package dev.w0fv1.uclient.spring;
 import dev.w0fv1.uclient.Userver;
 import dev.w0fv1.uclient.UserverConfig;
 
-import dev.w0fv1.uclient.value.UserverSiteCredentials;
+import dev.w0fv1.uclient.value.UserverSiteCredential;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -52,7 +52,7 @@ class UserverFactoryTest {
         AtomicInteger registrations = new AtomicInteger();
         UserverConfig config = factory.config().credentialsSupplier(() -> {
             registrations.incrementAndGet();
-            return new UserverSiteCredentials(credential, "token-secret");
+            return new UserverSiteCredential(credential, "token-secret");
         }).build();
         Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
                 .apiPrefix("/api/userver")
@@ -74,7 +74,7 @@ class UserverFactoryTest {
             if (registrations.incrementAndGet() == 1) {
                 throw new IllegalStateException("Userver is not ready");
             }
-            return new UserverSiteCredentials(credential, "token-secret");
+            return new UserverSiteCredential(credential, "token-secret");
         }).build();
         Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
                 .apiPrefix("/api/userver")

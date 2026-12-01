@@ -35,10 +35,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class UserverSiteRoutesTest {
+class UserverSiteRouteRegistryTest {
     @Test
     void registersNoRoutesWhenThereAreNoWebClients() throws Exception {
-        MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(List.of(), List.of())).build()
+        MockMvcBuilders.routerFunctions(UserverSiteRouteRegistry.create(List.of(), List.of())).build()
                 .perform(get("/api/alpha/userver/auth-bootstrap"))
                 .andExpect(status().isNotFound());
     }
@@ -76,7 +76,7 @@ class UserverSiteRoutesTest {
                 org.mockito.ArgumentMatchers.eq("alice"), org.mockito.ArgumentMatchers.eq(device))).thenReturn(IResponse.success());
         dev.w0fv1.uclient.authorizer.AccessAuth auth = new dev.w0fv1.uclient.authorizer.AccessAuth("alice", java.util.Set.of(dev.w0fv1.uclient.value.eunm.Role.USER),
                 dev.w0fv1.uclient.value.eunm.AuthStatus.NORMAL);
-        dev.w0fv1.uclient.authorizer.AccessTokenUtils tokens = new dev.w0fv1.uclient.authorizer.AccessTokenUtils();
+        dev.w0fv1.uclient.authorizer.AccessTokenCodec tokens = new dev.w0fv1.uclient.authorizer.AccessTokenCodec();
         String audience = dev.w0fv1.uclient.value.UserverTokenAudience.website("alpha-uuid");
         String token = tokens.issueAccessToken(auth, audience, "token-alpha-secret", java.time.Duration.ofHours(1)).getAccessToken();
         MockMvc mvc = mvc(List.of(site), List.of());
@@ -317,13 +317,13 @@ class UserverSiteRoutesTest {
                 .publicUserverOrigin("https://accounts.example.com")
                 .build();
 
-        assertThatThrownBy(() -> UserverSiteRoutes.create(List.of(first, duplicate), List.of()))
+        assertThatThrownBy(() -> UserverSiteRouteRegistry.create(List.of(first, duplicate), List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Duplicate userver site apiPrefix");
     }
 
     private MockMvc mvc(List<Userver> sites, List<UserverCallbackContributor> contributors) {
-        return MockMvcBuilders.routerFunctions(UserverSiteRoutes.create(sites, contributors)).build();
+        return MockMvcBuilders.routerFunctions(UserverSiteRouteRegistry.create(sites, contributors)).build();
     }
 
     private Userver site(String name, Long id, String uuid, String secret) {

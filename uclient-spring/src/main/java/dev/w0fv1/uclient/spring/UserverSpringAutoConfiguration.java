@@ -49,15 +49,15 @@ public class UserverSpringAutoConfiguration {
                 cacheManager);
     }
 
-    record WebSites(List<Userver> clients) {}
+    record SiteClientRegistry(List<Userver> clients) {}
 
     @Bean
-    WebSites userverWebSites(List<Userver> clients) {
-        return new WebSites(clients.stream().filter(UserverWeb.class::isInstance).toList());
+    SiteClientRegistry userverWebSites(List<Userver> clients) {
+        return new SiteClientRegistry(clients.stream().filter(UserverWeb.class::isInstance).toList());
     }
 
     @Bean
-    public WebMvcConfigurer userverSiteWebMvcConfigurer(WebSites sites) {
+    public WebMvcConfigurer userverSiteWebMvcConfigurer(SiteClientRegistry sites) {
         UserverSiteAccessTokenArgumentResolver resolver =
                 new UserverSiteAccessTokenArgumentResolver(sites.clients());
         return new WebMvcConfigurer() {
@@ -70,7 +70,7 @@ public class UserverSpringAutoConfiguration {
 
     @Bean
     public SmartInitializingSingleton userverAccessSiteValidator(
-            WebSites sites,
+            SiteClientRegistry sites,
             @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping) {
         return new UserverAccessSiteValidator(sites.clients(), handlerMapping);
     }
@@ -82,9 +82,9 @@ public class UserverSpringAutoConfiguration {
 
     @Bean
     public RouterFunction<ServerResponse> userverSiteRoutes(
-            WebSites sites,
+            SiteClientRegistry sites,
             List<UserverCallbackContributor> contributors) {
-        return UserverSiteRoutes.create(sites.clients(), contributors);
+        return UserverSiteRouteRegistry.create(sites.clients(), contributors);
     }
 
     @Bean
