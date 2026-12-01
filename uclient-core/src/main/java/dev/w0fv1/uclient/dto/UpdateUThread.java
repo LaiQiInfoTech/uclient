@@ -8,6 +8,9 @@ import lombok.Data;
 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
 @Data
 public class UpdateUThread {
+    @Size(max = 255)
+    private String key;
+
     @Size(max = 256)
     private String title;
 

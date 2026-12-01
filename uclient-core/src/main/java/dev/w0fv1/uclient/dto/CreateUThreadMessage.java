@@ -1,11 +1,15 @@
 package dev.w0fv1.uclient.dto;
 
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
 public class CreateUThreadMessage {
+    @Size(max = 255)
+    private String key;
+
     private String content;
 
     private String accessId;

@@ -9,6 +9,9 @@ import java.util.List;
 
 @Data
 public class UpdateUThreadSection {
+    @Size(max = 255)
+    private String key;
+
     @Size(max = 128)
     private String name;
 

@@ -8,6 +8,9 @@ import java.util.List;
 
 @Data
 public class CreateDirectUThread {
+    @Size(max = 255)
+    private String key;
+
     @NotBlank
     @Size(max = 256)
     private String title;

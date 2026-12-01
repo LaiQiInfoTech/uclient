@@ -21,6 +21,8 @@ public class CreatePayment {
     @NotBlank
     @Size(max = 256)
     private String orderId;
+    @Size(max = 255)
+    private String key;
     @NotNull
     private PaymentTerm paymentTerm = PaymentTerm.SHORT;
     @Size(max = 2048)

@@ -10,6 +10,7 @@ import java.util.List;
 public class UThreadMessageData {
     private Long id;
     private String uuid;
+    private String key;
     private Long websiteId;
     private String threadUuid;
     private String content;

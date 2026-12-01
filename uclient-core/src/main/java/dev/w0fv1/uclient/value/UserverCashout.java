@@ -22,4 +22,6 @@ public class UserverCashout {
     private OffsetDateTime createdTime;
     private OffsetDateTime processingTime;
     private OffsetDateTime completedTime;
+    private String key;
+    private OffsetDateTime updatedTime;
 }

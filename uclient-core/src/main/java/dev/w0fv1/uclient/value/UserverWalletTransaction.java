@@ -22,4 +22,6 @@ public class UserverWalletTransaction {
     private String title;
     private String description;
     private OffsetDateTime createdTime;
+    private String key;
+    private OffsetDateTime updatedTime;
 }

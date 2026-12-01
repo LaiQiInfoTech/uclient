@@ -11,6 +11,7 @@ import java.util.List;
 public class UThreadSectionData {
     private Long id;
     private String uuid;
+    private String key;
     private Long websiteId;
     private String name;
     private Integer sortOrder;
