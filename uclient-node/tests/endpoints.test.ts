@@ -662,7 +662,7 @@ const cases: EndpointCase[] = [
     name: "admin get stats",
     call: (u) => u.admin.getStats("Bearer admin"),
     method: "GET",
-    path: "/apim/userver/stats",
+    path: "/apim/userver/statistic",
     headers: { authorization: "Bearer admin" },
     siteHeaders: false,
   },

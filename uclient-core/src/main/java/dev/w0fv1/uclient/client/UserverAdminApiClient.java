@@ -46,7 +46,7 @@ public class UserverAdminApiClient {
     }
 
     public IResponse<UserverStatsData> getStats(String authorization) {
-        return request("GET", "/userver/stats", authorization, null, UserverStatsData.class);
+        return request("GET", "/userver/statistic", authorization, null, UserverStatsData.class);
     }
 
     private <T> IResponse<T> request(String method, String path, String authorization, Object body, Class<T> dataType) {

@@ -20,7 +20,7 @@ export class AdminResource {
 
   getStats(authorization: string): Promise<Result<UserverStatsData>> {
     return this.http
-      .apim<UserverStatsData>("GET", "/userver/stats", { headers: authorizationHeaders(authorization) })
+      .apim<UserverStatsData>("GET", "/userver/statistic", { headers: authorizationHeaders(authorization) })
       .then((response) => requireData(response, "读取统计"));
   }
 }
