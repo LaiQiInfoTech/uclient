@@ -65,7 +65,10 @@ import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import dev.w0fv1.uclient.value.UserverCashout;
 import dev.w0fv1.uclient.value.UserverCashoutPage;
 import dev.w0fv1.uclient.value.eunm.Status;
+import dev.w0fv1.uclient.value.QrCodeOptions;
 import okhttp3.HttpUrl;
+import okhttp3.MediaType;
+import okhttp3.ResponseBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import dev.w0fv1.uclient.dto.question.AnswerInput;
@@ -79,9 +82,37 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class UserverApiClient {
+    public HttpUrl qrCodeUrl(String content, QrCodeOptions options) {
+        if (content == null || content.isBlank()) {
+            throw new IllegalArgumentException("QR code content is required");
+        }
+        return HttpUrl.get(config.getApiUrl()).newBuilder().addPathSegment("qrcode.png")
+                .addQueryParameter("content", content)
+                .addQueryParameter("style", options.style().name().toLowerCase(Locale.ROOT))
+                .addQueryParameter("background", options.background().name().toLowerCase(Locale.ROOT)).build();
+    }
+
+    public byte[] generateQrCode(String content, QrCodeOptions options) {
+        Request request = new Request.Builder().url(qrCodeUrl(content, options)).header("Accept", "image/png").build();
+        try (Response response = httpClient.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IllegalStateException("QR code request failed with HTTP " + response.code());
+            }
+            ResponseBody body = response.body();
+            MediaType type = body == null ? null : body.contentType();
+            if (type == null || !"image".equals(type.type()) || !"png".equals(type.subtype())) {
+                throw new IllegalStateException("Expected an image/png response");
+            }
+            return body.bytes();
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException("Cannot download QR code", failure);
+        }
+    }
+
     public <T> IResponse<T> platformRequest(Long id, Map<String, String> headers, String path,
             Object body, tools.jackson.core.type.TypeReference<T> responseType) {
         JavaType type = objectMapper.getTypeFactory().constructType(responseType);

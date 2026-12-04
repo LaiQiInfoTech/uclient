@@ -60,9 +60,21 @@ await userver.thread.create({
 await userver.mail.send({ to: ['owner@example.com'], subject: 'New message', content: '...' })
 ```
 
+## Public QR codes
+
+The public QR endpoint uses `baseUrl` and works without website credentials. The SDK requests A2 by default. The server uses an opaque background unless you request transparency.
+
+```ts
+const userver = new Userver({ baseUrl: 'https://userver.example.com' })
+const imageUrl = userver.qrCodeUrl('Hello', { style: 'a2', background: 'transparent' })
+const png = await userver.generateQrCode('Hello', { style: 'a1' })
+```
+
+`qrCodeUrl` returns a URL for displaying the image. `generateQrCode` returns the PNG as a `Uint8Array` using the configured fetch implementation and timeout. Both methods require non-blank content. The fetch rejects on request failure or a non-PNG response.
+
 ## Results
 
-Every call resolves to `Result<T>` and never throws for transport or business failures. Invalid configuration throws.
+Resource calls returning `Result<T>` resolve transport and business failures through the result envelope. Invalid configuration throws.
 
 ```ts
 interface Result<T> {
@@ -82,9 +94,9 @@ interface Result<T> {
 | Field | Required | Description |
 | --- | --- | --- |
 | `baseUrl` | yes | Userver origin, no path/query/hash |
-| `website.id` | yes | Site id used in `/apiw/w/{id}` |
-| `website.uuid` | yes | Site UUID used for callback verification |
-| `website.secret` | yes | Site API Key sent as `Authorization: Bearer <key>` |
+| `website.id` | for site APIs | Site id used in `/apiw/w/{id}` |
+| `website.uuid` | for site APIs | Site UUID used for callback verification |
+| `website.secret` | for site APIs | Site API Key sent as `Authorization: Bearer <key>` |
 | `timeoutMs` | no | Per-request timeout, default `30000` |
 | `fetch` | no | Custom fetch implementation |
 | `apiwUrl` / `apimUrl` | no | Override derived API roots |

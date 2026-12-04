@@ -32,3 +32,17 @@ const wallet = await response.json()
 接入示例见 [Mfirco 客户端](../../mfirco/src/client.ts)。构建和校验命令见 [package.json](package.json)，运行时、认证与通知测试位于 [tests](tests)。
 
 文章阅读使用 `auth.buildArticleLink(uuid)` 生成地址，或 `await auth.openArticle(uuid)` 携带已有登录会话打开阅读页。类型与令牌存储约定见 [auth](src/auth.js) 和 [类型定义](src/auth.d.ts)。
+
+## 公开二维码
+
+通过 `createUserverQrCode` 访问公开二维码接口。默认绘制不透明背景的 A2 二维码，支持用 `style` 和 `background` 切换样式和背景。
+
+```ts
+import { createUserverQrCode } from '@laiqi/uclient-js'
+
+const qr = createUserverQrCode({ baseUrl: 'https://next.firco.cn' })
+const imageUrl = qr.qrCodeUrl('https://next.firco.cn/')
+const png = await qr.generateQrCode('https://next.firco.cn/', { background: 'transparent' })
+```
+
+`qrCodeUrl` 返回可用于图片组件的绝对地址。`generateQrCode` 在浏览器和 UniApp 都返回 PNG 的 `ArrayBuffer`，支持传入 `AbortSignal`。浏览器同源请求可省略 `baseUrl`，UniApp 需提供服务端绝对地址。
