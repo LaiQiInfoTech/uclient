@@ -46,3 +46,5 @@ const png = await qr.generateQrCode('https://next.firco.cn/', { background: 'tra
 ```
 
 `qrCodeUrl` 返回可用于图片组件的绝对地址。`generateQrCode` 在浏览器和 UniApp 都返回 PNG 的 `ArrayBuffer`，支持传入 `AbortSignal`。浏览器同源请求可省略 `baseUrl`，UniApp 需提供服务端绝对地址。
+
+使用传统 auth.js 脚本时，通过 `window.createUserverQrCode` 创建客户端。二维码请求使用浏览器原生 fetch，省略凭据。

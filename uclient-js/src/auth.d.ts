@@ -147,6 +147,7 @@ declare global {
   interface Window {
     createUserverAuth?: (config: Record<string, unknown>) => UserverAuth
     connectUserverAuth?: (options: ConnectUserverAuthOptions) => Promise<UserverAuthConnection>
+    createUserverQrCode?: typeof createUserverQrCode
     userverAuthReady?: Promise<UserverAuth | null>
     getUserverDeviceIdentity?: () => Promise<UserverDeviceIdentity>
     getUserverDeviceId?: () => Promise<string>

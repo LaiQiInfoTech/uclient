@@ -7,6 +7,7 @@ import {
   getUserverDeviceId,
   getUserverDeviceIdentity,
 } from "../src/index.js";
+import type { createUserverQrCode } from "@laiqi/uclient-js";
 
 type AuthFactory = (config: Record<string, unknown>) => {
   getUserInfo(): Record<string, unknown> | null;
@@ -94,10 +95,59 @@ describe("Userver browser auth SDK", () => {
     expect(browser.connectUserverAuth).toBeTypeOf("function");
     expect(browser.getUserverDeviceIdentity).toBeTypeOf("function");
     expect(browser.getUserverDeviceId).toBeTypeOf("function");
+    expect(browser.createUserverQrCode).toBeTypeOf("function");
     await expect(browser.userverDeviceReady).resolves.toBe("browser-device-id");
     expect(browser.UserverAuth).toBeUndefined();
     expect(browser.UserAuthManager).toBeUndefined();
     expect(browser.logout).toBeUndefined();
+  });
+
+  it("keeps public QR code and explicit credential omission anonymous in script mode", async () => {
+    const browser = createBrowser("http://localhost/page/index");
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    browser.localStorage.setItem("userver:52:access_token", token);
+    browser.document.currentScript = {
+      dataset: { userverSite: "nfirco", appBasePath: "/", authRequired: "false" },
+    };
+    const png = Uint8Array.of(137, 80, 78, 71).buffer;
+    const nativeFetch = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const rawUrl = input instanceof Request ? input.url : String(input);
+      if (rawUrl.includes("auth-bootstrap")) {
+        return Response.json({ isf: false, data: {
+          websiteId: 52, userverOrigin: "http://localhost", trackPath: "/api/userver/track",
+        } });
+      }
+      if (rawUrl.includes("/api/qrcode.png")) {
+        return new Response(png, { headers: { "Content-Type": "image/png" } });
+      }
+      return Response.json({ isf: false, data: "ok" });
+    });
+    browser.fetch = nativeFetch as typeof fetch;
+    loadSdk(browser);
+    await browser.userverAuthReady;
+    nativeFetch.mockClear();
+
+    await browser.fetch("/api/private");
+    const privateHeaders = new Headers(nativeFetch.mock.calls[0]?.[1]?.headers);
+    expect(privateHeaders.get("access-authorization")).toBe(token);
+    expect(privateHeaders.has("userver-device-id")).toBe(true);
+
+    await browser.fetch("/api/public", { credentials: "omit" });
+    const request = new Request("http://localhost/api/public", { credentials: "omit" });
+    await browser.fetch(request);
+    expect(nativeFetch).toHaveBeenNthCalledWith(2, "/api/public", { credentials: "omit" });
+    expect(nativeFetch).toHaveBeenNthCalledWith(3, request, {});
+
+    const interceptedFetch = vi.fn();
+    browser.fetch = interceptedFetch as typeof fetch;
+    const qr = browser.createUserverQrCode!();
+    await expect(qr.generateQrCode("hello")).resolves.toEqual(png);
+    expect(interceptedFetch).not.toHaveBeenCalled();
+    const [url, init] = nativeFetch.mock.calls[3] ?? [];
+    expect(url).toBe(qr.qrCodeUrl("hello"));
+    expect(init?.credentials).toBe("omit");
+    expect(new Headers(init?.headers).has("access-authorization")).toBe(false);
+    expect(new Headers(init?.headers).has("userver-device-id")).toBe(false);
   });
 
   it("keeps script authentication available when device storage is blocked", async () => {
@@ -810,6 +860,7 @@ function createBrowser(href: string) {
     },
     createUserverAuth: undefined as AuthFactory | undefined,
     connectUserverAuth: undefined as AuthConnector | undefined,
+    createUserverQrCode: undefined as typeof createUserverQrCode | undefined,
     userverAuthReady: undefined as Promise<ReturnType<AuthFactory> | null> | undefined,
     getUserverDeviceIdentity: undefined as (() => Promise<{
       deviceId: string;
