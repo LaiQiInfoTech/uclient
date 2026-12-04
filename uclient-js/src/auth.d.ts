@@ -54,6 +54,18 @@ export function createUserverTracker(options: {
   fetch?: typeof fetch
 }): UserverTracker
 
+export type UserverQrCodeOptions = {
+  style?: "a1" | "a2"
+  background?: "opaque" | "transparent"
+}
+
+export type UserverQrCode = {
+  qrCodeUrl(content: string, options?: UserverQrCodeOptions): string
+  generateQrCode(content: string, options?: UserverQrCodeOptions & { signal?: AbortSignal }): Promise<ArrayBuffer>
+}
+
+export function createUserverQrCode(options?: { baseUrl?: string; fetch?: typeof fetch }): UserverQrCode
+
 declare global {
   type UserverAuthUser = {
     accessId?: string
@@ -135,6 +147,7 @@ declare global {
   interface Window {
     createUserverAuth?: (config: Record<string, unknown>) => UserverAuth
     connectUserverAuth?: (options: ConnectUserverAuthOptions) => Promise<UserverAuthConnection>
+    createUserverQrCode?: typeof createUserverQrCode
     userverAuthReady?: Promise<UserverAuth | null>
     getUserverDeviceIdentity?: () => Promise<UserverDeviceIdentity>
     getUserverDeviceId?: () => Promise<string>

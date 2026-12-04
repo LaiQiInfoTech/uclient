@@ -42,6 +42,7 @@ import dev.w0fv1.uclient.operation.UserverTrackingOperation;
 import dev.w0fv1.uclient.operation.UserverUserOperation;
 import dev.w0fv1.uclient.operation.UserverWalletOperation;
 import dev.w0fv1.uclient.value.LoginData;
+import dev.w0fv1.uclient.value.QrCodeOptions;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverFileData;
@@ -72,6 +73,22 @@ public class Userver {
     private static final AccessTokenCodec TOKENS = new AccessTokenCodec();
     private static final AccessAuthorizer AUTHORIZER = new AccessAuthorizer();
     private final UserverContext context;
+
+    public String qrCodeUrl(String content) {
+        return qrCodeUrl(content, QrCodeOptions.DEFAULT);
+    }
+
+    public String qrCodeUrl(String content, QrCodeOptions options) {
+        return context.userverApiClient().qrCodeUrl(content, options).toString();
+    }
+
+    public byte[] generateQrCode(String content) {
+        return generateQrCode(content, QrCodeOptions.DEFAULT);
+    }
+
+    public byte[] generateQrCode(String content, QrCodeOptions options) {
+        return context.userverApiClient().generateQrCode(content, options);
+    }
 
     public UserverKarvlOperation karvl(KarvlLogin credential) {
         return new UserverKarvlOperation(context, credential);

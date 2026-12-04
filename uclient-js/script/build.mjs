@@ -23,11 +23,15 @@ await build({
     contents: `
       import {autoConnectUserverAuth, connectUserverAuth, createUserverAuth} from "./auth.js";
       import {getUserverDeviceId, getUserverDeviceIdentity} from "./device.js";
+      import {createUserverQrCode} from "./qrcode.js";
       const nativeFetch = window.fetch.bind(window);
       window.connectUserverAuth = function(options) {
         return connectUserverAuth({ ...options, fetch: options?.fetch || nativeFetch });
       };
       window.createUserverAuth = createUserverAuth;
+      window.createUserverQrCode = function(options) {
+        return createUserverQrCode({ ...options, fetch: options?.fetch || nativeFetch });
+      };
       window.getUserverDeviceId = getUserverDeviceId;
       window.getUserverDeviceIdentity = getUserverDeviceIdentity;
       const deviceReady = getUserverDeviceId();

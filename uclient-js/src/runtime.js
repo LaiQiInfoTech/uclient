@@ -40,7 +40,7 @@ export function createRuntime(options = {}) {
     return path;
   }
 
-  const fetcher = options.fetch || (platform ? async (input, init = {}) => {
+  async function platformFetch(input, init = {}, responseType = 'text') {
     if (typeof input === 'object' && input.url) {
       const request = input;
       init = { method: request.method, headers: request.headers, credentials: request.credentials, signal: request.signal, ...init };
@@ -48,37 +48,44 @@ export function createRuntime(options = {}) {
       input = request.url;
     }
     return new Promise((resolve, reject) => {
-    if (init.signal?.aborted) {
-      reject(Object.assign(new Error('Request aborted'), { name: 'AbortError' }));
-      return;
-    }
-    const header = requestHeaders(init.headers);
-    let completed = false;
-    const task = platform.request({
-      url: resolveUrl(input),
-      method: init.method || 'GET',
-      header,
-      data: init.body,
-      dataType: 'text',
-      responseType: 'text',
-      withCredentials: init.credentials !== 'omit',
-      success: result => resolve(new UniResponse(result)),
-      fail: error => reject(new Error(error.errMsg || 'Network request failed')),
-      complete: () => {
-        completed = true;
-        init.signal?.removeEventListener('abort', abort);
-      },
+      if (init.signal?.aborted) {
+        reject(Object.assign(new Error('Request aborted'), { name: 'AbortError' }));
+        return;
+      }
+      const header = requestHeaders(init.headers);
+      let completed = false;
+      const task = platform.request({
+        url: resolveUrl(input),
+        method: init.method || 'GET',
+        header,
+        data: init.body,
+        dataType: 'text',
+        responseType,
+        withCredentials: init.credentials !== 'omit',
+        success: result => resolve(new UniResponse(result)),
+        fail: error => reject(new Error(error.errMsg || 'Network request failed')),
+        complete: () => {
+          completed = true;
+          init.signal?.removeEventListener('abort', abort);
+        },
+      });
+      function abort() {
+        reject(Object.assign(new Error('Request aborted'), { name: 'AbortError' }));
+        task.abort();
+      }
+      if (!completed) init.signal?.addEventListener('abort', abort, { once: true });
     });
-    function abort() {
-      reject(Object.assign(new Error('Request aborted'), { name: 'AbortError' }));
-      task.abort();
-    }
-    if (!completed) init.signal?.addEventListener('abort', abort, { once: true });
-  });
-  } : (input, init) => {
+  }
+
+  function fetchBrowser(input, init) {
     if (!browserFetch) throw new Error('Browser fetch or UniApp request is required');
     return browserFetch(options.baseUrl ? resolveUrl(input) : input, init);
-  });
+  }
+
+  const fetcher = options.fetch || (platform ? platformFetch : fetchBrowser);
+  const fetchBinary = options.fetch || (platform
+    ? (input, init) => platformFetch(input, init, 'arraybuffer')
+    : fetchBrowser);
 
   function subscribe(listener) {
     if (browser) {
@@ -104,7 +111,7 @@ export function createRuntime(options = {}) {
     platform[replace ? 'redirectTo' : 'navigateTo']({ url });
   }
 
-  return Object.freeze({ browser, platform, origin, storage, fetch: fetcher, subscribe, navigate, resolveUrl });
+  return Object.freeze({ browser, platform, origin, storage, fetch: fetcher, fetchBinary, subscribe, navigate, resolveUrl });
 }
 
 class UniResponse {
@@ -122,6 +129,13 @@ class UniResponse {
 
   async text() {
     return typeof this.result.data === 'string' ? this.result.data : JSON.stringify(this.result.data);
+  }
+
+  async arrayBuffer() {
+    if (!(this.result.data instanceof ArrayBuffer)) {
+      throw new Error('UniApp did not return an ArrayBuffer');
+    }
+    return this.result.data;
   }
 
   clone() { return new UniResponse(this.result); }

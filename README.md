@@ -70,3 +70,14 @@ Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclien
 站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `Userver.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
 
 站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/dev/w0fv1/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。
+
+## 二维码
+
+Java 和 Spring 使用同一个 `Userver` 实例。图片地址可用于页面展示，PNG 字节可用于下载或写入文件。
+
+```java
+String imageUrl = userver.qrCodeUrl("https://next.firco.cn");
+byte[] png = userver.generateQrCode("https://next.firco.cn");
+```
+
+可用 `QrCodeOptions` 选择样式和背景。浏览器与 UniApp 入口见 [uclient-js](uclient-js/README.md)，Node 入口见 [uclient-node](uclient-node/README.md)。

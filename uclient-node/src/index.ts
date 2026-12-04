@@ -1,4 +1,5 @@
 export { Userver } from "./userver.js";
+export type { QrCodeOptions } from "./userver.js";
 export { UserverConfig } from "./config.js";
 export type { UserverOptions, UserverWebsiteCredential } from "./config.js";
 export type {

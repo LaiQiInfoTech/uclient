@@ -29,6 +29,11 @@ import { QuestionResource } from "./resources/question.js";
 import { ArticleResource } from "./resources/article.js";
 import { ApiKeyResource } from "./resources/key.js";
 
+export interface QrCodeOptions {
+  style?: "a1" | "a2";
+  background?: "opaque" | "transparent";
+}
+
 export class Userver {
   readonly config: UserverConfig;
   readonly user: UserResource;
@@ -53,6 +58,30 @@ export class Userver {
 
   login(input: LoginData) {
     return this.user.login(input);
+  }
+
+  qrCodeUrl(content: string, options: QrCodeOptions = {}): string {
+    if (!content.trim()) throw new TypeError("QR code content is required");
+    const url = new URL("/api/qrcode.png", this.config.origin);
+    url.searchParams.set("content", content);
+    url.searchParams.set("style", options.style ?? "a2");
+    if (options.background !== undefined) url.searchParams.set("background", options.background);
+    return url.toString();
+  }
+
+  async generateQrCode(content: string, options?: QrCodeOptions): Promise<Uint8Array> {
+    const response = await this.config.fetch(this.qrCodeUrl(content, options), {
+      headers: { Accept: "image/png" },
+      signal: AbortSignal.timeout(this.config.timeoutMs),
+    });
+    if (!response.ok) {
+      throw new UserverError(String(response.status), response.statusText || "QR code generation failed");
+    }
+    const contentType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+    if (contentType !== "image/png") {
+      throw new UserverError("INVALID_RESPONSE", "Expected a PNG response");
+    }
+    return new Uint8Array(await response.arrayBuffer());
   }
 
   authenticate(authorization: string | null, role: Role): AccessAuth {

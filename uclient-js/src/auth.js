@@ -186,6 +186,9 @@ export function createUserverAuth(input) {
 
   async function authenticatedFetch(input, request) {
     const init = Object.assign({}, request || {});
+    if ((init.credentials ?? input?.credentials) === "omit") {
+      return config.fetch(input, init);
+    }
     const target = input?.url || String(input);
     if (new URL(target, runtime.origin).origin !== runtime.origin) {
       return config.fetch(input, init);
