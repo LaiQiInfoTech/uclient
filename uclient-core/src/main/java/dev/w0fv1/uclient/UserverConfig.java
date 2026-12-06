@@ -94,13 +94,10 @@ public final class UserverConfig implements Serializable {
     }
 
     private UserverSiteCredential resolveCredentials() {
-        if (credentialsSupplier != null) {
-            synchronized (this) {
-                if (credentialsSupplier != null) {
-                    resolvedCredentials = Objects.requireNonNull(credentialsSupplier.get(), "Userver site credentials are required");
-                    credentialsSupplier = null;
-                }
-            }
+        Supplier<UserverSiteCredential> supplier = credentialsSupplier;
+        if (supplier != null) {
+            resolvedCredentials = Objects.requireNonNull(supplier.get(), "Userver site credentials are required");
+            credentialsSupplier = null;
         }
         return resolvedCredentials;
     }
