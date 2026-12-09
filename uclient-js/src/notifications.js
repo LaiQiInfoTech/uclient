@@ -22,7 +22,7 @@ export function createNotificationBinding(config) {
 
   async function reconcile() {
     if (stopped || (!config.path && !config.transport)) return;
-    const native = config.root?.webShell?.jiguang;
+    const native = config.root?.web_shell?.jiguang;
     if (!native) return;
     const state = await native.getState();
     const session = config.credentials();
@@ -61,7 +61,7 @@ export function createNotificationBinding(config) {
     if (retry) clearTimeout(retry);
     await queue;
     try {
-      const state = await config.root?.webShell?.jiguang?.getState();
+      const state = await config.root?.web_shell?.jiguang?.getState();
       const session = config.credentials() || bound?.session;
       if (state && session && (config.path || config.transport)) {
         await request("DELETE", session, { application: config.application, installation: state.installationId });

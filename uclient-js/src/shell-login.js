@@ -3,7 +3,7 @@ import { fromUint8Array } from "js-base64";
 export function createShellLogin(host, storageKey, createLoginSession, consumeLoginSession) {
   let opening = false;
   let resuming = false;
-  const available = () => typeof host.webShell?.auth?.returnedSession === "function";
+  const available = () => typeof host.web_shell?.userver?.auth?.returnedSession === "function";
 
   async function open(loginUrl, returnUrl) {
     if (!available()) return false;
@@ -14,7 +14,7 @@ export function createShellLogin(host, storageKey, createLoginSession, consumeLo
     }
     opening = true;
     try {
-      const bridge = host.webShell.auth;
+      const bridge = host.web_shell.userver.auth;
       const verifier = fromUint8Array(host.crypto.getRandomValues(new Uint8Array(32)), true);
       const digest = await host.crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
       const sessionId = await createLoginSession(fromUint8Array(new Uint8Array(digest), true));
@@ -38,7 +38,7 @@ export function createShellLogin(host, storageKey, createLoginSession, consumeLo
 
   async function resume() {
     if (!available() || resuming) return;
-    const bridge = host.webShell.auth;
+    const bridge = host.web_shell.userver.auth;
     const raw = host.localStorage.getItem(storageKey);
     if (!raw) return;
     const pending = JSON.parse(raw);
