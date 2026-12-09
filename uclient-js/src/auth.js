@@ -3,6 +3,7 @@ import { createRuntime, requestHeaders, URL } from "./runtime.js";
 import { createUserverTracker } from "./tracking.js";
 import { getUserverDeviceId } from "./device.js";
 import { createNotificationBinding } from "./notifications.js";
+import { createShellLogin } from "./shell-login.js";
 
 
 export async function connectUserverAuth(input) {
@@ -66,6 +67,7 @@ export async function connectUserverAuth(input) {
       tokenHeader: settings.tokenHeader,
       expirationWindow: settings.expirationWindow,
       topSafeArea: topSafeArea,
+      webShellBrowserLogin: settings.webShellBrowserLogin,
       fetch: fetcher,
       notificationDevicePath: body.data.notificationDevicePath,
       notificationApplication: settings.notificationApplication || "android",
@@ -404,8 +406,21 @@ export function createUserverAuth(input) {
   function login(options) {
     const url = root ? buildLoginLink(options && options.redirect) : config.loginPage;
     if (!url) throw new Error("loginPage is required for UniApp login");
-    runtime.navigate(url);
+    if (shellLogin?.available()) {
+      void loginInShell(options).catch(error => {
+        loginStarted = false;
+        root.reportError(error);
+      });
+    } else {
+      runtime.navigate(url);
+    }
     return url;
+  }
+
+  async function loginInShell(options) {
+    if (!shellLogin?.available()) return false;
+    const redirect = options?.redirect || config.redirect;
+    return shellLogin.open(buildLoginLink(redirect), redirect);
   }
 
   async function signIn(credentials) {
@@ -419,17 +434,18 @@ export function createUserverAuth(input) {
     return authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token: requireText(getAccessToken(), "accessToken") });
   }
 
-  async function createLoginSession() {
+  async function createLoginSession(codeChallenge) {
     const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session`, config.userverOrigin).toString(), {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "NORMAL_LINK" }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "NORMAL_LINK", codeChallenge }),
     });
     const body = await response.json();
     if (!response.ok || body?.isf) throw new Error(body?.msg || "Unable to create login session");
     return requireText(body?.data?.sessionId, "sessionId");
   }
 
-  async function consumeLoginSession(sessionId) {
-    const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session/${encodeURIComponent(requireText(sessionId, "sessionId"))}`, config.userverOrigin).toString());
+  async function consumeLoginSession(sessionId, codeVerifier) {
+    const url = new URL(`/api/w/${config.websiteId}/user-session/${encodeURIComponent(requireText(sessionId, "sessionId"))}`, config.userverOrigin).toString();
+    const response = await config.fetch(url, codeVerifier ? { headers: { "X-Session-Verifier": codeVerifier } } : undefined);
     const body = await response.json();
     if (!response.ok || body?.isf || !body?.data?.auth) throw new Error(body?.msg || "Login session is not authorized");
     return acceptAuthentication(body.data.auth);
@@ -514,6 +530,7 @@ export function createUserverAuth(input) {
 
   async function start() {
     const callback = await handleCallback();
+    if (!callback.handled && shellLogin) await shellLogin.resume().catch(error => root.reportError(error));
     void notificationBinding.sync();
     if (callback.handled) {
       return callback;
@@ -581,11 +598,15 @@ export function createUserverAuth(input) {
   }
 
   const unsubscribe = runtime.subscribe(storageListener);
+  const shellLogin = root && input.webShellBrowserLogin
+    ? createShellLogin(root, `${tokenKey}:shell-login`, createLoginSession, consumeLoginSession)
+    : null;
 
   return Object.freeze({
     signIn,
     dispose() {
       unsubscribe();
+      shellLogin?.dispose();
       notificationBinding.dispose();
       changeListeners.clear();
       eventListeners.clear();
@@ -593,6 +614,7 @@ export function createUserverAuth(input) {
     start: start,
     handleCallback: handleCallback,
     login: login,
+    loginInShell,
     logout: logout,
     getAccessToken,
     getUserInfo: getUserInfo,

@@ -94,11 +94,12 @@ declare global {
     signIn(credentials: { authType?: 'PASSWORD'; account: string; password: string } | { authType: 'WECHAT_MINIAPP'; appId: string; code: string; sessionId?: string }): Promise<UserverAuthState>
     refresh(): Promise<UserverAuthState>
     createWebSession(): Promise<string>
-    createLoginSession(): Promise<string>
-    consumeLoginSession(sessionId: string): Promise<UserverAuthState>
+    createLoginSession(codeChallenge?: string): Promise<string>
+    consumeLoginSession(sessionId: string, codeVerifier?: string): Promise<UserverAuthState>
     dispose(): void
     start(): Promise<UserverAuthStartResult>
     login(options?: { redirect?: string }): string
+    loginInShell(options?: { redirect?: string }): Promise<boolean>
     logout(options?: { redirect?: string | false }): Promise<void>
     getAccessToken(): string | null
     getUserInfo(): UserverAuthUser | null
@@ -139,6 +140,7 @@ declare global {
     tokenHeader?: string
     expirationWindow?: number
     topSafeArea?: number
+    webShellBrowserLogin?: boolean
     notificationApplication?: string
     notificationChannels?: string[]
     fetch?: typeof fetch
