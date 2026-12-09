@@ -139,7 +139,6 @@ declare global {
     bootstrapPath?: string
     tokenHeader?: string
     expirationWindow?: number
-    topSafeArea?: number
     webShellBrowserLogin?: boolean
     notificationApplication?: string
     notificationChannels?: string[]

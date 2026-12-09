@@ -371,37 +371,9 @@ describe("Userver browser auth SDK", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("forwards the host top safe area to login pages", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
-    const sdk = loadSdk(browser);
-    const connection = await sdk.connect({
-      site: "regen",
-      appBasePath: "/app/regen",
-      topSafeArea: 24,
-      fetch: async () => ({
-        ok: true,
-        async json() {
-          return {
-            isf: false,
-            data: {
-              websiteId: 103,
-              userverOrigin: "http://localhost:9999",
-              trackPath: "/api/regen/userver/track",
-            },
-          };
-        },
-      }),
-    });
-
-    expect(connection.auth.login()).toContain("topSafeArea=24");
-  });
-
   it("builds a site-scoped account center link that returns to the host app", () => {
     const browser = createBrowser("http://localhost/app/regen/i");
-    const auth = loadFactory(browser)({
-      ...config(103),
-      topSafeArea: 24,
-    });
+    const auth = loadFactory(browser)(config(103));
 
     const accountUrl = new URL(auth.buildAccountLink("/app/regen/i"));
 
@@ -410,7 +382,7 @@ describe("Userver browser auth SDK", () => {
     expect(accountUrl.searchParams.get("id")).toBe("103");
     expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/regen/i");
     expect(accountUrl.searchParams.get("view")).toBe("home");
-    expect(accountUrl.searchParams.get("topSafeArea")).toBe("24");
+    expect([...accountUrl.searchParams.keys()].sort()).toEqual(["id", "redirect", "view"]);
   });
 
   it("builds a site-scoped wallet link", () => {
