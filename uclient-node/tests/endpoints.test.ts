@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { Userver } from "../src/index.js";
 import { Role, Status, UThreadSectionAccessMode } from "../src/types/enums.js";
-import { startFakeUserver } from "./support/server.js";
+import { sendJson, startFakeUserver } from "./support/server.js";
 import type { FakeUserver } from "./support/server.js";
 
 interface EndpointCase {
@@ -244,11 +244,12 @@ const cases: EndpointCase[] = [
         eventId: "e1",
         title: "t",
         body: "b",
-        path: "/m",
+        url: "/m",
+        thread: "thread-one",
       }),
     method: "POST",
     path: "/apiw/w/7/notification",
-    body: { channel: "frontend", accessId: "alice", eventId: "e1", title: "t", body: "b", path: "/m" },
+    body: { channel: "frontend", accessId: "alice", eventId: "e1", title: "t", body: "b", url: "/m", thread: "thread-one" },
   },
   {
     name: "bind notification device",
@@ -706,5 +707,24 @@ describe("endpoint contracts", () => {
     expect(recorded.headers["website-uuid"]).toBeUndefined();
     expect(recorded.headers["website-secret"]).toBeUndefined();
     if (endpoint.siteHeaders !== false) expect(recorded.headers.authorization).toBe("Bearer site-secret");
+  });
+
+  it("returns the notification url from the inbox", async () => {
+    const inboxServer = await startFakeUserver((_request, response) => sendJson(response, {
+      code: "1",
+      msg: "no error",
+      isf: false,
+      data: [{
+        id: "n-1", recipient: "alice", eventId: "event", title: "t", body: "b", url: "/m",
+        createdTime: "2026-12-09T00:00:00Z", readTime: null, senderAccessId: null, channel: "frontend",
+      }],
+    }));
+    try {
+      const inbox = await new Userver({ baseUrl: inboxServer.origin, website }).notification.inbox("alice", "frontend", 0, 20);
+      expect(inbox.isf).toBe(false);
+      expect(inbox.data?.[0]?.url).toBe("/m");
+    } finally {
+      await inboxServer.close();
+    }
   });
 });

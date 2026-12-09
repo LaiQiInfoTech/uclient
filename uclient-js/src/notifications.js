@@ -4,6 +4,7 @@ export function createNotificationBinding(config) {
   let retry = null;
   let stopped = false;
   let delay = 1000;
+  const configured = config.application && config.channels?.length && (config.path || config.transport);
 
   async function request(method, session, device) {
     if (config.transport) return config.transport(method, session, device);
@@ -21,7 +22,7 @@ export function createNotificationBinding(config) {
   }
 
   async function reconcile() {
-    if (stopped || (!config.path && !config.transport)) return;
+    if (stopped || !configured) return;
     const native = config.root?.web_shell?.jiguang;
     if (!native) return;
     const state = await native.getState();
@@ -34,7 +35,7 @@ export function createNotificationBinding(config) {
     }
     if (!state.registrationId) return;
     const device = { application: config.application, installation: state.installationId,
-      channels: config.channels || ["frontend"], token: state.registrationId, enabled: state.notificationPermission === "granted" };
+      channels: config.channels, token: state.registrationId, enabled: state.notificationPermission === "granted" };
     const key = JSON.stringify([session.owner, device]);
     if (bound?.key === key) {
       bound.session = session;
@@ -57,13 +58,14 @@ export function createNotificationBinding(config) {
   }
 
   async function detach() {
+    if (!configured) return;
     stopped = true;
     if (retry) clearTimeout(retry);
     await queue;
     try {
       const state = await config.root?.web_shell?.jiguang?.getState();
       const session = config.credentials() || bound?.session;
-      if (state && session && (config.path || config.transport)) {
+      if (state && session) {
         await request("DELETE", session, { application: config.application, installation: state.installationId });
       }
       bound = null;

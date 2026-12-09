@@ -70,8 +70,8 @@ export async function connectUserverAuth(input) {
       webShellBrowserLogin: settings.webShellBrowserLogin,
       fetch: fetcher,
       notificationDevicePath: body.data.notificationDevicePath,
-      notificationApplication: settings.notificationApplication || "android",
-      notificationChannels: settings.notificationChannels || ["frontend"],
+      notificationApplication: settings.notificationApplication,
+      notificationChannels: settings.notificationChannels,
     });
     const result = await auth.start();
     if (result.handled && result.redirect) {
@@ -673,8 +673,8 @@ function normalizeConfig(input, runtime) {
     fetch: runtime.fetch,
     notificationDevicePath: input.notificationDevicePath
       ? requireLocalPath(input.notificationDevicePath, "notificationDevicePath", runtime.origin) : null,
-    notificationApplication: input.notificationApplication || "android",
-    notificationChannels: input.notificationChannels || ["frontend"],
+    notificationApplication: input.notificationApplication,
+    notificationChannels: input.notificationChannels,
   });
 }
 
