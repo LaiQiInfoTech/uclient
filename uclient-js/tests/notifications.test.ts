@@ -8,10 +8,10 @@ it("uses the same lifecycle for a server session transport and disposes listener
   const transport = vi.fn().mockResolvedValue(undefined);
   const binding = createNotificationBinding({
     root: Object.assign(events, { webShell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
-    application: "magent", channels: ["backend"], credentials: () => ({ owner: "alice" }), transport,
+    application: "magent", channels: ["magent"], credentials: () => ({ owner: "alice" }), transport,
   });
   await binding.sync();
-  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "magent", installation: "i", token: "t", enabled: true, channels: ["backend"] });
+  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "magent", installation: "i", token: "t", enabled: true, channels: ["magent"] });
   binding.dispose();
   events.dispatchEvent(new Event("focus"));
   await binding.sync();
@@ -26,7 +26,7 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
   const native = { getState: async () => state };
   const binding = createNotificationBinding({
     root: Object.assign(events, { webShell: { jiguang: native } }),
-    path: "/device", application: "android", tokenHeader: "Access-Authorization",
+    path: "/device", application: "android", channels: ["regen"], tokenHeader: "Access-Authorization",
     credentials: () => token && { token, owner: token },
     fetch: async (_url: string, init: any) => {
       requests.push({ method: init.method, token: init.headers["Access-Authorization"], body: init.body && JSON.parse(init.body) });
@@ -41,7 +41,7 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
   await binding.sync();
   await binding.sync();
   expect(requests).toHaveLength(1);
-  expect(requests[0].body.token).toBe("push-token");
+  expect(requests[0].body).toMatchObject({ token: "push-token", channels: ["regen"] });
   token = "bob";
   await binding.sync();
   expect(requests.map(r => [r.method, r.token])).toEqual([["PUT", "alice"], ["PUT", "bob"]]);
@@ -55,11 +55,24 @@ it("retries a failed binding when the network returns without asking for permiss
   const fetcher = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(new Response('{"isf":false}'));
   const binding = createNotificationBinding({
     root: Object.assign(events, { webShell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
-    path: "/device", application: "android", tokenHeader: "Access-Authorization",
+    path: "/device", application: "android", channels: ["frontend"], tokenHeader: "Access-Authorization",
     credentials: () => ({ token: "alice", owner: "alice" }), fetch: fetcher,
   });
   await binding.sync();
   events.dispatchEvent(new Event("online"));
   await binding.sync();
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("skips binding and logout requests for a client with no declared channels", async () => {
+  const getState = vi.fn().mockResolvedValue({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true });
+  const transport = vi.fn();
+  const binding = createNotificationBinding({
+    root: Object.assign(new EventTarget(), { webShell: { jiguang: { getState } } }),
+    application: "android", channels: [], credentials: () => ({ owner: "alice" }), transport,
+  });
+  await binding.sync();
+  await binding.detach();
+  expect(getState).not.toHaveBeenCalled();
+  expect(transport).not.toHaveBeenCalled();
 });

@@ -169,6 +169,7 @@ export interface CreateDirectUThread {
 }
 
 export interface CreateUThreadMessage {
+  notificationChannel?: string | null;
   content?: string | null;
   accessId?: string | null;
   agentUuid?: string | null;

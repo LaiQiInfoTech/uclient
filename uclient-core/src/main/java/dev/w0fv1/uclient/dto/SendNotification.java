@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record SendNotification(
-        @NotBlank @Size(max = 64) String channel,
+        String channel,
         @NotBlank @Size(max = 256) String accessId,
         @NotBlank @Size(max = 255) String eventId,
         @NotBlank @Size(max = 255) String title,
