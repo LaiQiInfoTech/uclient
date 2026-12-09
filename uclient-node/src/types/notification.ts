@@ -4,10 +4,10 @@ export interface SendNotification {
   eventId: string;
   title: string;
   body: string;
-  path?: string | null;
+  url?: string | null;
   coalescingKey?: string | null;
   senderAccessId?: string | null;
-  threadUuid?: string | null;
+  thread?: string | null;
 }
 
 export interface RegisterNotificationDevice {
@@ -24,7 +24,7 @@ export interface UserverNotification {
   eventId: string;
   title: string;
   body: string;
-  path: string | null;
+  url: string | null;
   createdTime: string;
   readTime: string | null;
   senderAccessId: string | null;
