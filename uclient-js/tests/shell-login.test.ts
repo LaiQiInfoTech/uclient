@@ -20,7 +20,7 @@ function setup() {
             setItem: (key: string, value: string) => storage.set(key, value),
             removeItem: (key: string) => storage.delete(key),
         },
-        webShell: { auth: bridge },
+        web_shell: { userver: { auth: bridge } },
         reportError,
     })
     const createLoginSession = vi.fn().mockResolvedValue('session-1')

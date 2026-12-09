@@ -7,7 +7,7 @@ it("uses the same lifecycle for a server session transport and disposes listener
   const events = new EventTarget();
   const transport = vi.fn().mockResolvedValue(undefined);
   const binding = createNotificationBinding({
-    root: Object.assign(events, { webShell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
+    root: Object.assign(events, { web_shell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
     application: "magent", channels: ["magent"], credentials: () => ({ owner: "alice" }), transport,
   });
   await binding.sync();
@@ -25,7 +25,7 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
   const requests: { method: string; token: string; body: any }[] = [];
   const native = { getState: async () => state };
   const binding = createNotificationBinding({
-    root: Object.assign(events, { webShell: { jiguang: native } }),
+    root: Object.assign(events, { web_shell: { jiguang: native } }),
     path: "/device", application: "android", channels: ["regen"], tokenHeader: "Access-Authorization",
     credentials: () => token && { token, owner: token },
     fetch: async (_url: string, init: any) => {
@@ -54,7 +54,7 @@ it("retries a failed binding when the network returns without asking for permiss
   const events = new EventTarget();
   const fetcher = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(new Response('{"isf":false}'));
   const binding = createNotificationBinding({
-    root: Object.assign(events, { webShell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
+    root: Object.assign(events, { web_shell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
     path: "/device", application: "android", channels: ["frontend"], tokenHeader: "Access-Authorization",
     credentials: () => ({ token: "alice", owner: "alice" }), fetch: fetcher,
   });
@@ -68,7 +68,7 @@ it("skips binding and logout requests for a client with no declared channels", a
   const getState = vi.fn().mockResolvedValue({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true });
   const transport = vi.fn();
   const binding = createNotificationBinding({
-    root: Object.assign(new EventTarget(), { webShell: { jiguang: { getState } } }),
+    root: Object.assign(new EventTarget(), { web_shell: { jiguang: { getState } } }),
     application: "android", channels: [], credentials: () => ({ owner: "alice" }), transport,
   });
   await binding.sync();

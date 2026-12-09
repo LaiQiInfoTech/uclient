@@ -64,7 +64,7 @@ describe("Userver browser auth SDK", () => {
   it("automatically binds the native device after a login callback and detaches before logout", async () => {
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
     const browser = createBrowser("http://localhost/app/regen/?access_token=" + token);
-    Object.assign(browser, { webShell: { jiguang: { getState: async () => ({
+    Object.assign(browser, { web_shell: { jiguang: { getState: async () => ({
       enabled: true, privacyConsent: "granted", notificationPermission: "granted",
       installationId: "install", registrationId: "push",
     }) } } });
