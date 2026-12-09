@@ -109,7 +109,7 @@ interface Result<T> {
 | `file` | `generateUploadUrl`, `generateWebsiteUploadUrl`, `upload`, `resolve`, `delete` |
 | `mail` | `send` |
 | `mailbox` | `list`, `save`, `delete`, `sync`, `testSmtp`, `testImap`, `listMail`, `getMicrosoftAuthorization`, `startMicrosoftAuthorization`, `completeMicrosoftAuthorization`, `clearMicrosoftAuthorization` |
-| `notification` | `send`, `bind`, `disable`, `inbox`, `unread`, `readAll`, `read` |
+| [`notification`](src/types/notification.ts) | `send`, `bind`, `disable`, `inbox`, `unread`, `readAll`, `read` |
 | `thread` | `getSubscription`, `list`, `listByStatus`, `listMessagesByStatus`, `listSections`, `createSection`, `updateSection`, `create`, `createDirect`, `listDirectInbox`, `markRead`, `close`, `get`, `update`, `listMessages`, `createMessage`, `setLike`, `updateMessageStatus`, `listAiteUsers`, `listDirectMessages`, `markReadThrough` |
 | `payment` | `create`, `cancel`, `getResult`, `refund`, `getRefund`, `manualRefund`, `createSystemPayment`, `buildPayUrl` |
 | `wallet` | `get`, `listTransactions`, `createUserTransferRequest`, `transferUserRequestIfSufficient`, `createCashout`, `listCashouts` |

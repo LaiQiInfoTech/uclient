@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.dto;
 
+import dev.w0fv1.uclient.validation.NotificationChannelKey;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -16,6 +17,9 @@ public class CreateUThreadMessage {
     private String agentUuid;
     @jakarta.validation.constraints.Size(max = 256)
     private String idempotencyKey;
+
+    @NotificationChannelKey
+    private String notificationChannel;
 
     private List<Long> fileIds = List.of();
 

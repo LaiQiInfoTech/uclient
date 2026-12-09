@@ -70,7 +70,8 @@ describe("Userver browser auth SDK", () => {
     }) } } });
     const fetcher = vi.fn(async () => new Response('{"isf":false}'));
     const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost",
-      redirect: "/app/regen/", notificationDevicePath: "/api/regen/userver/notification/device", fetch: fetcher });
+      redirect: "/app/regen/", notificationDevicePath: "/api/regen/userver/notification/device",
+      notificationApplication: "android", notificationChannels: ["frontend"], fetch: fetcher });
     await auth.handleCallback();
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
     expect(fetcher.mock.calls[0]).toBeDefined();
