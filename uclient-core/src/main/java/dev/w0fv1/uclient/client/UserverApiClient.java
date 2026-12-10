@@ -18,6 +18,8 @@ import dev.w0fv1.uclient.dto.CreateUThreadSection;
 import dev.w0fv1.uclient.dto.DeleteFile;
 import dev.w0fv1.uclient.dto.GenerateFileUploadUrl;
 import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.dto.PersonalEmailRequest;
+import dev.w0fv1.uclient.value.PersonalMailSubmission;
 import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.UserverFileResolveRequest;
 import dev.w0fv1.uclient.dto.TrackBehavior;
@@ -277,6 +279,10 @@ public class UserverApiClient {
         return postList(config.getApiwUrl(), "/w/" + id + "/user/info/list", headers, accessIds, UserverUserInfo.class);
     }
 
+    public IResponse<List<String>> listMutedNotificationAccounts(Long id, List<String> accessIds, Map<String, String> headers) {
+        return postList(config.getApiwUrl(), "/w/" + id + "/user/notification/muted", headers, accessIds, String.class);
+    }
+
     public IResponse<UserverUserInfo> getUserByUsername(Long id, String username, Map<String, String> headers) {
         return get(config.getApiwUrl(), "/w/" + id + "/user/username/" + username, headers, UserverUserInfo.class);
     }
@@ -295,6 +301,10 @@ public class UserverApiClient {
 
     public IResponse<Void> sendMail(Long id, Map<String, String> headers, PostEmailData emailData) {
         return post(config.getApiwUrl(), "/w/" + id + "/mail", headers, emailData, Void.class);
+    }
+
+    public IResponse<PersonalMailSubmission> sendPersonalMail(Long id, Map<String, String> headers, PersonalEmailRequest request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/mail/personal", headers, request, PersonalMailSubmission.class);
     }
 
     public IResponse<List<UserverMailboxData>> listMailbox(Long id, Map<String, String> headers) {

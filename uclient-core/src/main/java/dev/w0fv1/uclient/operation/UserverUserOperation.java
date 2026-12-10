@@ -47,6 +47,12 @@ public class UserverUserOperation {
         return response.requireData("批量获取用户信息");
     }
 
+    public Result<List<String>> listMutedNotificationAccounts(List<String> accessIds) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().listMutedNotificationAccounts(credential.getId(), accessIds, context.authHeaders())
+                .requireData("读取关闭个人通知的站点账号");
+    }
+
     public Result<UserverAuthorization> authorize(AccessAuth auth) {
         UserverWebsiteCredential credential = context.websiteCredential();
         Long id = credential.getId();

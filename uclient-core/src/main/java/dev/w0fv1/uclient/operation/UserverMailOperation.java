@@ -1,6 +1,8 @@
 package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.dto.PersonalEmailRequest;
+import dev.w0fv1.uclient.value.PersonalMailSubmission;
 import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverMailData;
@@ -23,6 +25,13 @@ public class UserverMailOperation {
         UserverWebsiteCredential credential = context.websiteCredential();
         return context.userverApiClient().sendMail(
                 credential.getId(), context.authHeaders(), emailData).toResult("发送邮件");
+    }
+
+    public Result<PersonalMailSubmission> sendPersonalMail(String accessId, PostEmailData emailData) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().sendPersonalMail(
+                credential.getId(), context.authHeaders(), new PersonalEmailRequest(accessId, emailData))
+                .requireData("发送个人通知邮件");
     }
 
     public Result<List<UserverMailboxData>> listMailbox() {

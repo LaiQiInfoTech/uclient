@@ -13,6 +13,7 @@ import dev.w0fv1.uclient.dto.CreateUThread;
 import dev.w0fv1.uclient.dto.CreateWebsiteUserTransferRequest;
 import dev.w0fv1.uclient.dto.ManualRefundEvidence;
 import dev.w0fv1.uclient.dto.PostEmailData;
+import dev.w0fv1.uclient.value.PersonalMailSubmission;
 import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
 import dev.w0fv1.uclient.dto.SaveMailbox;
 import dev.w0fv1.uclient.dto.SendNotification;
@@ -310,6 +311,16 @@ public class Userver {
 
     public Result<UserverAuthorization> authorize(AccessAuth auth) {
         return userOperation.authorize(auth);
+    }
+
+    public static final String NOTIFICATION_SUPPRESSED_CODE = "SUPPRESSED";
+
+    public Result<List<String>> listMutedNotificationAccounts(List<String> accessIds) {
+        return userOperation.listMutedNotificationAccounts(accessIds);
+    }
+
+    public Result<PersonalMailSubmission> sendPersonalMail(String accessId, PostEmailData emailData) {
+        return mailOperation.sendPersonalMail(accessId, emailData);
     }
 
     public Result<Void> sendMail(PostEmailData emailData) {
