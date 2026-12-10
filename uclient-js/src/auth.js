@@ -33,7 +33,14 @@ export async function connectUserverAuth(input) {
       (site === "nfirco"
         ? "/api/userver/auth-bootstrap"
         : "/api/" + encodeURIComponent(site) + "/userver/auth-bootstrap");
-    const fetcher = runtime.fetch;
+    let fetcher = runtime.fetch;
+    if (settings.checkResponse) {
+      fetcher = async (request, init) => {
+        const response = await runtime.fetch(request, init);
+        settings.checkResponse(response.status, request);
+        return response;
+      };
+    }
     const response = await fetcher(bootstrapPath, {
       headers: { Accept: "application/json" },
     });
@@ -57,7 +64,7 @@ export async function connectUserverAuth(input) {
     const callback = new URL(callbackPath, runtime.origin);
     callback.searchParams.set("redirect", afterLogin);
     const auth = createUserverAuth({
-      runtime,
+      runtime: fetcher === runtime.fetch ? runtime : { ...runtime, fetch: fetcher },
       loginPage: settings.loginPage,
       websiteId: body.data.websiteId,
       userverOrigin: body.data.userverOrigin,
@@ -66,7 +73,6 @@ export async function connectUserverAuth(input) {
       tokenHeader: settings.tokenHeader,
       expirationWindow: settings.expirationWindow,
       webShellBrowserLogin: settings.webShellBrowserLogin,
-      fetch: fetcher,
       notificationDevicePath: body.data.notificationDevicePath,
       notificationApplication: settings.notificationApplication,
       notificationChannels: settings.notificationChannels,
@@ -429,12 +435,18 @@ export function createUserverAuth(input) {
     return authenticate({ authType: "WEBSITE_ACCESS_TOKEN", token: requireText(getAccessToken(), "accessToken") });
   }
 
+  function authenticationError(message, fallback) {
+    return typeof message === "string" && message
+      ? Object.assign(new Error(message), { name: "UserverBusinessError" })
+      : new Error(fallback);
+  }
+
   async function createLoginSession(codeChallenge) {
     const response = await config.fetch(new URL(`/api/w/${config.websiteId}/user-session`, config.userverOrigin).toString(), {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "NORMAL_LINK", codeChallenge }),
     });
     const body = await response.json();
-    if (!response.ok || body?.isf) throw new Error(body?.msg || "Unable to create login session");
+    if (!response.ok || body?.isf) throw authenticationError(body?.msg, "Unable to create login session");
     return requireText(body?.data?.sessionId, "sessionId");
   }
 
@@ -442,7 +454,7 @@ export function createUserverAuth(input) {
     const url = new URL(`/api/w/${config.websiteId}/user-session/${encodeURIComponent(requireText(sessionId, "sessionId"))}`, config.userverOrigin).toString();
     const response = await config.fetch(url, codeVerifier ? { headers: { "X-Session-Verifier": codeVerifier } } : undefined);
     const body = await response.json();
-    if (!response.ok || body?.isf || !body?.data?.auth) throw new Error(body?.msg || "Login session is not authorized");
+    if (!response.ok || body?.isf || !body?.data?.auth) throw authenticationError(body?.msg, "Login session is not authorized");
     return acceptAuthentication(body.data.auth);
   }
 
@@ -460,7 +472,7 @@ export function createUserverAuth(input) {
       body: JSON.stringify(loginData),
     });
     const body = await response.json();
-    if (!response.ok || body?.isf) throw new Error(body?.msg || "Login failed");
+    if (!response.ok || body?.isf) throw authenticationError(body?.msg, "Login failed");
     return acceptAuthentication(body.data);
   }
 
