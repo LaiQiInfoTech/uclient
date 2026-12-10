@@ -2,6 +2,8 @@ package dev.w0fv1.uclient.operation;
 
 import dev.w0fv1.uclient.dto.SendNotification;
 import dev.w0fv1.uclient.dto.RegisterNotificationDevice;
+import dev.w0fv1.uclient.Userver;
+import dev.w0fv1.uclient.value.IResponse;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverNotification;
 
@@ -16,8 +18,12 @@ public class UserverNotificationOperation {
     }
 
     public Result<UUID> send(SendNotification notification) {
-        return context.userverApiClient().sendNotification(context.websiteCredential().getId(), context.authHeaders(), notification)
-                .toResult("发送通知");
+        IResponse<UUID> response = context.userverApiClient()
+                .sendNotification(context.websiteCredential().getId(), context.authHeaders(), notification);
+        if (!response.isFailed() && Userver.NOTIFICATION_SUPPRESSED_CODE.equals(response.getCode())) {
+            return new Result<>(response.getCode(), response.getMsg(), response.getData(), false);
+        }
+        return response.toResult("发送通知");
     }
 
     public Result<Void> bind(String accessId, RegisterNotificationDevice device) {
