@@ -143,6 +143,7 @@ declare global {
     notificationApplication?: string
     notificationChannels?: string[]
     fetch?: typeof fetch
+    checkResponse?: (status: number, input: Parameters<typeof fetch>[0]) => void
   }
 
   interface Window {

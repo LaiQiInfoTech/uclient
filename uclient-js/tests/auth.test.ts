@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   connectUserverAuth,
   createUserverAuth,
@@ -40,6 +40,43 @@ type AuthConnector = (config: Record<string, unknown>) => Promise<{
 }>;
 
 describe("Userver browser auth SDK", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("checks bootstrap and later auth response statuses before decoding bodies", async () => {
+    vi.stubGlobal("window", createBrowser("https://store.example.test/m/"));
+    const gateway = { status: 503, json: vi.fn() };
+    const fetcher = vi.fn().mockResolvedValueOnce(Response.json({
+      data: { websiteId: 2, userverOrigin: "https://accounts.example.test", trackPath: "/track" },
+    })).mockResolvedValueOnce(gateway);
+    const checkResponse = vi.fn((status: number) => {
+      if (status === 503) throw new Error("unavailable gateway");
+    });
+    const client = await connectUserverAuth({
+      site: "nfirco",
+      appBasePath: "/m",
+      baseUrl: "https://store.example.test",
+      fetch: fetcher,
+      checkResponse,
+    });
+
+    await expect(client.auth.createLoginSession()).rejects.toThrow("unavailable gateway");
+    expect(checkResponse).toHaveBeenNthCalledWith(1, 200, "/api/userver/auth-bootstrap");
+    expect(checkResponse).toHaveBeenNthCalledWith(2, 503, "https://accounts.example.test/api/w/2/user-session");
+    expect(gateway.json).not.toHaveBeenCalled();
+    client.auth.dispose();
+  });
+
+  it("preserves the default service error when no response check is supplied", async () => {
+    vi.stubGlobal("window", createBrowser("https://store.example.test/m/"));
+    const fetcher = vi.fn().mockResolvedValueOnce(Response.json({
+      data: { websiteId: 2, userverOrigin: "https://accounts.example.test", trackPath: "/track" },
+    })).mockResolvedValueOnce(Response.json({ isf: true, msg: "service-specific failure" }, { status: 503 }));
+    const client = await connectUserverAuth({
+      site: "nfirco", appBasePath: "/m", baseUrl: "https://store.example.test", fetch: fetcher,
+    });
+
+    await expect(client.auth.createLoginSession()).rejects.toThrow("service-specific failure");
+    client.auth.dispose();
+  });
   it("opens an article through a one-time session without putting the access token in its URL", async () => {
     const browser = createBrowser("http://localhost/app/regen/");
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
