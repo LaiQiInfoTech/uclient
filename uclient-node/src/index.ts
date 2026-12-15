@@ -22,3 +22,6 @@ export type { AccessResult, VerifyAccessTokenOptions } from "./access-token.js";
 export { Uthread, UthreadMessage } from "./uthread.js";
 export { UserverError } from "./result.js";
 export { Uinbox, Ufile, Uquestion, Uarticle, Upayment, Urefund, Umailbox } from "./entities.js";
+export { UserverPushConnection } from "./push.js";
+export type { PushHandler } from "./push.js";
+export type { UserverListener } from "./resources/callback.js";

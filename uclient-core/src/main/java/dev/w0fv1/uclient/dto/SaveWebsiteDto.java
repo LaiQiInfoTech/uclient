@@ -1,5 +1,6 @@
 package dev.w0fv1.uclient.dto;
 
+import dev.w0fv1.uclient.value.WebsitePushMode;
 import dev.w0fv1.uclient.value.eunm.Status;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,5 +22,6 @@ public class SaveWebsiteDto {
     private String userAgreementUrl;
     private String userPrivacyPolicyUrl;
     private String callbackPathPrefix;
+    private WebsitePushMode pushMode;
     private Status status;
 }

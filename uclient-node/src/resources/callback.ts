@@ -2,7 +2,63 @@ import type { UserverConfig } from "../config.js";
 import type { Result } from "../result.js";
 import { failure, success } from "../result.js";
 
+import { UserverPushConnection } from "../push.js";
+
+export type UserverListener<T> = (data: T, id: string | null) => void | Promise<void>;
+
 export class CallbackResource {
+  private readonly listeners = new Map<string, Set<UserverListener<unknown>>>();
+  private push?: UserverPushConnection;
+
+  on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
+    const invoke: UserverListener<unknown> = (data, id) => listener(data as T, id);
+    const listeners = this.listeners.get(type) ?? new Set<UserverListener<unknown>>();
+    this.listeners.set(type, listeners);
+    listeners.add(invoke);
+    return () => {
+      listeners.delete(invoke);
+      if (listeners.size === 0 && this.listeners.get(type) === listeners) this.listeners.delete(type);
+    };
+  }
+
+  connect(): void {
+    this.push ??= new UserverPushConnection(
+      this.config.origin, String(this.config.websiteId), this.config.authHeaders().Authorization!,
+      (type, data, id) => this.dispatch(type, data, id),
+    );
+    this.push.connect();
+  }
+
+  close(): void {
+    this.push?.close();
+  }
+
+  async handle(type: string, request: Request): Promise<Response> {
+    if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+    if (this.authenticate(request.headers.get("Website-Uuid"), request.headers.get("Website-Secret")).isf) {
+      return new Response("forbidden", { status: 403 });
+    }
+    if (!this.listeners.has(type)) return new Response("callback not configured", { status: 404 });
+    let data: unknown;
+    try {
+      data = await request.json();
+    } catch {
+      return new Response("invalid JSON", { status: 400 });
+    }
+    try {
+      await this.dispatch(type, data, request.headers.get("X-Userver-Event-Id"));
+      return new Response("success");
+    } catch {
+      return new Response("callback failed", { status: 500 });
+    }
+  }
+
+  private async dispatch(type: string, data: unknown, id: string | null): Promise<boolean> {
+    const listeners = this.listeners.get(type);
+    if (!listeners) return false;
+    for (const listener of Array.from(listeners)) await listener(data, id);
+    return true;
+  }
   constructor(private readonly config: UserverConfig) {}
 
   authenticate(uuid: string | null | undefined, secret: string | null | undefined): Result<null> {

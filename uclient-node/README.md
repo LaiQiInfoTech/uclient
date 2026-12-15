@@ -159,3 +159,11 @@ Tests start a real local HTTP server and assert every endpoint's method, path, q
 Use [userver.question](src/resources/question.ts) to create a question, open its returned `answerUrl` for the recipient, and retrieve the answer by UUID.
 
 讨论主题与回复见 [Uthread](src/uthread.ts)，问题、文章、支付、退款、邮箱、收件箱与文件见 [站点资源对象](src/entities.ts)。
+
+## 站点业务消息
+
+使用 `userver.on(type, listener)` 注册监听器。返回函数用于取消注册。监听器收到业务对象和事件 ID，遇到处理失败时抛出异常。事件可能重投，处理器应按事件 ID 或业务标识保证幂等。
+
+HTTP 模式把 `POST /userver/callback/{type}` 接到 `userver.callback.handle(type, request)`，使用站点已配置的回调路径前缀。适配器接收 Fetch `Request` 并返回 `Response`，在分发前校验站点回调凭据。
+
+WebSocket 模式在注册监听器后调用 `userver.callback.connect()`。同一实例的监听器共享一个连接，断线后自动重连。应用停止时调用 `userver.callback.close()`。站点从 HTTP 模式切换到 WebSocket 时重新调用 `connect()`。

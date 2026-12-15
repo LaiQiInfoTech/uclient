@@ -13,7 +13,26 @@ import java.util.Objects;
 import java.util.function.Function;
 
 public final class UserverSiteCallbackRegistry {
+    private final java.util.Map<String, Function<tools.jackson.databind.JsonNode, Result<Void>>> events = new java.util.LinkedHashMap<>();
     private Function<dev.w0fv1.uclient.value.UserverRefund, Result<Void>> refund;
+
+    public <T> void event(String name, Class<T> payload, Function<T, Result<Void>> handler) {
+        if (!name.matches("[a-z][a-z0-9-]*") ||
+                java.util.Set.of("payment", "refund", "user-update", "thread", "mail", "wallet-transfer").contains(name)) {
+            throw new IllegalArgumentException("Invalid custom event name: " + name);
+        }
+        if (events.putIfAbsent(name, data -> handler.apply(tools.jackson.databind.json.JsonMapper.shared().treeToValue(data, payload))) != null) {
+            throw new IllegalStateException("Event already configured: " + name);
+        }
+    }
+
+    boolean supportsEvent(String name) {
+        return events.containsKey(name);
+    }
+
+    Result<Void> handleEvent(String name, tools.jackson.databind.JsonNode data) {
+        return events.get(name).apply(data);
+    }
     private Function<UserverPaymentNotify, Result<Void>> payment;
 
     public void refund(Function<dev.w0fv1.uclient.value.UserverRefund, Result<Void>> handler) {

@@ -13,7 +13,7 @@ import { UserverConfig } from "./config.js";
 import { HttpClient } from "./http.js";
 import { AdminResource } from "./resources/admin.js";
 import { AgentResource } from "./resources/agent.js";
-import { CallbackResource } from "./resources/callback.js";
+import { CallbackResource, type UserverListener } from "./resources/callback.js";
 import { FileResource } from "./resources/file.js";
 import { EventLogResource, HttpContentLogResource, TrackingResource } from "./resources/log.js";
 import { MailResource } from "./resources/mail.js";
@@ -55,6 +55,10 @@ export class Userver {
   readonly callback: CallbackResource;
   readonly admin: AdminResource;
   readonly key: ApiKeyResource;
+
+  on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
+    return this.callback.on(type, listener);
+  }
 
   login(input: LoginData) {
     return this.user.login(input);

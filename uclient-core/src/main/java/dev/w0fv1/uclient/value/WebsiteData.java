@@ -25,6 +25,7 @@ public class WebsiteData {
     private String userAgreementUrl;
     private String userPrivacyPolicyUrl;
     private String callbackPathPrefix;
+    private WebsitePushMode pushMode = WebsitePushMode.HTTP_CALLBACK;
     private Status status;
     private OffsetDateTime createdTime;
     private OffsetDateTime updatedTime;

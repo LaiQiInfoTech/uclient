@@ -37,6 +37,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRouteRegistryTest {
     @Test
+    void customEventsUseTheSameListenerForPathCallbacksAndWebSocketFrames() throws Exception {
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        List<String> received = new java.util.ArrayList<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha", callbacks -> callbacks.event("review", Review.class, payload -> {
+                    received.add(payload.reference());
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+        mvc.perform(post("/api/alpha/userver/callback/review")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reference\":\"http\"}"))
+                .andExpect(status().isOk());
+        UserverSiteCallbackRegistry registry = UserverSiteRouteRegistry.callbacksBySite(List.of(alpha), List.of(contributor)).get("alpha");
+        UserverSiteRouteRegistry.DeliveryResult result = UserverSiteRouteRegistry.dispatch(alpha, registry, "review",
+                tools.jackson.databind.json.JsonMapper.shared().readTree("{\"reference\":\"socket\"}"));
+        assertThat(result.status()).isEqualTo(org.springframework.http.HttpStatus.OK);
+        assertThat(received).containsExactly("http", "socket");
+    }
+
+    record Review(String reference) {}
+
+    @Test
     void registersNoRoutesWhenThereAreNoWebClients() throws Exception {
         MockMvcBuilders.routerFunctions(UserverSiteRouteRegistry.create(List.of(), List.of())).build()
                 .perform(get("/api/alpha/userver/auth-bootstrap"))
