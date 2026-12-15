@@ -166,4 +166,4 @@ Use [userver.question](src/resources/question.ts) to create a question, open its
 
 HTTP 模式把 `POST /userver/callback/{type}` 接到 `userver.callback.handle(type, request)`，使用站点已配置的回调路径前缀。适配器接收 Fetch `Request` 并返回 `Response`，在分发前校验站点回调凭据。
 
-WebSocket 模式在注册监听器后调用 `userver.callback.connect()`。同一实例的监听器共享一个连接，断线后自动重连。应用停止时调用 `userver.callback.close()`。站点从 HTTP 模式切换到 WebSocket 时重新调用 `connect()`。
+第一个监听器注册时，SDK 自动建立一条共享 WebSocket，断线后自动重连。站点选择 HTTP 回调时，连接保持空闲。后台切换投递方式后，服务端对新领取的消息使用新配置，监听器无需重新注册。取消最后一个监听器时 SDK 释放连接。

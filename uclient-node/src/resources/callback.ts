@@ -10,27 +10,23 @@ export class CallbackResource {
   private readonly listeners = new Map<string, Set<UserverListener<unknown>>>();
   private push?: UserverPushConnection;
 
-  on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
-    const invoke: UserverListener<unknown> = (data, id) => listener(data as T, id);
-    const listeners = this.listeners.get(type) ?? new Set<UserverListener<unknown>>();
-    this.listeners.set(type, listeners);
-    listeners.add(invoke);
-    return () => {
-      listeners.delete(invoke);
-      if (listeners.size === 0 && this.listeners.get(type) === listeners) this.listeners.delete(type);
-    };
-  }
+  constructor(private readonly config: UserverConfig) {}
 
-  connect(): void {
+  on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
     this.push ??= new UserverPushConnection(
       this.config.origin, String(this.config.websiteId), this.config.authHeaders().Authorization!,
       (type, data, id) => this.dispatch(type, data, id),
     );
     this.push.connect();
-  }
-
-  close(): void {
-    this.push?.close();
+    const invoke: UserverListener<unknown> = (data, id) => listener(data as T, id);
+    const listeners = this.listeners.get(type) ?? new Set<UserverListener<unknown>>();
+    this.listeners.set(type, listeners);
+    listeners.add(invoke);
+    return () => {
+      if (!listeners.delete(invoke) || listeners.size) return;
+      this.listeners.delete(type);
+      if (!this.listeners.size) this.push?.close();
+    };
   }
 
   async handle(type: string, request: Request): Promise<Response> {
@@ -67,7 +63,6 @@ export class CallbackResource {
     if (failures.length) throw new AggregateError(failures, "Userver listeners failed");
     return true;
   }
-  constructor(private readonly config: UserverConfig) {}
 
   authenticate(uuid: string | null | undefined, secret: string | null | undefined): Result<null> {
     if (!uuid || !uuid.trim()) {

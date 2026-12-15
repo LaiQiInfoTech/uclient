@@ -21,7 +21,6 @@ class UserverPushConnectionTest {
                 public void onMessage(WebSocket socket, String frame) {
                     frames.add(frame);
                     if (frame.contains("authorization")) {
-                        socket.send("{\"mode\":\"WEBSOCKET\"}");
                         socket.send("{\"id\":\"one\",\"type\":\"payment\",\"data\":{\"orderId\":1}}");
                         socket.send("{\"id\":\"two\",\"type\":\"unknown\",\"data\":{}}");
                     }
@@ -32,6 +31,7 @@ class UserverPushConnectionTest {
                 assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"scope\":\"7\"", "Bearer test-key");
                 assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"id\":\"one\"", "\"success\":true");
                 assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"id\":\"two\"", "\"success\":false");
+                assertThat(server.getRequestCount()).isOne();
             }
         }
     }

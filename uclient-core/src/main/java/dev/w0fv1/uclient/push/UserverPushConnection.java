@@ -8,7 +8,9 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
 import java.util.function.BiPredicate;
 
 public final class UserverPushConnection implements AutoCloseable {
@@ -28,7 +30,7 @@ public final class UserverPushConnection implements AutoCloseable {
             while (!Thread.currentThread().isInterrupted()) {
                 Listener listener = new Listener(scope, apiKey, handler);
                 try {
-                    java.util.concurrent.CompletableFuture<WebSocket> connecting = HTTP.newWebSocketBuilder()
+                    CompletableFuture<WebSocket> connecting = HTTP.newWebSocketBuilder()
                             .connectTimeout(Duration.ofSeconds(10)).buildAsync(url, listener);
                     try {
                         active = connecting.get();
@@ -36,22 +38,23 @@ public final class UserverPushConnection implements AutoCloseable {
                         connecting.thenAccept(WebSocket::abort);
                         throw stopped;
                     }
-                    if (listener.finished.get()) {
-                        return;
-                    }
-                    Thread.sleep(Duration.ofSeconds(2));
+                    listener.finished.get();
                 } catch (InterruptedException stopped) {
                     Thread.currentThread().interrupt();
-                } catch (java.util.concurrent.ExecutionException failure) {
-                    try {
-                        Thread.sleep(Duration.ofSeconds(2));
-                    } catch (InterruptedException stopped) {
-                        Thread.currentThread().interrupt();
-                    }
+                    return;
+                } catch (ExecutionException failure) {
+                    System.getLogger(UserverPushConnection.class.getName())
+                            .log(System.Logger.Level.DEBUG, "Userver push connection failed", failure);
                 } finally {
                     if (active != null) {
                         active.abort();
+                        active = null;
                     }
+                }
+                try {
+                    Thread.sleep(Duration.ofSeconds(2));
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
                 }
             }
         });
@@ -72,11 +75,10 @@ public final class UserverPushConnection implements AutoCloseable {
     }
 
     private static final class Listener implements WebSocket.Listener {
-        private final java.util.concurrent.CompletableFuture<Boolean> finished = new java.util.concurrent.CompletableFuture<>();
+        private final CompletableFuture<Void> finished = new CompletableFuture<>();
         private final String handshake;
         private final BiPredicate<String, JsonNode> handler;
         private final StringBuilder buffer = new StringBuilder();
-        private boolean websocketMode;
 
         private Listener(String scope, String apiKey, BiPredicate<String, JsonNode> handler) {
             this.handshake = JSON.writeValueAsString(Map.of("scope", scope, "authorization", "Bearer " + apiKey));
@@ -89,7 +91,7 @@ public final class UserverPushConnection implements AutoCloseable {
                 if (failure == null) {
                     socket.request(1);
                 } else {
-                    finished.complete(false);
+                    finished.complete(null);
                 }
             });
         }
@@ -103,18 +105,9 @@ public final class UserverPushConnection implements AutoCloseable {
             }
             try {
                 JsonNode frame = JSON.readTree(buffer.toString());
-                if (!websocketMode) {
-                    String mode = frame.path("mode").asString();
-                    if ("HTTP_CALLBACK".equals(mode)) {
-                        finished.complete(true);
-                        return socket.sendClose(WebSocket.NORMAL_CLOSURE, "");
-                    }
-                    if (!"WEBSOCKET".equals(mode)) {
-                        finished.complete(false);
-                        return socket.sendClose(1002, "");
-                    }
-                    websocketMode = true;
-                    socket.request(1);
+                if (!frame.path("id").isString() || !frame.path("type").isString() || !frame.has("data")) {
+                    finished.complete(null);
+                    socket.abort();
                     return null;
                 }
                 boolean success;
@@ -128,12 +121,13 @@ public final class UserverPushConnection implements AutoCloseable {
                             if (failure == null) {
                                 socket.request(1);
                             } else {
-                                finished.complete(false);
+                                finished.complete(null);
                             }
                         });
             } catch (RuntimeException invalid) {
-                finished.complete(false);
-                return socket.sendClose(1002, "");
+                finished.complete(null);
+                socket.abort();
+                return null;
             } finally {
                 buffer.setLength(0);
             }
@@ -141,13 +135,13 @@ public final class UserverPushConnection implements AutoCloseable {
 
         @Override
         public CompletionStage<?> onClose(WebSocket socket, int statusCode, String reason) {
-            finished.complete(false);
+            finished.complete(null);
             return null;
         }
 
         @Override
         public void onError(WebSocket socket, Throwable failure) {
-            finished.complete(false);
+            finished.complete(null);
         }
     }
 }

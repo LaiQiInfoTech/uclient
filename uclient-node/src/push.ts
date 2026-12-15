@@ -46,14 +46,10 @@ export class UserverPushConnection {
     try {
       frame = JSON.parse(text);
     } catch {
-      socket.close(1002);
+      socket.close(4000, "Invalid event");
       return;
     }
     if (!frame || typeof frame !== "object") return;
-    if ("mode" in frame && frame.mode === "HTTP_CALLBACK") {
-      this.close();
-      return;
-    }
     if (!("id" in frame && typeof frame.id === "string" && "type" in frame && typeof frame.type === "string" && "data" in frame)) return;
     let success = false;
     try {

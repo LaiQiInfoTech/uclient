@@ -1,6 +1,14 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Userver } from "../src/index.js";
 import { sendJson, startFakeUserver } from "./support/server.js";
+
+beforeEach(() => {
+  vi.stubGlobal("WebSocket", class extends EventTarget {
+    close() { this.dispatchEvent(new Event("close")); }
+  });
+});
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const website = { id: 7, uuid: "site", secret: "secret" };
 const results = [
