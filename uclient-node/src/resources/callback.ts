@@ -56,7 +56,15 @@ export class CallbackResource {
   private async dispatch(type: string, data: unknown, id: string | null): Promise<boolean> {
     const listeners = this.listeners.get(type);
     if (!listeners) return false;
-    for (const listener of Array.from(listeners)) await listener(data, id);
+    const failures: unknown[] = [];
+    for (const listener of Array.from(listeners)) {
+      try {
+        await listener(data, id);
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length) throw new AggregateError(failures, "Userver listeners failed");
     return true;
   }
   constructor(private readonly config: UserverConfig) {}

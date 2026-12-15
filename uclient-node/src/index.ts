@@ -25,3 +25,4 @@ export { Uinbox, Ufile, Uquestion, Uarticle, Upayment, Urefund, Umailbox } from 
 export { UserverPushConnection } from "./push.js";
 export type { PushHandler } from "./push.js";
 export type { UserverListener } from "./resources/callback.js";
+export type { ModerationKind, ModerationRisk, ModerationResult, ModerationCompleted, ModerationListener } from "./resources/moderation.js";

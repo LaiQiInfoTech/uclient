@@ -37,6 +37,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserverSiteRouteRegistryTest {
     @Test
+    void rejectsDuplicatePushIdentityWithDifferentRoutePrefixes() {
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver beta = site("beta", 11L, "alpha-uuid", "alpha-secret");
+        assertThatThrownBy(() -> UserverSiteRouteRegistry.create(List.of(alpha, beta), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Duplicate userver site identity");
+    }
+
+    @Test
     void customEventsUseTheSameListenerForPathCallbacksAndWebSocketFrames() throws Exception {
         Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         List<String> received = new java.util.ArrayList<>();

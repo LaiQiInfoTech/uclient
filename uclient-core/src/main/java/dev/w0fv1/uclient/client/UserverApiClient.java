@@ -1,5 +1,7 @@
 package dev.w0fv1.uclient.client;
 
+import dev.w0fv1.uclient.value.moderation.ModerationRequest;
+import dev.w0fv1.uclient.value.moderation.ModerationResult;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.ObjectMapper;
@@ -169,6 +171,14 @@ public class UserverApiClient {
         this.platformHttpClient = httpClient.newBuilder().retryOnConnectionFailure(false)
                 .followRedirects(false).followSslRedirects(false).build();
         this.objectMapper = objectMapper;
+    }
+
+    public IResponse<List<ModerationResult>> checkModeration(Long id, Map<String, String> headers, ModerationRequest request) {
+        return postList(config.getApiwUrl(), "/w/" + id + "/moderation/check", headers, request, ModerationResult.class);
+    }
+
+    public IResponse<UUID> pushModeration(Long id, Map<String, String> headers, ModerationRequest request) {
+        return post(config.getApiwUrl(), "/w/" + id + "/moderation/push", headers, request, UUID.class);
     }
 
     public IResponse<UUID> sendNotification(Long id, Map<String, String> headers, SendNotification notification) {
