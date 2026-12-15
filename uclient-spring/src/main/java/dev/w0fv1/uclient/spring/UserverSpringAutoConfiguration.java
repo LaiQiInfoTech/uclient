@@ -91,8 +91,9 @@ public class UserverSpringAutoConfiguration {
     }
 
     @Bean
-    SmartInitializingSingleton userverPushStartup(SiteDelivery delivery) {
-        return delivery::start;
+    org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent>
+            userverPushStartup(SiteDelivery delivery) {
+        return event -> delivery.start();
     }
 
     @Bean

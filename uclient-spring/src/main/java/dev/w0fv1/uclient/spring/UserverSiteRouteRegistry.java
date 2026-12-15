@@ -233,7 +233,6 @@ public final class UserverSiteRouteRegistry {
         Set<String> names = new LinkedHashSet<>();
         Set<String> apiPrefixes = new LinkedHashSet<>();
         Set<String> callbackPrefixes = new LinkedHashSet<>();
-        Set<SiteIdentity> identities = new LinkedHashSet<>();
         for (Userver site : sites) {
             if (!names.add(site.web().name())) {
                 throw new IllegalStateException("Duplicate userver site name: " + site.web().name());
@@ -245,12 +244,6 @@ public final class UserverSiteRouteRegistry {
                 throw new IllegalStateException(
                         "Duplicate userver site callbackPathPrefix: " + site.web().callbackPathPrefix());
             }
-            dev.w0fv1.uclient.value.UserverWebsiteCredential credential = site.config().getWebsiteCredential();
-            if (credential != null && credential.isValid() &&
-                    !identities.add(new SiteIdentity(site.config().getHost(), credential.getId()))) {
-                throw new IllegalStateException("Duplicate userver site identity: " + credential.getId());
-            }
         }
     }
-    private record SiteIdentity(String host, Long id) {}
 }

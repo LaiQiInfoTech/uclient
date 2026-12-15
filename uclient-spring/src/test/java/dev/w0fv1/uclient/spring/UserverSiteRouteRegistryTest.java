@@ -40,9 +40,20 @@ class UserverSiteRouteRegistryTest {
     void rejectsDuplicatePushIdentityWithDifferentRoutePrefixes() {
         Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
         Userver beta = site("beta", 11L, "alpha-uuid", "alpha-secret");
-        assertThatThrownBy(() -> UserverSiteRouteRegistry.create(List.of(alpha, beta), List.of()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate userver site identity");
+        List<Userver> sites = List.of(alpha, beta);
+        try (SiteDelivery delivery = new SiteDelivery(sites, UserverSiteRouteRegistry.callbacksBySite(sites, List.of()))) {
+            assertThatThrownBy(delivery::start).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Duplicate userver site identity");
+        }
+    }
+
+    @Test
+    void buildingCallbackRoutesDoesNotContactAnUnstartedLocalServer() {
+        UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
+                .credentialsSupplier(() -> { throw new AssertionError("registration before readiness"); }).build();
+        Userver site = new SpringWebsiteBuilder("local", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/site").callbackPathPrefix("/callback").build();
+        UserverSiteRouteRegistry.create(List.of(site), List.of());
     }
 
     @Test

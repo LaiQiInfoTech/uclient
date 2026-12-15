@@ -28,7 +28,17 @@ final class SiteDelivery implements AutoCloseable {
         return callbacks;
     }
 
+    private record SiteIdentity(String host, Long id) {}
+
     void start() {
+        java.util.Set<SiteIdentity> identities = new java.util.HashSet<>();
+        for (Userver site : sites) {
+            UserverWebsiteCredential credential = site.config().getWebsiteCredential();
+            if (credential != null && credential.isValid() &&
+                    !identities.add(new SiteIdentity(site.config().getHost(), credential.getId()))) {
+                throw new IllegalStateException("Duplicate userver site identity: " + credential.getId());
+            }
+        }
         for (Userver site : sites) {
             UserverWebsiteCredential credential = site.config().getWebsiteCredential();
             if (credential != null && credential.isValid()) {
