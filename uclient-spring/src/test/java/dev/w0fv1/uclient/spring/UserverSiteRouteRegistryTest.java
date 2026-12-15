@@ -48,6 +48,23 @@ class UserverSiteRouteRegistryTest {
     }
 
     @Test
+    void failedRegistrationIsRetriedWithoutStoppingTheApplication() throws Exception {
+        var retried = new java.util.concurrent.CountDownLatch(2);
+        UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
+                .credentialsSupplier(() -> {
+                    retried.countDown();
+                    throw new IllegalStateException("unavailable");
+                }).build();
+        Userver site = new SpringWebsiteBuilder("local", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/site").callbackPathPrefix("/callback").build();
+        List<Userver> sites = List.of(site);
+        try (SiteDelivery delivery = new SiteDelivery(sites, UserverSiteRouteRegistry.callbacksBySite(sites, List.of()))) {
+            delivery.start();
+            assertThat(retried.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
     void buildingCallbackRoutesDoesNotContactAnUnstartedLocalServer() {
         UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
                 .credentialsSupplier(() -> { throw new AssertionError("registration before readiness"); }).build();
