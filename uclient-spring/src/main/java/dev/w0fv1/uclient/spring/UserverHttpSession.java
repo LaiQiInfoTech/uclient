@@ -10,8 +10,8 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class UserverHttpSession {
-    private static final String USERVER_TOKEN_PREFIX = UserverHttpSession.class.getName() + ":userver:";
-    private static final String ACCESS_TOKEN_PREFIX = UserverHttpSession.class.getName() + ":access:";
+    private static final String USERVER_TOKEN_PREFIX = "userver.session.platform-token:";
+    private static final String ACCESS_TOKEN_PREFIX = "userver.session.access-token:";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     private UserverHttpSession() {}
