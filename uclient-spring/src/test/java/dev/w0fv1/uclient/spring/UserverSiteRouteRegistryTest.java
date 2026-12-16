@@ -22,6 +22,7 @@ import org.springframework.web.util.UriUtils;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,7 +50,7 @@ class UserverSiteRouteRegistryTest {
 
     @Test
     void failedRegistrationIsRetriedWithoutStoppingTheApplication() throws Exception {
-        var retried = new java.util.concurrent.CountDownLatch(2);
+        CountDownLatch retried = new CountDownLatch(2);
         UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
                 .credentialsSupplier(() -> {
                     retried.countDown();
