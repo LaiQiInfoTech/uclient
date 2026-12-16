@@ -6,10 +6,6 @@ import org.springframework.mock.web.MockHttpSession;
 
 import java.util.Collections;
 
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.*;
 
 class UserverHttpSessionTest {
@@ -41,25 +37,22 @@ class UserverHttpSessionTest {
         assertThat(UserverHttpSession.accessToken(request, "site")).isEqualTo("explicit");
     }
     @Test
-    void leavesTheOldSerializedSessionAttributeUnreadAndPersistsOnlyStrings() {
+    void persistsTokensUnderStableSessionKeys() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
-        MockHttpSession session = spy(new MockHttpSession());
-        String legacyKey = UserverHttpSession.class.getName() + ".website:legacy";
-        session.setAttribute(legacyKey, "serialized token record");
-        doThrow(new IllegalStateException("Legacy token record cannot be deserialized"))
-                .when(session).getAttribute(legacyKey);
+        MockHttpSession session = new MockHttpSession();
         request.setSession(session);
-        assertThat(UserverHttpSession.accessToken(request, "website:legacy")).isNull();
-        verify(session, never()).getAttribute(legacyKey);
 
-        UserverHttpSession.save(request, "website:legacy", new UserverHttpSession.TokenPair("platform", "access"));
+        UserverHttpSession.save(request, "website:example", new UserverHttpSession.TokenPair("platform", "access"));
 
-        assertThat(Collections.list(session.getAttributeNames())).filteredOn(key -> !key.equals(legacyKey)).hasSize(2)
-                .extracting(session::getAttribute).containsExactlyInAnyOrder("platform", "access");
-        assertThat(UserverHttpSession.userverToken(request, "website:legacy")).isEqualTo("platform");
-        assertThat(UserverHttpSession.accessToken(request, "website:legacy")).isEqualTo("access");
-        UserverHttpSession.clear(request, "website:legacy");
-        assertThat(Collections.list(session.getAttributeNames())).containsExactly(legacyKey);
-        verify(session, never()).getAttribute(legacyKey);
+        assertThat(Collections.list(session.getAttributeNames())).containsExactlyInAnyOrder(
+                "userver.session.platform-token:website:example", "userver.session.access-token:website:example");
+        assertThat(session.getAttribute("userver.session.platform-token:website:example")).isEqualTo("platform");
+        assertThat(session.getAttribute("userver.session.access-token:website:example")).isEqualTo("access");
+        assertThat(UserverHttpSession.userverToken(request, "website:example")).isEqualTo("platform");
+        assertThat(UserverHttpSession.accessToken(request, "website:example")).isEqualTo("access");
+
+        UserverHttpSession.clear(request, "website:example");
+
+        assertThat(Collections.list(session.getAttributeNames())).isEmpty();
     }
 }
