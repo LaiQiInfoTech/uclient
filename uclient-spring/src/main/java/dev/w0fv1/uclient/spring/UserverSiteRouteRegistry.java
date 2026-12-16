@@ -23,7 +23,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.authorizer.AccessAuth;
 
 public final class UserverSiteRouteRegistry {
@@ -33,8 +34,10 @@ public final class UserverSiteRouteRegistry {
     public static RouterFunction<ServerResponse> create(
             List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
-        validateSites(sites);
-        Map<String, UserverSiteCallbackRegistry> callbacks = callbacksBySite(sites, contributors);
+        return createRoutes(sites, callbacksBySite(sites, contributors));
+    }
+
+    static RouterFunction<ServerResponse> createRoutes(List<Userver> sites, Map<String, UserverSiteCallbackRegistry> callbacks) {
         if (sites.isEmpty()) {
             return request -> java.util.Optional.empty();
         }
@@ -52,12 +55,7 @@ public final class UserverSiteRouteRegistry {
             routes.GET(callback + "/thread", UserverSiteRouteRegistry::ping);
             routes.GET(callback + "/mail", UserverSiteRouteRegistry::ping);
             routes.GET(callback + "/wallet-transfer", UserverSiteRouteRegistry::ping);
-            routes.POST(callback + "/payment", request -> payment(request, site, siteCallbacks));
-            routes.POST(callback + "/refund", request -> refund(request, site, siteCallbacks));
-            routes.POST(callback + "/user-update", request -> userUpdate(request, site, siteCallbacks));
-            routes.POST(callback + "/thread", request -> thread(request, site, siteCallbacks));
-            routes.POST(callback + "/mail", request -> mail(request, site, siteCallbacks));
-            routes.POST(callback + "/wallet-transfer", request -> walletTransfer(request, site, siteCallbacks));
+            routes.POST(callback + "/{event}", request -> receive(request, site, siteCallbacks, request.pathVariable("event")));
         }
         return routes.build();
     }
@@ -110,104 +108,85 @@ public final class UserverSiteRouteRegistry {
         return ServerResponse.ok().body("success");
     }
 
-    private static ServerResponse refund(ServerRequest request, Userver site, UserverSiteCallbackRegistry callbacks) {
+    private static ServerResponse receive(ServerRequest request, Userver site,
+                                          UserverSiteCallbackRegistry callbacks, String event) {
         ServerResponse failure = authenticate(request, site);
-        if (failure != null) return failure;
-        dev.w0fv1.uclient.value.UserverRefund notify = body(request, dev.w0fv1.uclient.value.UserverRefund.class);
-        if (notify == null || notify.requestId() == null || notify.amount() == null || notify.amount().signum() <= 0 || notify.status() == null) {
-            return ServerResponse.badRequest().body("fail: refund notify is invalid");
+        if (failure != null) {
+            return failure;
         }
-        return execute(() -> callbacks.handleRefund(notify));
+        JsonNode data = body(request, JsonNode.class);
+        if (data == null) {
+            return ServerResponse.badRequest().body("fail: invalid payload");
+        }
+        DeliveryResult result = dispatch(site, callbacks, event, data);
+        return ServerResponse.status(result.status()).body(result.body());
     }
 
-    private static ServerResponse payment(
-            ServerRequest request,
-            Userver site,
-            UserverSiteCallbackRegistry callbacks) {
-        ServerResponse authenticationFailure = authenticate(request, site);
-        if (authenticationFailure != null) {
-            return authenticationFailure;
+    static DeliveryResult dispatch(Userver site, UserverSiteCallbackRegistry callbacks, String event, JsonNode data) {
+        Result<Void> result;
+        JsonMapper json = JsonMapper.shared();
+        try {
+            switch (event) {
+                case "payment" -> {
+                    if (!callbacks.supportsPayment()) return unsupported(site, event);
+                    UserverPaymentNotify notify = json.treeToValue(data, UserverPaymentNotify.class);
+                    if (notify == null || notify.getOrderId() == null || notify.getOrderId().isBlank()) return invalid();
+                    result = callbacks.handlePayment(notify);
+                }
+                case "refund" -> {
+                    dev.w0fv1.uclient.value.UserverRefund notify = json.treeToValue(data, dev.w0fv1.uclient.value.UserverRefund.class);
+                    if (notify == null || notify.requestId() == null || notify.amount() == null
+                            || notify.amount().signum() <= 0 || notify.status() == null) return invalid();
+                    result = callbacks.handleRefund(notify);
+                }
+                case "user-update" -> {
+                    UserverUserUpdate notify = json.treeToValue(data, UserverUserUpdate.class);
+                    if (notify == null || notify.user() == null || notify.user().getAccessId() == null
+                            || notify.user().getAccessId().isBlank()) return invalid();
+                    site.web().invalidateUserInfo(notify.user().getAccessId());
+                    result = callbacks.handleUserUpdate(notify);
+                }
+                case "thread" -> {
+                    if (!callbacks.supportsThread()) return unsupported(site, event);
+                    UserverThreadNotify notify = json.treeToValue(data, UserverThreadNotify.class);
+                    if (notify == null || notify.getThreadUuid() == null || notify.getThreadUuid().isBlank()) return invalid();
+                    result = callbacks.handleThread(notify);
+                }
+                case "mail" -> {
+                    if (!callbacks.supportsMail()) return unsupported(site, event);
+                    UserverMailNotify notify = json.treeToValue(data, UserverMailNotify.class);
+                    if (notify == null || notify.getMailId() == null) return invalid();
+                    result = callbacks.handleMail(notify);
+                }
+                case "wallet-transfer" -> {
+                    if (!callbacks.supportsWalletTransfer()) return unsupported(site, event);
+                    UserverWalletTransferRequest notify = json.treeToValue(data, UserverWalletTransferRequest.class);
+                    if (notify == null || notify.getUuid() == null || notify.getUuid().isBlank()) return invalid();
+                    result = callbacks.handleWalletTransfer(notify);
+                }
+                default -> {
+                    if (!callbacks.supportsEvent(event)) return unsupported(site, event);
+                    result = callbacks.handleEvent(event, data);
+                }
+            }
+        } catch (tools.jackson.core.JacksonException failure) {
+            return invalid();
         }
-        if (!callbacks.supportsPayment()) {
-            return unsupported(site, "payment");
+        if (result.isFailed()) {
+            return new DeliveryResult(HttpStatus.INTERNAL_SERVER_ERROR, "fail: " + result.getMessage());
         }
-        UserverPaymentNotify notify = body(request, UserverPaymentNotify.class);
-        if (notify == null || notify.getOrderId() == null || notify.getOrderId().isBlank()) {
-            return ServerResponse.badRequest().body("fail: payment notify is invalid");
-        }
-        return execute(() -> callbacks.handlePayment(notify));
+        return new DeliveryResult(HttpStatus.OK, "success");
     }
 
-    private static ServerResponse userUpdate(
-            ServerRequest request,
-            Userver site,
-            UserverSiteCallbackRegistry callbacks) {
-        ServerResponse authenticationFailure = authenticate(request, site);
-        if (authenticationFailure != null) {
-            return authenticationFailure;
-        }
-        UserverUserUpdate notify = body(request, UserverUserUpdate.class);
-        if (notify == null || notify.user() == null || notify.user().getAccessId() == null
-                || notify.user().getAccessId().isBlank()) {
-            return ServerResponse.badRequest().body("fail: user update notify is invalid");
-        }
-        site.web().invalidateUserInfo(notify.user().getAccessId());
-        return execute(() -> callbacks.handleUserUpdate(notify));
+    private static DeliveryResult invalid() {
+        return new DeliveryResult(HttpStatus.BAD_REQUEST, "fail: invalid payload");
     }
 
-    private static ServerResponse thread(
-            ServerRequest request,
-            Userver site,
-            UserverSiteCallbackRegistry callbacks) {
-        ServerResponse authenticationFailure = authenticate(request, site);
-        if (authenticationFailure != null) {
-            return authenticationFailure;
-        }
-        if (!callbacks.supportsThread()) {
-            return unsupported(site, "thread");
-        }
-        UserverThreadNotify notify = body(request, UserverThreadNotify.class);
-        if (notify == null || notify.getThreadUuid() == null || notify.getThreadUuid().isBlank()) {
-            return ServerResponse.badRequest().body("fail: thread notify is invalid");
-        }
-        return execute(() -> callbacks.handleThread(notify));
+    private static DeliveryResult unsupported(Userver site, String event) {
+        return new DeliveryResult(HttpStatus.NOT_IMPLEMENTED, "fail: " + event + " callback is unsupported for " + site.web().name());
     }
 
-    private static ServerResponse mail(
-            ServerRequest request,
-            Userver site,
-            UserverSiteCallbackRegistry callbacks) {
-        ServerResponse authenticationFailure = authenticate(request, site);
-        if (authenticationFailure != null) {
-            return authenticationFailure;
-        }
-        if (!callbacks.supportsMail()) {
-            return unsupported(site, "mail");
-        }
-        UserverMailNotify notify = body(request, UserverMailNotify.class);
-        if (notify == null || notify.getMailId() == null) {
-            return ServerResponse.badRequest().body("fail: mail notify is invalid");
-        }
-        return execute(() -> callbacks.handleMail(notify));
-    }
-
-    private static ServerResponse walletTransfer(
-            ServerRequest request,
-            Userver site,
-            UserverSiteCallbackRegistry callbacks) {
-        ServerResponse authenticationFailure = authenticate(request, site);
-        if (authenticationFailure != null) {
-            return authenticationFailure;
-        }
-        if (!callbacks.supportsWalletTransfer()) {
-            return unsupported(site, "wallet-transfer");
-        }
-        UserverWalletTransferRequest notify = body(request, UserverWalletTransferRequest.class);
-        if (notify == null || notify.getUuid() == null || notify.getUuid().isBlank()) {
-            return ServerResponse.badRequest().body("fail: wallet transfer notify is invalid");
-        }
-        return execute(() -> callbacks.handleWalletTransfer(notify));
-    }
+    record DeliveryResult(HttpStatus status, String body) {}
 
     private static ServerResponse authenticate(ServerRequest request, Userver site) {
         Result<Void> result = site.authenticateCallback(
@@ -219,20 +198,6 @@ public final class UserverSiteRouteRegistry {
         return null;
     }
 
-    private static ServerResponse execute(Supplier<Result<Void>> operation) {
-        Result<Void> result = operation.get();
-        if (result.isFailed()) {
-            return ServerResponse.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("fail: " + result.getMessage());
-        }
-        return ServerResponse.ok().body("success");
-    }
-
-    private static ServerResponse unsupported(Userver site, String event) {
-        return ServerResponse.status(HttpStatus.NOT_IMPLEMENTED)
-                .body("fail: " + event + " callback is unsupported for " + site.web().name());
-    }
-
     private static <T> T body(ServerRequest request, Class<T> type) {
         try {
             return request.body(type);
@@ -242,12 +207,16 @@ public final class UserverSiteRouteRegistry {
         }
     }
 
-    private static Map<String, UserverSiteCallbackRegistry> callbacksBySite(
+    static Map<String, UserverSiteCallbackRegistry> callbacksBySite(
             List<Userver> sites,
             List<UserverCallbackContributor> contributors) {
+        validateSites(sites);
         Map<String, UserverSiteCallbackRegistry> callbacks = new LinkedHashMap<>();
         for (Userver site : sites) {
-            callbacks.put(site.web().name(), new UserverSiteCallbackRegistry());
+            UserverSiteCallbackRegistry registry = new UserverSiteCallbackRegistry();
+            registry.event("moderation-completed", dev.w0fv1.uclient.value.moderation.ModerationCompleted.class,
+                    site.moderation()::deliver);
+            callbacks.put(site.web().name(), registry);
         }
         for (UserverCallbackContributor contributor : contributors) {
             UserverSiteCallbackRegistry siteCallbacks = callbacks.get(contributor.siteName());

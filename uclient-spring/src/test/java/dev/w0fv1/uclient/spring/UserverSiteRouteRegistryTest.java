@@ -22,6 +22,7 @@ import org.springframework.web.util.UriUtils;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +37,68 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserverSiteRouteRegistryTest {
+    @Test
+    void rejectsDuplicatePushIdentityWithDifferentRoutePrefixes() {
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver beta = site("beta", 11L, "alpha-uuid", "alpha-secret");
+        List<Userver> sites = List.of(alpha, beta);
+        try (SiteDelivery delivery = new SiteDelivery(sites, UserverSiteRouteRegistry.callbacksBySite(sites, List.of()))) {
+            assertThatThrownBy(delivery::start).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Duplicate userver site identity");
+        }
+    }
+
+    @Test
+    void failedRegistrationIsRetriedWithoutStoppingTheApplication() throws Exception {
+        CountDownLatch retried = new CountDownLatch(2);
+        UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
+                .credentialsSupplier(() -> {
+                    retried.countDown();
+                    throw new IllegalStateException("unavailable");
+                }).build();
+        Userver site = new SpringWebsiteBuilder("local", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/site").callbackPathPrefix("/callback").build();
+        List<Userver> sites = List.of(site);
+        try (SiteDelivery delivery = new SiteDelivery(sites, UserverSiteRouteRegistry.callbacksBySite(sites, List.of()))) {
+            delivery.start();
+            assertThat(retried.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
+    void buildingCallbackRoutesDoesNotContactAnUnstartedLocalServer() {
+        UserverConfig config = UserverConfig.builder().protocol("http").baseUrl("localhost:1")
+                .credentialsSupplier(() -> { throw new AssertionError("registration before readiness"); }).build();
+        Userver site = new SpringWebsiteBuilder("local", config, new ConcurrentMapCacheManager())
+                .apiPrefix("/site").callbackPathPrefix("/callback").build();
+        UserverSiteRouteRegistry.create(List.of(site), List.of());
+    }
+
+    @Test
+    void customEventsUseTheSameListenerForPathCallbacksAndWebSocketFrames() throws Exception {
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        List<String> received = new java.util.ArrayList<>();
+        UserverCallbackContributor contributor = UserverCallbackContributor.forSite(
+                "alpha", callbacks -> callbacks.event("review", Review.class, payload -> {
+                    received.add(payload.reference());
+                    return Result.success();
+                }));
+        MockMvc mvc = mvc(List.of(alpha), List.of(contributor));
+        mvc.perform(post("/api/alpha/userver/callback/review")
+                        .header("Website-Uuid", "alpha-uuid")
+                        .header("Website-Secret", "alpha-secret")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reference\":\"http\"}"))
+                .andExpect(status().isOk());
+        UserverSiteCallbackRegistry registry = UserverSiteRouteRegistry.callbacksBySite(List.of(alpha), List.of(contributor)).get("alpha");
+        UserverSiteRouteRegistry.DeliveryResult result = UserverSiteRouteRegistry.dispatch(alpha, registry, "review",
+                tools.jackson.databind.json.JsonMapper.shared().readTree("{\"reference\":\"socket\"}"));
+        assertThat(result.status()).isEqualTo(org.springframework.http.HttpStatus.OK);
+        assertThat(received).containsExactly("http", "socket");
+    }
+
+    record Review(String reference) {}
+
     @Test
     void registersNoRoutesWhenThereAreNoWebClients() throws Exception {
         MockMvcBuilders.routerFunctions(UserverSiteRouteRegistry.create(List.of(), List.of())).build()

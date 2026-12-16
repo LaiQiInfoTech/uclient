@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("com.auth0:java-jwt:4.6.0")
-    implementation("tools.jackson.core:jackson-databind")
+    api("tools.jackson.core:jackson-databind")
     implementation("jakarta.validation:jakarta.validation-api")
     api("org.jspecify:jspecify")
     implementation("org.apache.commons:commons-lang3")

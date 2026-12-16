@@ -13,11 +13,12 @@ import { UserverConfig } from "./config.js";
 import { HttpClient } from "./http.js";
 import { AdminResource } from "./resources/admin.js";
 import { AgentResource } from "./resources/agent.js";
-import { CallbackResource } from "./resources/callback.js";
+import { CallbackResource, type UserverListener } from "./resources/callback.js";
 import { FileResource } from "./resources/file.js";
 import { EventLogResource, HttpContentLogResource, TrackingResource } from "./resources/log.js";
 import { MailResource } from "./resources/mail.js";
 import { MailboxResource } from "./resources/mailbox.js";
+import { ModerationResource } from "./resources/moderation.js";
 import { NotificationResource } from "./resources/notification.js";
 import { PaymentResource } from "./resources/payment.js";
 import { RssResource } from "./resources/rss.js";
@@ -40,6 +41,7 @@ export class Userver {
   readonly file: FileResource;
   readonly mail: MailResource;
   readonly mailbox: MailboxResource;
+  readonly moderation: ModerationResource;
   readonly notification: NotificationResource;
   readonly thread: ThreadResource;
   readonly payment: PaymentResource;
@@ -55,6 +57,10 @@ export class Userver {
   readonly callback: CallbackResource;
   readonly admin: AdminResource;
   readonly key: ApiKeyResource;
+
+  on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
+    return this.callback.on(type, listener);
+  }
 
   login(input: LoginData) {
     return this.user.login(input);
@@ -171,6 +177,7 @@ export class Userver {
     this.httpContentLog = new HttpContentLogResource(http);
     this.tracking = new TrackingResource(http);
     this.callback = new CallbackResource(this.config);
+    this.moderation = new ModerationResource(http, this.callback);
     this.admin = new AdminResource(http);
     this.key = new ApiKeyResource(http);
   }

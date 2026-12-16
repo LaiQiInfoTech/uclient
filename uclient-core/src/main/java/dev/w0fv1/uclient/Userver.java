@@ -35,6 +35,7 @@ import dev.w0fv1.uclient.operation.UserverIpdeepOperation;
 import dev.w0fv1.uclient.operation.UserverKarvlOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverNotificationOperation;
+import dev.w0fv1.uclient.operation.UserverModerationOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
 import dev.w0fv1.uclient.operation.UserverQuestionOperation;
 import dev.w0fv1.uclient.operation.UserverRssOperation;
@@ -142,6 +143,7 @@ public class Userver {
     }
 
     private final UserverNotificationOperation notificationOperation;
+    private final UserverModerationOperation moderationOperation;
     private final UserverCallbackOperation callbackOperation;
     private final UserverFileOperation fileOperation;
     private final UserverUserOperation userOperation;
@@ -165,6 +167,7 @@ public class Userver {
         this.context = new UserverContext(userverConfig, userverApiClient);
         this.agentOperation = new UserverAgentOperation(context);
         this.notificationOperation = new UserverNotificationOperation(context);
+        this.moderationOperation = new UserverModerationOperation(context);
         this.callbackOperation = new UserverCallbackOperation(context);
         this.fileOperation = new UserverFileOperation(context);
         this.userOperation = new UserverUserOperation(context);
@@ -183,6 +186,10 @@ public class Userver {
 
     public UserverThreadOperation threads() {
         return threadOperation;
+    }
+
+    public UserverModerationOperation moderation() {
+        return moderationOperation;
     }
 
     public UserverNotificationOperation notifications() {

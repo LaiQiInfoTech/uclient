@@ -80,11 +80,20 @@ public class UserverSpringAutoConfiguration {
         return new UserverResponseAttachmentAdvice(Clock.systemUTC());
     }
 
+    @Bean(destroyMethod = "close")
+    SiteDelivery userverSiteDelivery(SiteClientRegistry sites, List<UserverCallbackContributor> contributors) {
+        return new SiteDelivery(sites.clients(), UserverSiteRouteRegistry.callbacksBySite(sites.clients(), contributors));
+    }
+
     @Bean
-    public RouterFunction<ServerResponse> userverSiteRoutes(
-            SiteClientRegistry sites,
-            List<UserverCallbackContributor> contributors) {
-        return UserverSiteRouteRegistry.create(sites.clients(), contributors);
+    public RouterFunction<ServerResponse> userverSiteRoutes(SiteDelivery delivery) {
+        return UserverSiteRouteRegistry.createRoutes(delivery.sites(), delivery.callbacks());
+    }
+
+    @Bean
+    org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent>
+            userverPushStartup(SiteDelivery delivery) {
+        return event -> delivery.start();
     }
 
     @Bean
