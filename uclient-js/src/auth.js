@@ -5,15 +5,15 @@ import { getUserverDeviceId } from "./device.js";
 import { createNotificationBinding } from "./notifications.js";
 import { createShellLogin } from "./shell-login.js";
 
+const LOGOUT_CALLBACK_PARAMETER = "logout";
 
 export async function connectUserverAuth(input) {
   const runtime = createRuntime(input);
   const root = runtime.browser;
   if (!runtime.origin) throw new Error("baseUrl is required outside a browser");
   const callbackUrl = root ? new URL(root.location.href) : null;
-  const shouldCleanCallback =
-    callbackUrl && (callbackUrl.searchParams.has("access_token") ||
-    callbackUrl.searchParams.has("userver_logout"));
+  const hasLoginCallback = callbackUrl?.searchParams.has("access_token");
+  let handledLogoutCallback = false;
   try {
     const settings = input && typeof input === "object" ? input : {};
     const site = requireText(settings.site, "site");
@@ -78,6 +78,7 @@ export async function connectUserverAuth(input) {
       notificationChannels: settings.notificationChannels,
     });
     const result = await auth.start();
+    handledLogoutCallback = result.handled && callbackUrl?.searchParams.get(LOGOUT_CALLBACK_PARAMETER) === "1";
     if (result.handled && result.redirect) {
       requireAppUrl(result.redirect, appBasePath, "callback redirect", runtime.origin);
     }
@@ -92,12 +93,14 @@ export async function connectUserverAuth(input) {
       track: tracker.track,
     });
   } finally {
-    if (shouldCleanCallback && root.history && root.history.replaceState) {
+    if ((hasLoginCallback || handledLogoutCallback) && root.history && root.history.replaceState) {
       const cleanUrl = new URL(root.location.href);
-      cleanUrl.searchParams.delete("access_token");
-      cleanUrl.searchParams.delete("user_info");
-      cleanUrl.searchParams.delete("redirect");
-      cleanUrl.searchParams.delete("userver_logout");
+      if (hasLoginCallback) {
+        cleanUrl.searchParams.delete("access_token");
+        cleanUrl.searchParams.delete("user_info");
+        cleanUrl.searchParams.delete("redirect");
+      }
+      if (handledLogoutCallback) cleanUrl.searchParams.delete(LOGOUT_CALLBACK_PARAMETER);
       root.history.replaceState(root.history.state, "", cleanUrl.toString());
     }
   }
@@ -486,7 +489,7 @@ export function createUserverAuth(input) {
   }
 
   async function logout(options) {
-    await notificationBinding.detach();
+    await notificationBinding.detach().catch(error => root?.reportError?.(error));
     clear();
     const redirect =
       !options || options.redirect === undefined
@@ -500,10 +503,9 @@ export function createUserverAuth(input) {
   async function handleCallback() {
     if (!root) return { handled: false, redirect: null, cleanUrl: null };
     const url = new URL(root.location.href);
-    if (url.searchParams.get("userver_logout") === "1") {
-      await notificationBinding.detach();
-      clear();
-      url.searchParams.delete("userver_logout");
+    if (url.searchParams.get(LOGOUT_CALLBACK_PARAMETER) === "1") {
+      await logout({ redirect: false });
+      url.searchParams.delete(LOGOUT_CALLBACK_PARAMETER);
       return {
         handled: true,
         redirect: null,

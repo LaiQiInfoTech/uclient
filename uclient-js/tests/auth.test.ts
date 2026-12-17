@@ -513,7 +513,7 @@ describe("Userver browser auth SDK", () => {
       exp: Math.floor(Date.now() / 1000) + 3600,
       accessId: "regen-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/i?userver_logout=1");
+    const browser = createBrowser("http://localhost/app/regen/i?ref=dashboard&logout=1");
     browser.localStorage.setItem("userver:103:access_token", token);
     browser.localStorage.setItem("userver:103:info", JSON.stringify({ accessId: "regen-user" }));
     browser.localStorage.setItem("userver:1:access_token", "nfirco-token");
@@ -524,11 +524,31 @@ describe("Userver browser auth SDK", () => {
     expect(result).toMatchObject({
       handled: true,
       redirect: null,
-      cleanUrl: "http://localhost/app/regen/i",
+      cleanUrl: "http://localhost/app/regen/i?ref=dashboard",
     });
     expect(auth.getState().status).toBe("unauthenticated");
     expect(browser.localStorage.getItem("userver:103:info")).toBeNull();
     expect(browser.localStorage.getItem("userver:1:access_token")).toBe("nfirco-token");
+  });
+
+  it("clears the site when notification detachment fails during a logout callback", async () => {
+    const browser = createBrowser("http://localhost/app/regen/i?logout=1");
+    const token = jwt({ accessId: "regen-user", exp: Math.floor(Date.now() / 1000) + 3600 });
+    browser.localStorage.setItem("userver:103:access_token", token);
+    const reportError = vi.fn();
+    Object.assign(browser, { reportError, web_shell: { jiguang: {
+      getState: async () => ({ installationId: "install" }),
+    } } });
+    const fetcher = vi.fn(async () => Response.json({ msg: "Device binding failed" }, { status: 401 }));
+    const auth = loadFactory(browser)({
+      ...config(103), notificationDevicePath: "/api/regen/userver/notification/device",
+      notificationApplication: "android", notificationChannels: ["frontend"], fetch: fetcher,
+    });
+
+    expect(await auth.handleCallback()).toMatchObject({ handled: true });
+    expect(browser.localStorage.getItem("userver:103:access_token")).toBeNull();
+    expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: "DELETE" }));
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: "Device binding failed" }));
   });
 
   it("does not read legacy unscoped credentials", () => {
