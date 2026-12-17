@@ -62,7 +62,8 @@ export async function connectUserverAuth(input) {
 
     const callbackPath = appBasePath === "/" ? "/" : appBasePath + "/";
     const callback = new URL(callbackPath, runtime.origin);
-    callback.searchParams.set("redirect", afterLogin);
+    const destination = loginDestination(afterLogin, runtime.origin);
+    callback.searchParams.set("redirect", destination.pathname + destination.search + destination.hash);
     const auth = createUserverAuth({
       runtime: fetcher === runtime.fetch ? runtime : { ...runtime, fetch: fetcher },
       loginPage: settings.loginPage,
@@ -374,7 +375,7 @@ export function createUserverAuth(input) {
     url.searchParams.set("id", String(config.websiteId));
     url.searchParams.set(
       "redirect",
-      new URL(target, runtime.origin).toString(),
+      loginDestination(target, runtime.origin).toString(),
     );
     return url.toString();
   }
@@ -753,6 +754,14 @@ function requireAppUrl(value, appBasePath, name, origin) {
     throw new Error(name + " does not belong to " + appBasePath);
   }
   return url.pathname + url.search + url.hash;
+}
+
+function loginDestination(target, origin) {
+  const url = new URL(target, origin);
+  if (url.searchParams.get(LOGOUT_CALLBACK_PARAMETER) === "1") {
+    url.searchParams.delete(LOGOUT_CALLBACK_PARAMETER);
+  }
+  return url;
 }
 
 export async function autoConnectUserverAuth(script) {

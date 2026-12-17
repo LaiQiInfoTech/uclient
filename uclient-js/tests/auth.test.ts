@@ -320,6 +320,29 @@ describe("Userver browser auth SDK", () => {
     expect(browser.location.href).toBe("http://localhost/create_zone_request");
   });
 
+  it("does not carry the logout callback into subsequent login destinations", async () => {
+    const cleanUrl = "http://localhost/create_zone_request?view=task#details";
+    const callbackUrl = "http://localhost/create_zone_request?view=task&logout=1#details";
+    const browser = createBrowser(callbackUrl);
+    const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
+    browser.localStorage.setItem("userver:52:access_token", token);
+    browser.fetch = vi.fn(async () => Response.json({
+      data: { websiteId: 52, userverOrigin: "http://localhost", trackPath: "/api/userver/track" },
+    })) as typeof fetch;
+    browser.document.currentScript = {
+      dataset: { userverSite: "nfirco", appBasePath: "/", authRequired: "true" },
+    };
+
+    loadSdk(browser);
+    const auth = await browser.userverAuthReady;
+
+    expect(auth?.getState().status).toBe("unauthenticated");
+    expect(new URL(browser.location.href).searchParams.get("redirect")).toBe(cleanUrl);
+    const login = new URL(auth!.login());
+    const defaultCallback = new URL(login.searchParams.get("redirect")!);
+    expect(defaultCallback.searchParams.get("redirect")).toBe("/create_zone_request?view=task#details");
+  });
+
   it("cleans callback credentials without restoring a stale SPA route or history state", async () => {
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 86400 });
     const browser = createBrowser(`http://localhost/app/mfirco/?access_token=${token}#/page/entry/index?view=me`);
