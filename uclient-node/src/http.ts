@@ -34,6 +34,10 @@ export class HttpClient {
     return this.request<T>(method, url, options, this.config.authHeaders());
   }
 
+  api<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<IResponse<T>> {
+    return this.request<T>(method, this.config.origin + "/api" + normalizePath(path), options, this.config.authHeaders());
+  }
+
   apim<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<IResponse<T>> {
     return this.request<T>(method, this.config.apimUrl + normalizePath(path), options, {});
   }

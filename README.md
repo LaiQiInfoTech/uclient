@@ -71,6 +71,14 @@ Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclien
 
 站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/dev/w0fv1/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。
 
+## 短链
+
+站点通过 [`Userver.shortLinks()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverShortLinkOperation.java) 创建短链，返回的 `shortUrl` 可直接送达用户。Node 入口见 [`shortLink`](uclient-node/src/resources/short-link.ts)。
+
+```java
+String shortUrl = userver.shortLinks().create("https://next.firco.cn/manage/magent?view=task&task=...").orThrow(UserverException::new).shortUrl();
+```
+
 ## 二维码
 
 Java 和 Spring 使用同一个 `Userver` 实例。图片地址可用于页面展示，PNG 字节可用于下载或写入文件。

@@ -29,6 +29,7 @@ import { AiResource } from "./resources/ai.js";
 import { QuestionResource } from "./resources/question.js";
 import { ArticleResource } from "./resources/article.js";
 import { ApiKeyResource } from "./resources/key.js";
+import { ShortLinkResource } from "./resources/short-link.js";
 
 export interface QrCodeOptions {
   style?: "a1" | "a2";
@@ -57,6 +58,7 @@ export class Userver {
   readonly callback: CallbackResource;
   readonly admin: AdminResource;
   readonly key: ApiKeyResource;
+  readonly shortLink: ShortLinkResource;
 
   on<T = unknown>(type: string, listener: UserverListener<T>): () => void {
     return this.callback.on(type, listener);
@@ -180,5 +182,10 @@ export class Userver {
     this.moderation = new ModerationResource(http, this.callback);
     this.admin = new AdminResource(http);
     this.key = new ApiKeyResource(http);
+    this.shortLink = new ShortLinkResource(http);
+  }
+
+  createShortLink(targetUrl: string) {
+    return this.shortLink.create(targetUrl);
   }
 }

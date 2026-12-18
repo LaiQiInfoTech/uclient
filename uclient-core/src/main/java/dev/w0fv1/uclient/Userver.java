@@ -39,6 +39,7 @@ import dev.w0fv1.uclient.operation.UserverModerationOperation;
 import dev.w0fv1.uclient.operation.UserverPaymentOperation;
 import dev.w0fv1.uclient.operation.UserverQuestionOperation;
 import dev.w0fv1.uclient.operation.UserverRssOperation;
+import dev.w0fv1.uclient.operation.UserverShortLinkOperation;
 import dev.w0fv1.uclient.operation.UserverThreadOperation;
 import dev.w0fv1.uclient.operation.UserverTrackingOperation;
 import dev.w0fv1.uclient.operation.UserverUserOperation;
@@ -46,6 +47,7 @@ import dev.w0fv1.uclient.operation.UserverWalletOperation;
 import dev.w0fv1.uclient.value.LoginData;
 import dev.w0fv1.uclient.value.QrCodeOptions;
 import dev.w0fv1.uclient.value.Result;
+import dev.w0fv1.uclient.value.ShortLinkView;
 import dev.w0fv1.uclient.value.UserverAuthorization;
 import dev.w0fv1.uclient.value.UserverFileData;
 import dev.w0fv1.uclient.value.UserverFileUpload;
@@ -158,6 +160,7 @@ public class Userver {
     private final UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
     private final UserverApiKeyOperation apiKeyOperation;
+    private final UserverShortLinkOperation shortLinkOperation;
 
     public Userver(UserverConfig userverConfig) {
         this(userverConfig, new UserverApiClient(userverConfig));
@@ -182,6 +185,7 @@ public class Userver {
         this.articleOperation = new UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
         this.apiKeyOperation = new UserverApiKeyOperation(context);
+        this.shortLinkOperation = new UserverShortLinkOperation(context);
     }
 
     public UserverThreadOperation threads() {
@@ -238,6 +242,14 @@ public class Userver {
 
     public UserverApiKeyOperation keys() {
         return apiKeyOperation;
+    }
+
+    public UserverShortLinkOperation shortLinks() {
+        return shortLinkOperation;
+    }
+
+    public Result<ShortLinkView> createShortLink(String targetUrl) {
+        return shortLinkOperation.create(targetUrl);
     }
 
     public Result<UUID> sendNotification(SendNotification notification) {

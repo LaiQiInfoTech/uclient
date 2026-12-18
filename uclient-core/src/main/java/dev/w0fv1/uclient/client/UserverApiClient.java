@@ -11,6 +11,8 @@ import dev.w0fv1.uclient.dto.CreateApiKeyDto;
 import dev.w0fv1.uclient.value.UserverApiKey;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
+import dev.w0fv1.uclient.dto.CreateShortLink;
+import dev.w0fv1.uclient.value.ShortLinkView;
 import dev.w0fv1.uclient.dto.CreatePayment;
 import dev.w0fv1.uclient.dto.CreateRefund;
 import dev.w0fv1.uclient.dto.CreateUThread;
@@ -550,6 +552,10 @@ public class UserverApiClient {
 
     public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
         return post(config.getApiwUrl(), "/w/" + id + "/track", headers, behavior, Void.class);
+    }
+
+    public IResponse<ShortLinkView> createShortLink(Map<String, String> headers, CreateShortLink input) {
+        return post(config.getApiUrl(), "/short-link", headers, input, ShortLinkView.class);
     }
 
     public IResponse<List<UserverRssSourceData>> listRssSources(Long id, Map<String, String> headers, Integer limit) {
