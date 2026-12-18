@@ -106,6 +106,7 @@ describe("local guards", () => {
         "payment",
         "question",
         "rss",
+        "shortLink",
         "thread",
         "tracking",
         "user",

@@ -117,6 +117,7 @@ interface Result<T> {
 | `agent` | `create`, `list`, `authorize`, `revoke`, `authenticate` |
 | `key` | `list`, `create`, `rotate`, `revoke` |
 | `eventLog` / `httpContentLog` / `tracking` | `create` / `create` / `track` |
+| [`shortLink`](src/types/short-link.ts) | `create` |
 | `callback` | `authenticate` |
 | `admin` | `saveWebsite`, `getWebsite`, `getStats` |
 
