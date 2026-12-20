@@ -48,7 +48,8 @@ export function createNotificationBinding(config) {
   function sync() {
     if (retry) clearTimeout(retry);
     retry = null;
-    queue = queue.then(reconcile).then(() => { delay = 1000; }).catch(() => {
+    queue = queue.then(reconcile).then(() => { delay = 1000; }).catch(error => {
+      console.error("Userver notification synchronization failed", error);
       if (!stopped) {
         retry = setTimeout(sync, delay);
         delay = Math.min(delay * 2, 60000);

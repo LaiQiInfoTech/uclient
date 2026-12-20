@@ -1,6 +1,8 @@
 package dev.w0fv1.uclient.value;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.EqualsAndHashCode;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -26,6 +28,10 @@ public class IResponse<T> {
     private T data;
     private boolean isf;
     private List<ResponseAttachment> att = new ArrayList<>();
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private transient Throwable cause;
 
     public IResponse(String webSuccessCode, String webSuccessMsg, T data, boolean b) {
         this.code = webSuccessCode;
@@ -60,6 +66,7 @@ public class IResponse<T> {
         this.msg = result.getMessage();
         this.data = result.getData();
         this.isf = result.isFailed();
+        this.cause = result.getCause();
     }
 
     public static <T> IResponse<T> fromResult(Result<T> result) {
@@ -97,12 +104,22 @@ public class IResponse<T> {
         return new IResponse<>("-1", message, null, true);
     }
 
+    public static <T> IResponse<T> failWithCause(String message, Throwable cause) {
+        return failWithCause(WEB_FAIL_CODE, message, cause);
+    }
+
+    public static <T> IResponse<T> failWithCause(String code, String message, Throwable cause) {
+        IResponse<T> response = fail(code, message);
+        response.cause = cause;
+        return response;
+    }
+
     public static <T> IResponse<T> fail(Result<?> result) {
-        return new IResponse<>(result.getCode(), result.getMessage(), null, true);
+        return failWithCause(result.getCode(), result.getMessage(), result.getCause());
     }
 
     public static <T> IResponse<T> fail(Result<?> result, String message) {
-        return new IResponse<>(result.getCode(), message, null, true);
+        return failWithCause(result.getCode(), message, result.getCause());
     }
 
     public static IResponse<Void> success() {
@@ -119,7 +136,7 @@ public class IResponse<T> {
 
     public Result<T> toResult(String operation) {
         if (isFailed()) {
-            return Result.fail(code, operation + "失败：" + msg);
+            return Result.failWithCause(code, operation + "失败：" + msg, cause);
         }
         return Result.success(data);
     }
@@ -130,7 +147,7 @@ public class IResponse<T> {
             return result;
         }
         if (data == null) {
-            return Result.fail(operation + "失败：响应数据为空");
+            return Result.fail("INVALID_RESPONSE", operation + "失败：响应数据为空");
         }
         return result;
     }

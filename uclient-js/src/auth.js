@@ -37,7 +37,7 @@ export async function connectUserverAuth(input) {
     if (settings.checkResponse) {
       fetcher = async (request, init) => {
         const response = await runtime.fetch(request, init);
-        settings.checkResponse(response.status, request);
+        await settings.checkResponse(response.status, request, response);
         return response;
       };
     }
@@ -707,7 +707,7 @@ function decodeUserInfo(value) {
     }
     return parsed;
   } catch (error) {
-    throw new Error("Userver callback returned invalid user info");
+    throw new Error("Userver callback returned invalid user info", { cause: error });
   }
 }
 

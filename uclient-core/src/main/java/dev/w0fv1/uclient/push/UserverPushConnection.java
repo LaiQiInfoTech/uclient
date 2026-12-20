@@ -114,6 +114,7 @@ public final class UserverPushConnection implements AutoCloseable {
                 try {
                     success = handler.test(frame.path("type").asString(), frame.path("data"));
                 } catch (RuntimeException failed) {
+                    System.getLogger(UserverPushConnection.class.getName()).log(System.Logger.Level.WARNING, "Userver push handler failed", failed);
                     success = false;
                 }
                 return socket.sendText(JSON.writeValueAsString(Map.of("id", frame.path("id").asString(), "success", success)), true)
@@ -125,7 +126,8 @@ public final class UserverPushConnection implements AutoCloseable {
                             }
                         });
             } catch (RuntimeException invalid) {
-                finished.complete(null);
+                System.getLogger(UserverPushConnection.class.getName()).log(System.Logger.Level.WARNING, "Invalid Userver push frame", invalid);
+                finished.completeExceptionally(invalid);
                 socket.abort();
                 return null;
             } finally {

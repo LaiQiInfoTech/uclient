@@ -44,7 +44,8 @@ export class CallbackResource {
     try {
       await this.dispatch(type, data, request.headers.get("X-Userver-Event-Id"));
       return new Response("success");
-    } catch {
+    } catch (error) {
+      console.error("Userver callback failed", error);
       return new Response("callback failed", { status: 500 });
     }
   }

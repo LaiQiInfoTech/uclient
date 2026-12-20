@@ -12,10 +12,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IResponseTest {
     @Test
+    void responseConversionsKeepOriginalExceptionInternally() {
+        RuntimeException source = new IllegalStateException("original failure");
+        IResponse<String> response = IResponse.failWithCause("HTTP_ERROR", "操作失败", source);
+        org.junit.jupiter.api.Assertions.assertSame(source, response.requireData("读取用户").getCause());
+        org.junit.jupiter.api.Assertions.assertSame(source, IResponse.fromResult(response.toResult("读取用户")).getCause());
+        assertTrue(!new ObjectMapper().writeValueAsString(response).contains("cause"));
+        assertTrue(!response.toString().contains("original failure"));
+        IResponse<String> defaultFailure = IResponse.failWithCause("操作失败", source);
+        assertEquals(IResponse.WEB_FAIL_CODE, defaultFailure.getCode());
+        org.junit.jupiter.api.Assertions.assertSame(source, defaultFailure.getCause());
+    }
+
+    @Test
     void requireDataRejectsMissingData() {
         Result<String> result = IResponse.<String>success(null).requireData("读取用户");
 
         assertTrue(result.isFailed());
+        assertEquals("INVALID_RESPONSE", result.getCode());
         assertEquals("读取用户失败：响应数据为空", result.getMessage());
     }
 

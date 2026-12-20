@@ -143,7 +143,7 @@ declare global {
     notificationApplication?: string
     notificationChannels?: string[]
     fetch?: typeof fetch
-    checkResponse?: (status: number, input: Parameters<typeof fetch>[0]) => void
+    checkResponse?: (status: number, input: Parameters<typeof fetch>[0], response: UserverResponse) => void | Promise<void>
   }
 
   interface Window {

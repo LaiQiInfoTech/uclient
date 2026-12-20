@@ -1,19 +1,34 @@
 package dev.w0fv1.uclient.value;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.w0fv1.uclient.value.eunm.Status;
-import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.util.function.Function;
 
 @Data
-@AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Result<T> implements Serializable {
     public T orThrow(java.util.function.BiFunction<String, String, ? extends RuntimeException> exception) {
-        if (isFailed()) { throw exception.apply(code, message); }
+        if (isFailed()) {
+            RuntimeException failure = exception.apply(code, message);
+            if (cause != null && failure != cause) {
+                if (failure.getCause() == null) {
+                    try {
+                        failure.initCause(cause);
+                    } catch (IllegalStateException initialized) {
+                        failure.addSuppressed(cause);
+                    }
+                } else if (failure.getCause() != cause) {
+                    failure.addSuppressed(cause);
+                }
+            }
+            throw failure;
+        }
         return data;
     }
 
@@ -26,6 +41,23 @@ public class Result<T> implements Serializable {
         this.message = message;
         this.isFailed = isFailed;
     }
+
+    public Result(String code, String message, T data, Boolean isFailed) {
+        this.code = code;
+        this.message = message;
+        this.data = data;
+        this.isFailed = isFailed;
+    }
+
+    private Result(String code, String message, T data, Boolean isFailed, Throwable cause) {
+        this(code, message, data, isFailed);
+        this.cause = cause;
+    }
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private transient Throwable cause;
 
     private String code;
     private String message;
@@ -75,6 +107,14 @@ public class Result<T> implements Serializable {
         return new Result<>("-1", message, true);
     }
 
+    public static <T> Result<T> failWithCause(String message, Throwable cause) {
+        return failWithCause("-1", message, cause);
+    }
+
+    public static <T> Result<T> failWithCause(String code, String message, Throwable cause) {
+        return new Result<>(code, message, null, true, cause);
+    }
+
     public static <T> Result<T> accessDenied() {
         return new Result<>("-1", "没有权限", true);
     }
@@ -88,7 +128,7 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> fail(Result<?> result) {
-        return new Result<>(result.code, result.message, true);
+        return new Result<>(result.code, result.message, null, true, result.cause);
     }
 
     public Boolean isFailed() {
@@ -100,11 +140,12 @@ public class Result<T> implements Serializable {
     }
 
     public <R> Result<R> toType() {
-        return new Result<>(code, message, null, isFailed);
+        return new Result<>(code, message, null, isFailed, cause);
     }
 
     public <R> Result<R> map(Function<T, R> function) {
-        return new Result<>(code, message, function.apply(data), isFailed);
+        if (isFailed() && data == null) return toType();
+        return new Result<>(code, message, function.apply(data), isFailed, cause);
     }
 
     public Result<T> appendMessage(String message) {
