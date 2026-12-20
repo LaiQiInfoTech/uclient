@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createNotificationBinding } from "../src/notifications.js";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 it("uses the same lifecycle for a server session transport and disposes listeners", async () => {
   const events = new EventTarget();
@@ -52,13 +52,16 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
 it("retries a failed binding when the network returns without asking for permission", async () => {
   vi.useFakeTimers();
   const events = new EventTarget();
-  const fetcher = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(new Response('{"isf":false}'));
+  const source = new Error("offline");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetcher = vi.fn().mockRejectedValueOnce(source).mockResolvedValue(new Response('{"isf":false}'));
   const binding = createNotificationBinding({
     root: Object.assign(events, { web_shell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
     path: "/device", application: "android", channels: ["frontend"], tokenHeader: "Access-Authorization",
     credentials: () => ({ token: "alice", owner: "alice" }), fetch: fetcher,
   });
   await binding.sync();
+  expect(log).toHaveBeenCalledWith("Userver notification synchronization failed", source);
   events.dispatchEvent(new Event("online"));
   await binding.sync();
   expect(fetcher).toHaveBeenCalledTimes(2);

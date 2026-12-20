@@ -75,7 +75,7 @@ public class UserverUserOperation {
             response = context.userverApiClient().login(credential.getId(), context.authHeaders(), login);
         } catch (Exception e) {
             log.warn("Userver 登录失败", e);
-            return Result.fail("登录失败：" + e.getMessage());
+            return Result.failWithCause("登录失败：" + e.getMessage(), e);
         }
         return response.requireData("登录");
     }

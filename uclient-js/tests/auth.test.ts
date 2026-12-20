@@ -7,7 +7,7 @@ import {
   getUserverDeviceId,
   getUserverDeviceIdentity,
 } from "../src/index.js";
-import type { createUserverQrCode } from "@laiqi/uclient-js";
+import type { createUserverQrCode, UserverResponse } from "@laiqi/uclient-js";
 
 type AuthFactory = (config: Record<string, unknown>) => {
   getUserInfo(): Record<string, unknown> | null;
@@ -43,12 +43,15 @@ describe("Userver browser auth SDK", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("checks bootstrap and later auth response statuses before decoding bodies", async () => {
     vi.stubGlobal("window", createBrowser("https://store.example.test/m/"));
-    const gateway = { status: 503, json: vi.fn() };
+    const gateway = { status: 503, json: vi.fn().mockResolvedValue({ msg: "service-specific failure" }) };
     const fetcher = vi.fn().mockResolvedValueOnce(Response.json({
       data: { websiteId: 2, userverOrigin: "https://accounts.example.test", trackPath: "/track" },
     })).mockResolvedValueOnce(gateway);
-    const checkResponse = vi.fn((status: number) => {
-      if (status === 503) throw new Error("unavailable gateway");
+    const checkResponse = vi.fn(async (status: number, _request: unknown, response: UserverResponse) => {
+      if (status === 503) {
+        const body = await response.json();
+        throw new Error("unavailable gateway", { cause: body.msg });
+      }
     });
     const client = await connectUserverAuth({
       site: "nfirco",
@@ -58,10 +61,10 @@ describe("Userver browser auth SDK", () => {
       checkResponse,
     });
 
-    await expect(client.auth.createLoginSession()).rejects.toThrow("unavailable gateway");
-    expect(checkResponse).toHaveBeenNthCalledWith(1, 200, "/api/userver/auth-bootstrap");
-    expect(checkResponse).toHaveBeenNthCalledWith(2, 503, "https://accounts.example.test/api/w/2/user-session");
-    expect(gateway.json).not.toHaveBeenCalled();
+    await expect(client.auth.createLoginSession()).rejects.toMatchObject({ message: "unavailable gateway", cause: "service-specific failure" });
+    expect(checkResponse).toHaveBeenNthCalledWith(1, 200, "/api/userver/auth-bootstrap", expect.any(Response));
+    expect(checkResponse).toHaveBeenNthCalledWith(2, 503, "https://accounts.example.test/api/w/2/user-session", gateway);
+    expect(gateway.json).toHaveBeenCalledTimes(1);
     client.auth.dispose();
   });
 

@@ -96,7 +96,7 @@ public class UserverAdminApiClient {
             }
         } catch (IOException e) {
             LoggerFactory.getLogger(UserverAdminApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);
-            return IResponse.fail("HTTP_ERROR", e.getMessage());
+            return IResponse.failWithCause("HTTP_ERROR", e.getMessage(), e);
         }
     }
 

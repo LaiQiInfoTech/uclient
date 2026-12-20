@@ -86,7 +86,7 @@ final class KarvlParser {
                 servers.add(new KarvlServer.Summary(UUID.fromString(requiredAttribute(row, "service-id")),
                         link.text(), specification.text(), row.child(2).text()));
             } catch (IllegalArgumentException exception) {
-                throw KarvlException.FormatChanged();
+                throw KarvlException.FormatChanged(exception);
             }
         }
         return List.copyOf(servers);
@@ -100,7 +100,7 @@ final class KarvlParser {
         try {
             return mapper.treeToValue(node, KarvlServer.class);
         } catch (JacksonException exception) {
-            throw KarvlException.FormatChanged();
+            throw KarvlException.FormatChanged(exception);
         }
     }
 
@@ -115,7 +115,7 @@ final class KarvlParser {
             }
             return node;
         } catch (JacksonException exception) {
-            throw KarvlException.FormatChanged();
+            throw KarvlException.FormatChanged(exception);
         }
     }
 
@@ -153,7 +153,7 @@ final class KarvlParser {
         try {
             return new BigDecimal(requiredAttribute(element, name));
         } catch (NumberFormatException exception) {
-            throw KarvlException.FormatChanged();
+            throw KarvlException.FormatChanged(exception);
         }
     }
 }

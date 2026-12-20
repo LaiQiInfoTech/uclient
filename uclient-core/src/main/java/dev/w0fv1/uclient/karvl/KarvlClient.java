@@ -140,7 +140,7 @@ public final class KarvlClient implements AutoCloseable {
             try {
                 service = UUID.fromString(serviceId);
             } catch (IllegalArgumentException exception) {
-                throw KarvlException.OutcomeUnknown();
+                throw KarvlException.OutcomeUnknown(exception);
             }
             Document document = Jsoup.parse(result.body());
             Element server = document.getElementById("service-vm");
@@ -221,10 +221,12 @@ public final class KarvlClient implements AutoCloseable {
                 return Result.success(execute(action));
             }
         } catch (KarvlException exception) {
-            return Result.fail(exception.getCode(), exception.getMessage());
+            org.slf4j.LoggerFactory.getLogger(KarvlClient.class).warn("Karvl 请求失败", exception);
+            return Result.failWithCause(exception.getCode(), exception.getMessage(), exception);
         } catch (RuntimeException exception) {
-            return Result.fail("UPSTREAM_UNAVAILABLE",
-                    exception.getClass().getSimpleName() + "：" + exception.getMessage());
+            org.slf4j.LoggerFactory.getLogger(KarvlClient.class).warn("Karvl 服务不可用", exception);
+            return Result.failWithCause("UPSTREAM_UNAVAILABLE",
+                    exception.getClass().getSimpleName() + "：" + exception.getMessage(), exception);
         }
     }
 
