@@ -147,7 +147,7 @@ public class IResponse<T> {
             return result;
         }
         if (data == null) {
-            return Result.fail(operation + "失败：响应数据为空");
+            return Result.fail("INVALID_RESPONSE", operation + "失败：响应数据为空");
         }
         return result;
     }

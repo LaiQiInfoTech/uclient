@@ -29,6 +29,7 @@ class IResponseTest {
         Result<String> result = IResponse.<String>success(null).requireData("读取用户");
 
         assertTrue(result.isFailed());
+        assertEquals("INVALID_RESPONSE", result.getCode());
         assertEquals("读取用户失败：响应数据为空", result.getMessage());
     }
 

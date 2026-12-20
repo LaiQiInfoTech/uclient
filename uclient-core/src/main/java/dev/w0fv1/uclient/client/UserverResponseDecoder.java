@@ -5,6 +5,7 @@ import okhttp3.Response;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -15,24 +16,35 @@ final class UserverResponseDecoder {
 
     static <T> IResponse<T> decode(Response response, ObjectMapper mapper, JavaType dataType) throws IOException {
         String body = response.body() == null ? "" : response.body().string();
+        IOException serverFailure = response.code() >= 500
+                ? new IOException("Userver HTTP " + response.code()) : null;
         if (body.isBlank()) {
             return response.isSuccessful()
                     ? IResponse.success(null)
-                    : IResponse.fail(String.valueOf(response.code()), response.message());
+                    : IResponse.failWithCause(String.valueOf(response.code()), response.message(), serverFailure);
         }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(IResponse.class, dataType);
         IResponse<T> parsed;
+        JsonNode envelope;
         try {
-            parsed = mapper.readValue(body, responseType);
+            envelope = mapper.readTree(body);
+            if (envelope == null || !envelope.isObject()) return invalid(response.code(), body, null);
+            parsed = mapper.readerFor(responseType).readValue(envelope);
         } catch (JacksonException failure) {
             return invalid(response.code(), body, failure);
         }
         if (parsed == null || parsed.getCode() == null || parsed.getCode().isBlank()) {
             return invalid(response.code(), body, null);
         }
-        if (!response.isSuccessful() && !parsed.isFailed()) {
-            return IResponse.fail(String.valueOf(response.code()), response.message(), parsed.getData());
+        if (!envelope.hasNonNull("isf") && !IResponse.WEB_SUCCESS_CODE.equals(parsed.getCode())) {
+            parsed.setIsf(true);
         }
+        if (!response.isSuccessful() && !parsed.isFailed()) {
+            IResponse<T> failure = IResponse.failWithCause(String.valueOf(response.code()), response.message(), serverFailure);
+            failure.setData(parsed.getData());
+            return failure;
+        }
+        if (serverFailure != null) parsed.setCause(serverFailure);
         return parsed;
     }
 
@@ -43,7 +55,7 @@ final class UserverResponseDecoder {
         return IResponse.failWithCause(code, "Userver 响应格式无效", cause);
     }
 
-    static final class InvalidResponse extends IllegalStateException {
+    static final class InvalidResponse extends IOException {
         private final transient String responseBody;
 
         InvalidResponse(int status, String responseBody, Throwable cause) {
