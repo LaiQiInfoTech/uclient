@@ -681,25 +681,7 @@ public class UserverApiClient {
             }
             OkHttpClient transport = path.contains("/third-party/") ? platformHttpClient : httpClient;
             try (Response response = transport.newCall(builder.build()).execute()) {
-                String responseBody = "";
-                if (response.body() != null) {
-                    responseBody = response.body().string();
-                }
-                if (responseBody.isBlank()) {
-                    if (response.isSuccessful()) {
-                        return IResponse.success(null);
-                    }
-                    return IResponse.fail(String.valueOf(response.code()), response.message());
-                }
-                JavaType responseType = objectMapper.getTypeFactory().constructParametricType(IResponse.class, dataType);
-                IResponse<T> parsed = objectMapper.readValue(responseBody, responseType);
-                if (parsed == null) {
-                    return IResponse.fail("INVALID_RESPONSE", "userver response is null");
-                }
-                if (!response.isSuccessful() && !parsed.isFailed()) {
-                    return IResponse.fail(String.valueOf(response.code()), response.message(), parsed.getData());
-                }
-                return parsed;
+                return UserverResponseDecoder.decode(response, objectMapper, dataType);
             }
         } catch (IOException e) {
             LoggerFactory.getLogger(UserverApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);

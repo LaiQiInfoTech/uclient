@@ -14,7 +14,11 @@ class ResultTest {
         assertSame(source, failed.getCause());
         assertSame(source, Result.fail(failed).getCause());
         assertSame(source, failed.toType().getCause());
-        assertSame(source, failed.map(String::valueOf).getCause());
+        Result<Integer> mapped = failed.map(String::length);
+        assertSame(source, mapped.getCause());
+        assertEquals("UPSTREAM_FAILED", mapped.getCode());
+        assertTrue(mapped.isFailed());
+        assertNull(mapped.getData());
         RuntimeException raised = assertThrows(RuntimeException.class,
                 () -> failed.orThrow((code, message) -> new RuntimeException(message)));
         assertSame(source, raised.getCause());
@@ -39,5 +43,13 @@ class ResultTest {
         assertFalse(failed.toString().contains("original failure"));
         assertEquals(new ObjectMapper().writeValueAsString(Result.fail("操作失败")), new ObjectMapper().writeValueAsString(failed));
         assertEquals(new ObjectMapper().writeValueAsString(IResponse.fail("操作失败")), new ObjectMapper().writeValueAsString(IResponse.fromResult(failed)));
+    }
+    @Test
+    void mapStillMapsPartialFailureData() {
+        Result<String> failed = Result.fail("PARTIAL", "partial response", "value");
+        Result<Integer> mapped = failed.map(String::length);
+        assertTrue(mapped.isFailed());
+        assertEquals("PARTIAL", mapped.getCode());
+        assertEquals(5, mapped.getData());
     }
 }

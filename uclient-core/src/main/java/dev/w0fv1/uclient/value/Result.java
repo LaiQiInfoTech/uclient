@@ -144,6 +144,7 @@ public class Result<T> implements Serializable {
     }
 
     public <R> Result<R> map(Function<T, R> function) {
+        if (isFailed() && data == null) return toType();
         return new Result<>(code, message, function.apply(data), isFailed, cause);
     }
 
