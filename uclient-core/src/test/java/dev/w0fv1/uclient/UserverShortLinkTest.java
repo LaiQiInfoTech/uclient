@@ -40,7 +40,7 @@ class UserverShortLinkTest {
             RecordedRequest request = server.takeRequest();
             assertThat(request.getMethod()).isEqualTo("POST");
             assertThat(request.getPath()).isEqualTo("/api/short-link");
-            assertThat(request.getHeader("Authorization")).isEqualTo("Bearer secret");
+            assertThat(request.getHeader("Authorization")).isEqualTo("Basic c2l0ZTpzZWNyZXQ=");
             assertThat(request.getBody().readUtf8()).isEqualTo("{\"targetUrl\":\"" + target + "\"}");
         }
     }

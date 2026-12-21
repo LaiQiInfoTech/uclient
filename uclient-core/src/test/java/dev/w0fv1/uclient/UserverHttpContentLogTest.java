@@ -29,7 +29,7 @@ class UserverHttpContentLogTest {
         contentLog.setPath("/api/order");
         when(apiClient.createHttpContentLog(
                 11L,
-                Map.of("Authorization", "Bearer site-secret"),
+                Map.of("Authorization", "Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0"),
                 contentLog)).thenReturn(IResponse.success());
 
         Result<Void> result = new Userver(config, apiClient).createHttpContentLog(contentLog);
@@ -37,7 +37,7 @@ class UserverHttpContentLogTest {
         assertThat(result.isSuccess()).isTrue();
         verify(apiClient).createHttpContentLog(
                 11L,
-                Map.of("Authorization", "Bearer site-secret"),
+                Map.of("Authorization", "Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0"),
                 contentLog);
     }
 }

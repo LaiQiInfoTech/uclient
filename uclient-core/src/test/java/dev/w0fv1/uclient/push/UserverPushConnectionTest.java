@@ -27,8 +27,8 @@ class UserverPushConnectionTest {
                 }
             }));
             try (UserverPushConnection connection = UserverPushConnection.connect(server.url("/").uri(),
-                    "7", "test-key", (type, data) -> type.equals("payment") && data.path("orderId").asInt() == 1)) {
-                assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"scope\":\"7\"", "Bearer test-key");
+                    "7", "Basic c2l0ZTp0ZXN0LXNlY3JldA==", (type, data) -> type.equals("payment") && data.path("orderId").asInt() == 1)) {
+                assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"scope\":\"7\"", "Basic c2l0ZTp0ZXN0LXNlY3JldA==");
                 assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"id\":\"one\"", "\"success\":true");
                 assertThat(frames.poll(5, TimeUnit.SECONDS)).contains("\"id\":\"two\"", "\"success\":false");
                 assertThat(server.getRequestCount()).isOne();

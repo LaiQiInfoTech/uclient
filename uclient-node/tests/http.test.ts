@@ -37,7 +37,7 @@ describe("http transport", () => {
     expect(recorded.url.searchParams.get("page")).toBe("2");
     expect(recorded.url.searchParams.get("size")).toBe("10");
     expect(recorded.url.searchParams.get("sectionUuid")).toBe("s 1");
-    expect(recorded.headers.authorization).toBe("Bearer site-secret");
+    expect(recorded.headers.authorization).toBe("Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0");
     expect(recorded.headers["accept"]).toBe("application/json");
   });
 

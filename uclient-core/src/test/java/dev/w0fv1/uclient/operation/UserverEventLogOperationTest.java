@@ -33,7 +33,7 @@ class UserverEventLogOperationTest {
                 .build();
         CreateEventLog request = new CreateEventLog("private event title", List.of("private event payload"));
         IOException source = new IOException("upstream socket closed");
-        when(apiClient.createEventLog(11L, Map.of("Authorization", "Bearer site-secret"), request))
+        when(apiClient.createEventLog(11L, Map.of("Authorization", "Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0"), request))
                 .thenReturn(IResponse.fail("FORBIDDEN", "写入事件被拒绝"),
                         IResponse.failWithCause("HTTP_ERROR", "连接上游失败", source), IResponse.success());
 

@@ -75,7 +75,7 @@ final class SiteDelivery implements AutoCloseable {
         }
         UserverSiteCallbackRegistry registry = callbacks.get(site.web().name());
         connections.add(UserverPushConnection.connect(URI.create(site.config().getHost()),
-                credential.getId().toString(), credential.getSecret(),
+                credential.getId().toString(), credential.authorization(),
                 (event, data) -> UserverSiteRouteRegistry.dispatch(site, registry, event, data).status() == HttpStatus.OK));
         return true;
     }

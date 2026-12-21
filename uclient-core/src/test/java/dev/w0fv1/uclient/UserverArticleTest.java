@@ -35,7 +35,7 @@ class UserverArticleTest {
             Result<ArticleView> result = new Userver(config).article().save(null, new ArticleInput("Guide", "# Intro", "category", ArticleVisibility.PUBLIC, ArticlePublication.DRAFT, null, 0));
             assertThat(result.isSuccess()).withFailMessage(result.getMessage()).isTrue();
             assertThat(result.getData().publication()).isEqualTo(ArticlePublication.DRAFT);
-            assertThat(credential.get()).isEqualTo("Bearer site-secret");
+            assertThat(credential.get()).isEqualTo("Basic c2l0ZTpzaXRlLXNlY3JldA==");
             assertThat(request.get()).startsWith("POST ").contains("# Intro", "PUBLIC");
         } finally { server.stop(0); }
     }

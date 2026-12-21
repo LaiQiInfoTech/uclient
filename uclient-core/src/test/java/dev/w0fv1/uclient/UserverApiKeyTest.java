@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UserverApiKeyTest {
     @Test
-    void siteCanManageApiKeysWithOneBearerCredential() throws Exception {
+    void siteCanManageApiKeysWithOneBasicCredential() throws Exception {
         CopyOnWriteArrayList<String> calls = new CopyOnWriteArrayList<String>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/apiw/w/7/key", exchange -> {
@@ -45,10 +45,10 @@ class UserverApiKeyTest {
             assertThat(keys.rotate("key-1").getData().key()).isEqualTo("new-key");
             assertThat(keys.revoke("key-1").isSuccess()).isTrue();
             assertThat(calls).containsExactly(
-                    "GET /apiw/w/7/key Bearer site-key",
-                    "POST /apiw/w/7/key Bearer site-key",
-                    "POST /apiw/w/7/key/key-1/rotate Bearer site-key",
-                    "DELETE /apiw/w/7/key/key-1 Bearer site-key");
+                    "GET /apiw/w/7/key Basic c2l0ZTpzaXRlLWtleQ==",
+                    "POST /apiw/w/7/key Basic c2l0ZTpzaXRlLWtleQ==",
+                    "POST /apiw/w/7/key/key-1/rotate Basic c2l0ZTpzaXRlLWtleQ==",
+                    "DELETE /apiw/w/7/key/key-1 Basic c2l0ZTpzaXRlLWtleQ==");
         } finally {
             server.stop(0);
         }

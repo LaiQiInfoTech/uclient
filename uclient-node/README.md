@@ -96,7 +96,7 @@ interface Result<T> {
 | `baseUrl` | yes | Userver origin, no path/query/hash |
 | `website.id` | for site APIs | Site id used in `/apiw/w/{id}` |
 | `website.uuid` | for site APIs | Site UUID used for callback verification |
-| `website.secret` | for site APIs | Site API Key sent as `Authorization: Bearer <key>` |
+| `website.secret` | for site APIs | Site Secret used with UUID as `Authorization: Basic <Base64(UTF-8 UUID:Secret)>` |
 | `timeoutMs` | no | Per-request timeout, default `30000` |
 | `fetch` | no | Custom fetch implementation |
 | `apiwUrl` / `apimUrl` | no | Override derived API roots |

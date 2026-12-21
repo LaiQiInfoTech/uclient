@@ -14,7 +14,7 @@ it("binds the created thread and patches only its title", async () => {
       ["POST", "/apiw/w/17/thread"], ["PATCH", "/apiw/w/17/thread/topic"],
     ]);
     expect(JSON.parse(server.requests[1]!.body)).toEqual({ title: "Edited" });
-    expect(server.requests[1]!.headers.authorization).toBe("Bearer secret");
+    expect(server.requests[1]!.headers.authorization).toBe("Basic c2l0ZTpzZWNyZXQ=");
   } finally {
     await server.close();
   }

@@ -20,7 +20,7 @@ public final class UserverPushConnection implements AutoCloseable {
     private volatile WebSocket active;
     private final Thread worker;
 
-    private UserverPushConnection(URI origin, String scope, String apiKey, BiPredicate<String, JsonNode> handler) {
+    private UserverPushConnection(URI origin, String scope, String authorization, BiPredicate<String, JsonNode> handler) {
         String scheme = "wss";
         if ("http".equalsIgnoreCase(origin.getScheme()) || "ws".equalsIgnoreCase(origin.getScheme())) {
             scheme = "ws";
@@ -28,7 +28,7 @@ public final class UserverPushConnection implements AutoCloseable {
         URI url = URI.create(scheme + "://" + origin.getRawAuthority() + "/ws/userver/push");
         worker = Thread.startVirtualThread(() -> {
             while (!Thread.currentThread().isInterrupted()) {
-                Listener listener = new Listener(scope, apiKey, handler);
+                Listener listener = new Listener(scope, authorization, handler);
                 try {
                     CompletableFuture<WebSocket> connecting = HTTP.newWebSocketBuilder()
                             .connectTimeout(Duration.ofSeconds(10)).buildAsync(url, listener);
@@ -60,9 +60,9 @@ public final class UserverPushConnection implements AutoCloseable {
         });
     }
 
-    public static UserverPushConnection connect(URI origin, String scope, String apiKey,
+    public static UserverPushConnection connect(URI origin, String scope, String authorization,
                                                 BiPredicate<String, JsonNode> handler) {
-        return new UserverPushConnection(origin, scope, apiKey, handler);
+        return new UserverPushConnection(origin, scope, authorization, handler);
     }
 
     @Override
@@ -80,8 +80,8 @@ public final class UserverPushConnection implements AutoCloseable {
         private final BiPredicate<String, JsonNode> handler;
         private final StringBuilder buffer = new StringBuilder();
 
-        private Listener(String scope, String apiKey, BiPredicate<String, JsonNode> handler) {
-            this.handshake = JSON.writeValueAsString(Map.of("scope", scope, "authorization", "Bearer " + apiKey));
+        private Listener(String scope, String authorization, BiPredicate<String, JsonNode> handler) {
+            this.handshake = JSON.writeValueAsString(Map.of("scope", scope, "authorization", authorization));
             this.handler = handler;
         }
 

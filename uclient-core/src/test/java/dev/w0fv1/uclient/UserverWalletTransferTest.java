@@ -27,7 +27,7 @@ class UserverWalletTransferTest {
         UserverWalletTransferRequest transfer = new UserverWalletTransferRequest();
         when(apiClient.transferWebsiteUserRequestIfSufficient(
                 11L,
-                Map.of("Authorization", "Bearer site-secret"),
+                Map.of("Authorization", "Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0"),
                 "transfer-one")).thenReturn(IResponse.success(transfer));
 
         Result<UserverWalletTransferRequest> result = new Userver(config, apiClient)
@@ -37,7 +37,7 @@ class UserverWalletTransferTest {
         assertThat(result.getData()).isSameAs(transfer);
         verify(apiClient).transferWebsiteUserRequestIfSufficient(
                 11L,
-                Map.of("Authorization", "Bearer site-secret"),
+                Map.of("Authorization", "Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0"),
                 "transfer-one");
     }
 }

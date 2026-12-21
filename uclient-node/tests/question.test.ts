@@ -15,7 +15,7 @@ it("creates, reads and answers a question with the site's credentials", async ()
       ["GET", "/apiw/w/7/question/q", ""],
       ["PUT", "/apiw/w/7/question/q/answer", { answer: "回答" }],
     ]);
-    expect(server.requests.every(r => r.headers.authorization === "Bearer secret")).toBe(true);
+    expect(server.requests.every(r => r.headers.authorization === "Basic c2l0ZTpzZWNyZXQ=")).toBe(true);
   } finally {
     await server.close();
   }

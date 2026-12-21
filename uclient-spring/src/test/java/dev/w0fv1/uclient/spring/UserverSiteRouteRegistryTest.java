@@ -243,7 +243,7 @@ class UserverSiteRouteRegistryTest {
         TrackBehavior event = new TrackBehavior("button.signup.click");
         when(apiClient.track(
                 11L,
-                java.util.Map.of("Authorization", "Bearer alpha-secret"),
+                java.util.Map.of("Authorization", "Basic YWxwaGEtdXVpZDphbHBoYS1zZWNyZXQ="),
                 event)).thenReturn(IResponse.success());
         MockMvc mvc = mvc(List.of(site), List.of());
 
@@ -255,7 +255,7 @@ class UserverSiteRouteRegistryTest {
 
         verify(apiClient).track(
                 11L,
-                java.util.Map.of("Authorization", "Bearer alpha-secret"),
+                java.util.Map.of("Authorization", "Basic YWxwaGEtdXVpZDphbHBoYS1zZWNyZXQ="),
                 event);
     }
 

@@ -41,7 +41,7 @@ class UserverAgentTest {
             assertThat(agents.authenticate("agent-key").isFailed()).isTrue();
             assertThat(request.get()).isNull();
             assertThat(agents.authenticate("Bearer agent-key").getData().uuid()).isEqualTo("agent-id");
-            assertThat(authorization.get()).isEqualTo("Bearer site-key");
+            assertThat(authorization.get()).isEqualTo("Basic c2l0ZTpzaXRlLWtleQ==");
             assertThat(JsonMapper.shared().readTree(request.get()).path("token").asText()).isEqualTo("agent-key");
         } finally {
             server.stop(0);

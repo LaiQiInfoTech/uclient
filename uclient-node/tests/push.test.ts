@@ -59,7 +59,7 @@ it("shares a connection from first subscription to last unsubscribe across trans
   expect(Socket.instances).toHaveLength(1);
   expect(String(socket.url)).toBe("wss://userver.test/ws/userver/push");
   socket.dispatchEvent(new Event("open"));
-  expect(JSON.parse(socket.sent[0]!)).toEqual({ scope: "8", authorization: "Bearer token" });
+  expect(JSON.parse(socket.sent[0]!)).toEqual({ scope: "8", authorization: "Basic c2l0ZTp0b2tlbg==" });
   const callback = (id: string) => client.callback.handle("payment", new Request("https://example.test/userver/callback/payment", {
     method: "POST", headers: { "Website-Uuid": "site", "Website-Secret": "token", "X-Userver-Event-Id": id },
     body: "{}",

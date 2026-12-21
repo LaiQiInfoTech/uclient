@@ -706,7 +706,7 @@ describe("endpoint contracts", () => {
     }
     expect(recorded.headers["website-uuid"]).toBeUndefined();
     expect(recorded.headers["website-secret"]).toBeUndefined();
-    if (endpoint.siteHeaders !== false) expect(recorded.headers.authorization).toBe("Bearer site-secret");
+    if (endpoint.siteHeaders !== false) expect(recorded.headers.authorization).toBe("Basic c2l0ZS11dWlkOnNpdGUtc2VjcmV0");
   });
 
   it("returns the notification url from the inbox", async () => {

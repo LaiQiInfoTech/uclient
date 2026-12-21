@@ -26,7 +26,7 @@ it("creates a short link with the site's credentials", async () => {
     expect(server.requests.map(r => [r.method, r.url.pathname, r.body && JSON.parse(r.body)])).toEqual([
       ["POST", "/api/short-link", { targetUrl: target }],
     ]);
-    expect(server.requests.every(r => r.headers.authorization === "Bearer secret")).toBe(true);
+    expect(server.requests.every(r => r.headers.authorization === "Basic c2l0ZTpzZWNyZXQ=")).toBe(true);
   } finally {
     await server.close();
   }

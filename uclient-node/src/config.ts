@@ -61,7 +61,7 @@ export class UserverConfig {
   }
 
   authHeaders(): Record<string, string> {
-    return { Authorization: "Bearer " + this.website.secret };
+    return { Authorization: "Basic " + Buffer.from(this.website.uuid + ":" + this.website.secret, "utf8").toString("base64") };
   }
 }
 

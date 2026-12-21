@@ -52,8 +52,8 @@ class UserverThirdPartyTest {
             java.util.UUID target=java.util.UUID.fromString("11111111-1111-1111-1111-111111111111");
             assertThat(userver.karvl(new KarvlLogin("user@example.com", "password")).destroy(target).getData().service()).isEqualTo(target);
             assertThat(requests).hasSize(5);
-            assertThat(requests.get(4)).contains("POST /apiw/w/7/third-party/karvl/destroy Bearer site-secret",target.toString(),"user@example.com");
-            assertThat(requests.get(0)).contains("POST /apiw/w/7/third-party/ipdeep/balance Bearer site-secret", "first-key").doesNotContain("second-key");
+            assertThat(requests.get(4)).contains("POST /apiw/w/7/third-party/karvl/destroy Basic c2l0ZTpzaXRlLXNlY3JldA==",target.toString(),"user@example.com");
+            assertThat(requests.get(0)).contains("POST /apiw/w/7/third-party/ipdeep/balance Basic c2l0ZTpzaXRlLXNlY3JldA==", "first-key").doesNotContain("second-key");
             assertThat(requests.get(1)).contains("second-key").doesNotContain("first-key");
             assertThat(requests.get(2)).contains("first-key").doesNotContain("second-key");
             assertThat(requests.get(3)).contains("/karvl/list", "user@example.com");

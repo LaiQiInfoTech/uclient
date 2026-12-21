@@ -29,7 +29,7 @@ it("uses the website API for synchronous and asynchronous batches", async () => 
       ["POST", "/apiw/w/7/moderation/check", {kind: "TEXT", items: ["one", "two", "one"], businessId: null}],
       ["POST", "/apiw/w/7/moderation/push", {kind: "IMAGE", items: ["https://example.com/a.png"], businessId: "post"}],
     ]);
-    expect(server.requests.every(request => request.headers.authorization === "Bearer secret")).toBe(true);
+    expect(server.requests.every(request => request.headers.authorization === "Basic c2l0ZTpzZWNyZXQ=")).toBe(true);
   } finally {
     await server.close();
   }
