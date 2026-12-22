@@ -100,6 +100,8 @@ userver.ai().models(AiCapability.IMAGE);
 userver.ai().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat")));
 userver.ai().getGeneration(id);
 userver.ai().cancelGeneration(id);
+userver.ai().listen(completed -> handle(completed));
+userver.ai().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat"), true));
 ```
 
 五种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。

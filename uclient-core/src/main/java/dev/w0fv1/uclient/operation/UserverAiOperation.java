@@ -15,9 +15,12 @@ import java.util.Base64;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 public final class UserverAiOperation {
     private final UserverContext context;
+    private final List<Consumer<AiGeneration>> listeners = new CopyOnWriteArrayList<>();
 
     public UserverAiOperation(UserverContext context) {
         this.context = Objects.requireNonNull(context);
@@ -66,6 +69,29 @@ public final class UserverAiOperation {
         return context.userverApiClient().cancelAiGeneration(context.authHeaders(), id).requireData("取消 AI 生成");
     }
 
+    public AutoCloseable listen(Consumer<AiGeneration> listener) {
+        listeners.add(Objects.requireNonNull(listener));
+        return () -> listeners.remove(listener);
+    }
+
+    public Result<Void> deliver(AiGeneration generation) {
+        List<Consumer<AiGeneration>> subscribers = List.copyOf(listeners);
+        if (subscribers.isEmpty()) {
+            return Result.fail("No AI generation listeners registered");
+        }
+        RuntimeException failure = null;
+        for (Consumer<AiGeneration> listener : subscribers) {
+            try {
+                listener.accept(generation);
+            } catch (RuntimeException exception) {
+                failure = exception;
+            }
+        }
+        if (failure != null) {
+            throw failure;
+        }
+        return Result.success();
+    }
     public Text text() {
         return new Text();
     }

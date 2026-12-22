@@ -92,7 +92,7 @@ class UserverAiTest {
                         """;
                 case "/api/ai/v1/generations" -> {
                     String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                    assertThat(body).contains("\"model\":\"video-1\"").contains("\"prompt\":\"cat\"");
+                    assertThat(body).contains("\"model\":\"video-1\"").contains("\"prompt\":\"cat\"").contains("\"callback\":");
                 }
                 case "/api/ai/v1/generations/missing" -> {
                     status = 404;
@@ -117,7 +117,7 @@ class UserverAiTest {
             assertThat(userver.ai().models().getData()).hasSize(2);
             assertThat(userver.ai().models(AiCapability.VIDEO).getData()).hasSize(1);
             assertThat(userver.ai().models(AiCapability.VIDEO).getData().getFirst().inputSchema()).containsEntry("type", "object");
-            var generation = userver.ai().generate(new AiGenerationRequest("video-1", Map.of("prompt", "cat"))).getData();
+            var generation = userver.ai().generate(new AiGenerationRequest("video-1", Map.of("prompt", "cat"), true)).getData();
             assertThat(generation.id()).isEqualTo("generation-1");
             assertThat(userver.ai().video().generate("video-1", "cat", 1280, 720, 5).isSuccess()).isTrue();
             assertThat(generation.usage().credits()).isEqualByComparingTo("2.5");

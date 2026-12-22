@@ -1,6 +1,7 @@
 package dev.w0fv1.uclient.spring;
 
 import dev.w0fv1.uclient.Userver;
+import dev.w0fv1.uclient.value.AiGeneration;
 
 import org.slf4j.LoggerFactory;
 import dev.w0fv1.uclient.dto.TrackBehavior;
@@ -216,6 +217,7 @@ public final class UserverSiteRouteRegistry {
             UserverSiteCallbackRegistry registry = new UserverSiteCallbackRegistry();
             registry.event("moderation-completed", dev.w0fv1.uclient.value.moderation.ModerationCompleted.class,
                     site.moderation()::deliver);
+            registry.event("ai-generation-completed", AiGeneration.class, site.ai()::deliver);
             callbacks.put(site.web().name(), registry);
         }
         for (UserverCallbackContributor contributor : contributors) {
