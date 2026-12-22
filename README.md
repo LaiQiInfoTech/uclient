@@ -79,6 +79,19 @@ Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclien
 String shortUrl = userver.shortLinks().create("https://next.firco.cn/manage/magent?view=task&task=...").orThrow(UserverException::new).shortUrl();
 ```
 
+## 站点 AI
+
+Java 服务端通过当前站点凭据获取 OpenAI 兼容连接配置及算力用量。
+
+```java
+userver.ai().connection();
+userver.ai().usage();
+userver.ai().usageThisMonth();
+userver.ai().usage(YearMonth.of(2026, 11));
+```
+
+连接返回 Base URL、站点 API Key 和可用模型名。用量查询返回当前可用算力余额、查询期间已消费算力、请求次数和各类 Token 数量。当月按照北京时间自然月计算。
+
 ## 二维码
 
 Java 和 Spring 使用同一个 `Userver` 实例。图片地址可用于页面展示，PNG 字节可用于下载或写入文件。

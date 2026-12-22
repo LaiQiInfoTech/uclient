@@ -9,6 +9,8 @@ import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.dto.CreateApiKeyDto;
 import dev.w0fv1.uclient.value.UserverApiKey;
+import dev.w0fv1.uclient.value.UserverAiConnection;
+import dev.w0fv1.uclient.value.UserverAiUsage;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreateShortLink;
@@ -87,6 +89,7 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -238,6 +241,18 @@ public class UserverApiClient {
     public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
         return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
                 Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
+    public IResponse<UserverAiConnection> getAiConnection(Long id, Map<String, String> headers) {
+        return get(config.getApiwUrl(), "/w/" + id + "/ai/connection", headers, UserverAiConnection.class);
+    }
+
+    public IResponse<UserverAiUsage> getAiUsage(Long id, Map<String, String> headers, YearMonth month) {
+        String path = "/w/" + id + "/ai/usage/summary";
+        if (month != null) {
+            path += "?month=" + month;
+        }
+        return get(config.getApiwUrl(), path, headers, UserverAiUsage.class);
     }
 
     public IResponse<List<UserverApiKey>> listApiKeys(Long id, Map<String, String> headers) {

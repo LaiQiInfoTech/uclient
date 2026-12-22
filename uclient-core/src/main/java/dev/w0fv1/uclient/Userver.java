@@ -24,6 +24,7 @@ import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverAgentOperation;
 import dev.w0fv1.uclient.operation.UserverApiKeyOperation;
+import dev.w0fv1.uclient.operation.UserverAiOperation;
 import dev.w0fv1.uclient.operation.UserverArticleOperation;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
@@ -160,6 +161,7 @@ public class Userver {
     private final UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
     private final UserverApiKeyOperation apiKeyOperation;
+    private final UserverAiOperation aiOperation;
     private final UserverShortLinkOperation shortLinkOperation;
 
     public Userver(UserverConfig userverConfig) {
@@ -185,6 +187,7 @@ public class Userver {
         this.articleOperation = new UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
         this.apiKeyOperation = new UserverApiKeyOperation(context);
+        this.aiOperation = new UserverAiOperation(context);
         this.shortLinkOperation = new UserverShortLinkOperation(context);
     }
 
@@ -238,6 +241,10 @@ public class Userver {
 
     public UserverWalletOperation wallet() {
         return walletOperation;
+    }
+
+    public UserverAiOperation ai() {
+        return aiOperation;
     }
 
     public UserverApiKeyOperation keys() {
