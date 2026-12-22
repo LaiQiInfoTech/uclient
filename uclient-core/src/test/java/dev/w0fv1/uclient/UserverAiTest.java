@@ -6,6 +6,9 @@ import dev.w0fv1.uclient.value.UserverAiConnection;
 import org.junit.jupiter.api.Test;
 
 import java.io.OutputStream;
+import java.util.Map;
+import dev.w0fv1.uclient.value.AiCapability;
+import dev.w0fv1.uclient.dto.AiGenerationRequest;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.YearMonth;
@@ -71,4 +74,60 @@ class UserverAiTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void supportsUnifiedGatewayAndOpenAiErrors() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/ai/v1/", exchange -> {
+            assertThat(exchange.getRequestHeaders().getFirst("Authorization")).isEqualTo("Bearer site-key");
+            String path = exchange.getRequestURI().getPath();
+            int status = 200;
+            String data = """
+                    {"id":"generation-1","model":"video-1","type":"VIDEO","status":"SUCCEEDED",
+                    "output":{"urls":["https://example.com/video.mp4"]},"usage":{"credits":2.5}}
+                    """;
+            switch (path) {
+                case "/api/ai/v1/models" -> data = """
+                        {"object":"list","data":[{"id":"text-1","type":"TEXT"},{"id":"video-1","type":"VIDEO","input_schema":{"type":"object"}}]}
+                        """;
+                case "/api/ai/v1/generations" -> {
+                    String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                    assertThat(body).contains("\"model\":\"video-1\"").contains("\"prompt\":\"cat\"");
+                }
+                case "/api/ai/v1/generations/missing" -> {
+                    status = 404;
+                    data = """
+                            {"error":{"code":"AI_TASK_NOT_FOUND","message":"任务不存在"}}
+                            """;
+                }
+                case "/api/ai/v1/generations/generation-1/cancel" ->
+                        assertThat(exchange.getRequestMethod()).isEqualTo("POST");
+            }
+            byte[] response = data.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(status, response.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(response);
+            }
+        });
+        server.start();
+        try {
+            Userver userver = new Userver(UserverConfig.builder().protocol("http")
+                    .baseUrl("127.0.0.1:" + server.getAddress().getPort())
+                    .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build());
+            assertThat(userver.ai().models().getData()).hasSize(2);
+            assertThat(userver.ai().models(AiCapability.VIDEO).getData()).hasSize(1);
+            assertThat(userver.ai().models(AiCapability.VIDEO).getData().getFirst().inputSchema()).containsEntry("type", "object");
+            var generation = userver.ai().generate(new AiGenerationRequest("video-1", Map.of("prompt", "cat"))).getData();
+            assertThat(generation.id()).isEqualTo("generation-1");
+            assertThat(userver.ai().video().generate("video-1", "cat", 1280, 720, 5).isSuccess()).isTrue();
+            assertThat(generation.usage().credits()).isEqualByComparingTo("2.5");
+            assertThat(userver.ai().getGeneration("generation-1").isSuccess()).isTrue();
+            assertThat(userver.ai().cancelGeneration("generation-1").isSuccess()).isTrue();
+            assertThat(userver.ai().getGeneration("missing").getCode()).isEqualTo("AI_TASK_NOT_FOUND");
+        } finally {
+            server.stop(0);
+        }
+    }
 }
+
+

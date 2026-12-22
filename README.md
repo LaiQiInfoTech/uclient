@@ -92,6 +92,18 @@ userver.ai().usage(YearMonth.of(2026, 11));
 
 连接返回 Base URL、站点 API Key 和可用模型名。用量查询返回当前可用算力余额、查询期间已消费算力、请求次数和各类 Token 数量。当月按照北京时间自然月计算。
 
+统一生成 API 使用模型自己的输入参数，并返回生成状态、输出和实际算力消费。
+
+```java
+userver.ai().models();
+userver.ai().models(AiCapability.IMAGE);
+userver.ai().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat")));
+userver.ai().getGeneration(id);
+userver.ai().cancelGeneration(id);
+```
+
+五种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。
+
 ## 二维码
 
 Java 和 Spring 使用同一个 `Userver` 实例。图片地址可用于页面展示，PNG 字节可用于下载或写入文件。
@@ -102,3 +114,4 @@ byte[] png = userver.generateQrCode("https://next.firco.cn");
 ```
 
 可用 `QrCodeOptions` 选择样式和背景。浏览器与 UniApp 入口见 [uclient-js](uclient-js/README.md)，Node 入口见 [uclient-node](uclient-node/README.md)。
+

@@ -48,6 +48,24 @@ final class UserverResponseDecoder {
         return parsed;
     }
 
+    static <T> IResponse<T> decodeAi(Response response, ObjectMapper mapper, JavaType dataType) throws IOException {
+        String body = response.body() == null ? "" : response.body().string();
+        try {
+            JsonNode payload = mapper.readTree(body);
+            if (payload == null || !payload.isObject()) {
+                return invalid(response.code(), body, null);
+            }
+            if (!response.isSuccessful()) {
+                JsonNode error = payload.path("error");
+                return IResponse.fail(error.path("code").asString(String.valueOf(response.code())),
+                        error.path("message").asString(response.message()));
+            }
+            return IResponse.success(mapper.readerFor(dataType).readValue(payload));
+        } catch (JacksonException failure) {
+            return invalid(response.code(), body, failure);
+        }
+    }
+
     private static <T> IResponse<T> invalid(int status, String body, Throwable failure) {
         InvalidResponse cause = new InvalidResponse(status, body, failure);
         LoggerFactory.getLogger(UserverResponseDecoder.class).warn("Userver HTTP 响应格式无效 status={}", status, cause);
@@ -68,3 +86,4 @@ final class UserverResponseDecoder {
         }
     }
 }
+

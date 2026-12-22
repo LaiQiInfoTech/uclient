@@ -11,6 +11,9 @@ import dev.w0fv1.uclient.dto.CreateApiKeyDto;
 import dev.w0fv1.uclient.value.UserverApiKey;
 import dev.w0fv1.uclient.value.UserverAiConnection;
 import dev.w0fv1.uclient.value.UserverAiUsage;
+import dev.w0fv1.uclient.value.AiGeneration;
+import dev.w0fv1.uclient.value.AiModelList;
+import dev.w0fv1.uclient.dto.AiGenerationRequest;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreateShortLink;
@@ -241,6 +244,27 @@ public class UserverApiClient {
     public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
         return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
                 Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
+    public IResponse<AiModelList> getAiModels(Map<String, String> headers) {
+        return aiRequest("GET", "/models", headers, null, AiModelList.class);
+    }
+
+    public IResponse<AiGeneration> generateAi(Map<String, String> headers, AiGenerationRequest generation) {
+        return aiRequest("POST", "/generations", headers, generation, AiGeneration.class);
+    }
+
+    public IResponse<AiGeneration> getAiGeneration(Map<String, String> headers, String id) {
+        return aiRequest("GET", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8), headers, null, AiGeneration.class);
+    }
+
+    public IResponse<AiGeneration> cancelAiGeneration(Map<String, String> headers, String id) {
+        return aiRequest("POST", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "/cancel", headers, null, AiGeneration.class);
+    }
+
+    private <T> IResponse<T> aiRequest(String method, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request(method, config.getApiUrl(), "/ai/v1" + path, headers, body,
+                objectMapper.getTypeFactory().constructType(dataType), true);
     }
 
     public IResponse<UserverAiConnection> getAiConnection(Long id, Map<String, String> headers) {
@@ -666,6 +690,10 @@ public class UserverApiClient {
     }
 
     private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, JavaType dataType) {
+        return request(method, baseUrl, path, headers, body, dataType, false);
+    }
+
+    private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, JavaType dataType, boolean rawAiResponse) {
         try {
             String requestPath = path;
             if (!requestPath.startsWith("/")) {
@@ -696,7 +724,7 @@ public class UserverApiClient {
             }
             OkHttpClient transport = path.contains("/third-party/") ? platformHttpClient : httpClient;
             try (Response response = transport.newCall(builder.build()).execute()) {
-                return UserverResponseDecoder.decode(response, objectMapper, dataType);
+                return rawAiResponse ? UserverResponseDecoder.decodeAi(response, objectMapper, dataType) : UserverResponseDecoder.decode(response, objectMapper, dataType);
             }
         } catch (IOException e) {
             LoggerFactory.getLogger(UserverApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);
@@ -719,3 +747,4 @@ public class UserverApiClient {
         return put(config.getApiwUrl(), path, headers, null, Void.class);
     }
 }
+
