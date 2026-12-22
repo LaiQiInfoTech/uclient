@@ -12,6 +12,7 @@ import dev.w0fv1.uclient.value.UserverApiKey;
 import dev.w0fv1.uclient.value.UserverAiConnection;
 import dev.w0fv1.uclient.value.UserverAiUsage;
 import dev.w0fv1.uclient.value.AiGeneration;
+import dev.w0fv1.uclient.value.AiCapability;
 import dev.w0fv1.uclient.value.AiModelList;
 import dev.w0fv1.uclient.dto.AiGenerationRequest;
 import dev.w0fv1.uclient.dto.CreateEventLog;
@@ -250,16 +251,16 @@ public class UserverApiClient {
         return aiRequest("GET", "/models", headers, null, AiModelList.class);
     }
 
-    public IResponse<AiGeneration> generateAi(Map<String, String> headers, AiGenerationRequest generation) {
-        return aiRequest("POST", "/generations", headers, generation, AiGeneration.class);
+    public IResponse<AiGeneration> generateAi(Map<String, String> headers, AiCapability capability, AiGenerationRequest generation) {
+        return aiRequest("POST", "/generations", headers, Map.of("type", capability, "model", generation.model(), "input", generation.input(), "callback", generation.callback()), AiGeneration.class);
     }
 
-    public IResponse<AiGeneration> getAiGeneration(Map<String, String> headers, String id) {
-        return aiRequest("GET", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8), headers, null, AiGeneration.class);
+    public IResponse<AiGeneration> getAiGeneration(Map<String, String> headers, AiCapability capability, String id) {
+        return aiRequest("GET", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "?type=" + capability, headers, null, AiGeneration.class);
     }
 
-    public IResponse<AiGeneration> cancelAiGeneration(Map<String, String> headers, String id) {
-        return aiRequest("POST", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "/cancel", headers, null, AiGeneration.class);
+    public IResponse<AiGeneration> cancelAiGeneration(Map<String, String> headers, AiCapability capability, String id) {
+        return aiRequest("POST", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "/cancel?type=" + capability, headers, null, AiGeneration.class);
     }
 
     private <T> IResponse<T> aiRequest(String method, String path, Map<String, String> headers, Object body, Class<T> dataType) {
@@ -267,14 +268,14 @@ public class UserverApiClient {
                 objectMapper.getTypeFactory().constructType(dataType), true);
     }
 
-    public IResponse<UserverAiConnection> getAiConnection(Long id, Map<String, String> headers) {
-        return get(config.getApiwUrl(), "/w/" + id + "/ai/connection", headers, UserverAiConnection.class);
+    public IResponse<UserverAiConnection> getAiConnection(Long id, Map<String, String> headers, AiCapability capability) {
+        return get(config.getApiwUrl(), "/w/" + id + "/ai/connection?type=" + capability, headers, UserverAiConnection.class);
     }
 
-    public IResponse<UserverAiUsage> getAiUsage(Long id, Map<String, String> headers, YearMonth month) {
-        String path = "/w/" + id + "/ai/usage/summary";
+    public IResponse<UserverAiUsage> getAiUsage(Long id, Map<String, String> headers, AiCapability capability, YearMonth month) {
+        String path = "/w/" + id + "/ai/usage/summary?type=" + capability;
         if (month != null) {
-            path += "?month=" + month;
+            path += "&month=" + month;
         }
         return get(config.getApiwUrl(), path, headers, UserverAiUsage.class);
     }

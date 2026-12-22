@@ -84,10 +84,10 @@ String shortUrl = userver.shortLinks().create("https://next.firco.cn/manage/mage
 Java 服务端通过当前站点凭据获取 OpenAI 兼容连接配置及算力用量。
 
 ```java
-userver.ai().connection();
-userver.ai().usage();
-userver.ai().usageThisMonth();
-userver.ai().usage(YearMonth.of(2026, 11));
+userver.ai().text().connection();
+userver.ai().text().usage();
+userver.ai().text().usageThisMonth();
+userver.ai().text().usage(YearMonth.of(2026, 11));
 ```
 
 连接返回 Base URL、站点 API Key 和可用模型名。用量查询返回当前可用算力余额、查询期间已消费算力、请求次数和各类 Token 数量。当月按照北京时间自然月计算。
@@ -95,16 +95,16 @@ userver.ai().usage(YearMonth.of(2026, 11));
 统一生成 API 使用模型自己的输入参数，并返回生成状态、输出和实际算力消费。
 
 ```java
-userver.ai().models();
-userver.ai().models(AiCapability.IMAGE);
-userver.ai().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat")));
-userver.ai().getGeneration(id);
-userver.ai().cancelGeneration(id);
-userver.ai().listen(completed -> handle(completed));
-userver.ai().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat"), true));
+userver.ai().text().models();
+userver.ai().image().models();
+userver.ai().image().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat")));
+userver.ai().image().getGeneration(id);
+userver.ai().image().cancelGeneration(id);
+userver.ai().image().listen(completed -> handle(completed));
+userver.ai().image().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat"), true));
 ```
 
-五种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。
+六种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。
 
 ## 二维码
 

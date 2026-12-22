@@ -47,8 +47,9 @@ class UserverSiteRouteRegistryTest {
         String body = """
                 {"id":"image-1","model":"flux","type":"IMAGE","status":"SUCCEEDED","output":{"url":"image.png"},"usage":{"credits":3}}
                 """;
-        try (AutoCloseable subscription = alpha.ai().listen(completed::set);
-             AutoCloseable otherSubscription = beta.ai().listen(other::set)) {
+        try (AutoCloseable subscription = alpha.ai().image().listen(completed::set);
+             AutoCloseable otherSubscription = beta.ai().image().listen(other::set);
+             AutoCloseable unrelated = alpha.ai().speech().listen(other::set)) {
             MockMvc mvc = mvc(List.of(alpha, beta), List.of());
             mvc.perform(post("/api/alpha/userver/callback/ai-generation-completed")
                             .header("Website-Uuid", "alpha-uuid")

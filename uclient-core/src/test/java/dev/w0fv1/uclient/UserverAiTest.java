@@ -48,13 +48,13 @@ class UserverAiTest {
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build();
             Userver userver = new Userver(config);
 
-            UserverAiConnection connection = userver.ai().connection().getData();
+            UserverAiConnection connection = userver.ai().text().connection().getData();
             assertThat(connection.baseUrl()).isEqualTo("https://example.com/api/ai/v1");
             assertThat(connection.apiKey()).isEqualTo("secret-ai-key");
             assertThat(connection.models()).containsExactly("deepseek-flash", "deepseek-pro");
             assertThat(connection.toString()).doesNotContain("secret-ai-key");
 
-            assertThat(userver.ai().usage().getData()).satisfies(usage -> {
+            assertThat(userver.ai().text().usage().getData()).satisfies(usage -> {
                 assertThat(usage.availableCredits()).isEqualByComparingTo("12.5");
                 assertThat(usage.consumedCredits()).isEqualByComparingTo("3.25");
                 assertThat(usage.requestCount()).isEqualTo(2);
@@ -63,13 +63,13 @@ class UserverAiTest {
                 assertThat(usage.reasoningTokens()).isEqualTo(2);
                 assertThat(usage.cachedTokens()).isEqualTo(1);
             });
-            assertThat(userver.ai().usage(YearMonth.of(2026, 11)).isSuccess()).isTrue();
-            assertThat(userver.ai().usageThisMonth().isSuccess()).isTrue();
+            assertThat(userver.ai().text().usage(YearMonth.of(2026, 11)).isSuccess()).isTrue();
+            assertThat(userver.ai().text().usageThisMonth().isSuccess()).isTrue();
             assertThat(calls).containsExactly(
-                    "GET /apiw/w/7/ai/connection Bearer site-key",
-                    "GET /apiw/w/7/ai/usage/summary Bearer site-key",
-                    "GET /apiw/w/7/ai/usage/summary?month=2026-11 Bearer site-key",
-                    "GET /apiw/w/7/ai/usage/summary?month=" + YearMonth.now(ZoneId.of("Asia/Shanghai")) + " Bearer site-key");
+                    "GET /apiw/w/7/ai/connection?type=TEXT Bearer site-key",
+                    "GET /apiw/w/7/ai/usage/summary?type=TEXT Bearer site-key",
+                    "GET /apiw/w/7/ai/usage/summary?type=TEXT&month=2026-11 Bearer site-key",
+                    "GET /apiw/w/7/ai/usage/summary?type=TEXT&month=" + YearMonth.now(ZoneId.of("Asia/Shanghai")) + " Bearer site-key");
         } finally {
             server.stop(0);
         }
@@ -92,9 +92,10 @@ class UserverAiTest {
                         """;
                 case "/api/ai/v1/generations" -> {
                     String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                    assertThat(body).contains("\"model\":\"video-1\"").contains("\"prompt\":\"cat\"").contains("\"callback\":");
+                    assertThat(body).contains("\"model\":\"video-1\"").contains("\"prompt\":\"cat\"").contains("\"callback\":").contains("\"type\":\"VIDEO\"");
                 }
                 case "/api/ai/v1/generations/missing" -> {
+                    assertThat(exchange.getRequestURI().getQuery()).isEqualTo("type=VIDEO");
                     status = 404;
                     data = """
                             {"error":{"code":"AI_TASK_NOT_FOUND","message":"任务不存在"}}
@@ -114,16 +115,16 @@ class UserverAiTest {
             Userver userver = new Userver(UserverConfig.builder().protocol("http")
                     .baseUrl("127.0.0.1:" + server.getAddress().getPort())
                     .websiteCredential(new UserverWebsiteCredential(7L, "site", "site-key")).build());
-            assertThat(userver.ai().models().getData()).hasSize(2);
-            assertThat(userver.ai().models(AiCapability.VIDEO).getData()).hasSize(1);
-            assertThat(userver.ai().models(AiCapability.VIDEO).getData().getFirst().inputSchema()).containsEntry("type", "object");
-            var generation = userver.ai().generate(new AiGenerationRequest("video-1", Map.of("prompt", "cat"), true)).getData();
+            assertThat(userver.ai().text().models().getData()).hasSize(1);
+            assertThat(userver.ai().video().models().getData()).hasSize(1);
+            assertThat(userver.ai().video().models().getData().getFirst().inputSchema()).containsEntry("type", "object");
+            var generation = userver.ai().video().generate(new AiGenerationRequest("video-1", Map.of("prompt", "cat"), true)).getData();
             assertThat(generation.id()).isEqualTo("generation-1");
             assertThat(userver.ai().video().generate("video-1", "cat", 1280, 720, 5).isSuccess()).isTrue();
             assertThat(generation.usage().credits()).isEqualByComparingTo("2.5");
-            assertThat(userver.ai().getGeneration("generation-1").isSuccess()).isTrue();
-            assertThat(userver.ai().cancelGeneration("generation-1").isSuccess()).isTrue();
-            assertThat(userver.ai().getGeneration("missing").getCode()).isEqualTo("AI_TASK_NOT_FOUND");
+            assertThat(userver.ai().video().getGeneration("generation-1").isSuccess()).isTrue();
+            assertThat(userver.ai().video().cancelGeneration("generation-1").isSuccess()).isTrue();
+            assertThat(userver.ai().video().getGeneration("missing").getCode()).isEqualTo("AI_TASK_NOT_FOUND");
         } finally {
             server.stop(0);
         }
