@@ -114,4 +114,3 @@ byte[] png = userver.generateQrCode("https://next.firco.cn");
 ```
 
 可用 `QrCodeOptions` 选择样式和背景。浏览器与 UniApp 入口见 [uclient-js](uclient-js/README.md)，Node 入口见 [uclient-node](uclient-node/README.md)。
-
