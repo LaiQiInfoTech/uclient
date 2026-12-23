@@ -1,6 +1,6 @@
 # uclient
 
-uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务，例如 IPDeep 和 Karvl。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
+uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
@@ -65,7 +65,6 @@ dependencies {
 
 Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模块。
 
-Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverKarvlOperation.java)、[IPDeep](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverIpdeepOperation.java)。凭据隔离与 HTTP 契约验证：[UserverThirdPartyTest](uclient-core/src/test/java/dev/w0fv1/uclient/UserverThirdPartyTest.java)。
 
 站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `Userver.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
 
@@ -78,6 +77,33 @@ Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclien
 ```java
 String shortUrl = userver.shortLinks().create("https://next.firco.cn/manage/magent?view=task&task=...").orThrow(UserverException::new).shortUrl();
 ```
+
+## 站点 AI
+
+Java 服务端通过当前站点凭据获取 OpenAI 兼容连接配置及算力用量。
+
+```java
+userver.ai().text().connection();
+userver.ai().text().usage();
+userver.ai().text().usageThisMonth();
+userver.ai().text().usage(YearMonth.of(2026, 11));
+```
+
+连接返回 Base URL、站点 API Key 和可用模型名。用量查询返回当前可用算力余额、查询期间已消费算力、请求次数和各类 Token 数量。当月按照北京时间自然月计算。
+
+统一生成 API 使用模型自己的输入参数，并返回生成状态、输出和实际算力消费。
+
+```java
+userver.ai().text().models();
+userver.ai().image().models();
+userver.ai().image().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat")));
+userver.ai().image().getGeneration(id);
+userver.ai().image().cancelGeneration(id);
+userver.ai().image().listen(completed -> handle(completed));
+userver.ai().image().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat"), true));
+```
+
+六种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。
 
 ## 二维码
 

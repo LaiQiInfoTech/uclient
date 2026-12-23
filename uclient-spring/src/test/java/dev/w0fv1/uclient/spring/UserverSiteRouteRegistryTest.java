@@ -6,6 +6,7 @@ import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.client.UserverApiClient;
 import dev.w0fv1.uclient.dto.TrackBehavior;
 import dev.w0fv1.uclient.value.IResponse;
+import dev.w0fv1.uclient.value.AiGeneration;
 import dev.w0fv1.uclient.value.Result;
 import dev.w0fv1.uclient.value.UserverWebsiteCredential;
 import dev.w0fv1.uclient.value.UserverUserUpdate;
@@ -37,6 +38,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserverSiteRouteRegistryTest {
+    @Test
+    void aiCompletionIsDeliveredToTheAuthenticatedSiteSubscriber() throws Exception {
+        Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");
+        Userver beta = site("beta", 12L, "beta-uuid", "beta-secret");
+        AtomicReference<AiGeneration> completed = new AtomicReference<>();
+        AtomicReference<AiGeneration> other = new AtomicReference<>();
+        String body = """
+                {"id":"image-1","model":"flux","type":"IMAGE","status":"SUCCEEDED","output":{"url":"image.png"},"usage":{"credits":3}}
+                """;
+        try (AutoCloseable subscription = alpha.ai().image().listen(completed::set);
+             AutoCloseable otherSubscription = beta.ai().image().listen(other::set);
+             AutoCloseable unrelated = alpha.ai().speech().listen(other::set)) {
+            MockMvc mvc = mvc(List.of(alpha, beta), List.of());
+            mvc.perform(post("/api/alpha/userver/callback/ai-generation-completed")
+                            .header("Website-Uuid", "alpha-uuid")
+                            .header("Website-Secret", "alpha-secret")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isOk());
+            assertThat(completed.get().id()).isEqualTo("image-1");
+            assertThat(completed.get().usage().credits()).isEqualByComparingTo("3");
+            assertThat(other.get()).isNull();
+        }
+        assertThat(alpha.ai().deliver(completed.get()).isFailed()).isTrue();
+    }
     @Test
     void rejectsDuplicatePushIdentityWithDifferentRoutePrefixes() {
         Userver alpha = site("alpha", 11L, "alpha-uuid", "alpha-secret");

@@ -9,6 +9,12 @@ import tools.jackson.databind.json.JsonMapper;
 import dev.w0fv1.uclient.UserverConfig;
 import dev.w0fv1.uclient.dto.CreateApiKeyDto;
 import dev.w0fv1.uclient.value.UserverApiKey;
+import dev.w0fv1.uclient.value.UserverAiConnection;
+import dev.w0fv1.uclient.value.UserverAiUsage;
+import dev.w0fv1.uclient.value.AiGeneration;
+import dev.w0fv1.uclient.value.AiCapability;
+import dev.w0fv1.uclient.value.AiModelList;
+import dev.w0fv1.uclient.dto.AiGenerationRequest;
 import dev.w0fv1.uclient.dto.CreateEventLog;
 import dev.w0fv1.uclient.dto.CreateHttpContentLog;
 import dev.w0fv1.uclient.dto.CreateShortLink;
@@ -87,6 +93,7 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -117,12 +124,6 @@ public class UserverApiClient {
         } catch (IOException failure) {
             throw new java.io.UncheckedIOException("Cannot download QR code", failure);
         }
-    }
-
-    public <T> IResponse<T> platformRequest(Long id, Map<String, String> headers, String path,
-            Object body, tools.jackson.core.type.TypeReference<T> responseType) {
-        JavaType type = objectMapper.getTypeFactory().constructType(responseType);
-        return request("POST", config.getApiwUrl(), "/w/" + id + "/third-party/" + path, headers, body, type);
     }
 
     public IResponse<QuestionView> createQuestion(Long id, Map<String, String> headers, QuestionInput input) {
@@ -160,7 +161,6 @@ public class UserverApiClient {
     }
     private final UserverConfig config;
     private final OkHttpClient httpClient;
-    private final OkHttpClient platformHttpClient;
     private final ObjectMapper objectMapper;
 
     public UserverApiClient(UserverConfig config) {
@@ -170,8 +170,6 @@ public class UserverApiClient {
     public UserverApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
         this.config = config;
         this.httpClient = httpClient;
-        this.platformHttpClient = httpClient.newBuilder().retryOnConnectionFailure(false)
-                .followRedirects(false).followSslRedirects(false).build();
         this.objectMapper = objectMapper;
     }
 
@@ -238,6 +236,39 @@ public class UserverApiClient {
     public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
         return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
                 Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
+    }
+
+    public IResponse<AiModelList> getAiModels(Map<String, String> headers) {
+        return aiRequest("GET", "/models", headers, null, AiModelList.class);
+    }
+
+    public IResponse<AiGeneration> generateAi(Map<String, String> headers, AiCapability capability, AiGenerationRequest generation) {
+        return aiRequest("POST", "/generations", headers, Map.of("type", capability, "model", generation.model(), "input", generation.input(), "callback", generation.callback()), AiGeneration.class);
+    }
+
+    public IResponse<AiGeneration> getAiGeneration(Map<String, String> headers, AiCapability capability, String id) {
+        return aiRequest("GET", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "?type=" + capability, headers, null, AiGeneration.class);
+    }
+
+    public IResponse<AiGeneration> cancelAiGeneration(Map<String, String> headers, AiCapability capability, String id) {
+        return aiRequest("POST", "/generations/" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "/cancel?type=" + capability, headers, null, AiGeneration.class);
+    }
+
+    private <T> IResponse<T> aiRequest(String method, String path, Map<String, String> headers, Object body, Class<T> dataType) {
+        return request(method, config.getApiUrl(), "/ai/v1" + path, headers, body,
+                objectMapper.getTypeFactory().constructType(dataType), true);
+    }
+
+    public IResponse<UserverAiConnection> getAiConnection(Long id, Map<String, String> headers, AiCapability capability) {
+        return get(config.getApiwUrl(), "/w/" + id + "/ai/connection?type=" + capability, headers, UserverAiConnection.class);
+    }
+
+    public IResponse<UserverAiUsage> getAiUsage(Long id, Map<String, String> headers, AiCapability capability, YearMonth month) {
+        String path = "/w/" + id + "/ai/usage/summary?type=" + capability;
+        if (month != null) {
+            path += "&month=" + month;
+        }
+        return get(config.getApiwUrl(), path, headers, UserverAiUsage.class);
     }
 
     public IResponse<List<UserverApiKey>> listApiKeys(Long id, Map<String, String> headers) {
@@ -651,6 +682,10 @@ public class UserverApiClient {
     }
 
     private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, JavaType dataType) {
+        return request(method, baseUrl, path, headers, body, dataType, false);
+    }
+
+    private <T> IResponse<T> request(String method, String baseUrl, String path, Map<String, String> headers, Object body, JavaType dataType, boolean rawAiResponse) {
         try {
             String requestPath = path;
             if (!requestPath.startsWith("/")) {
@@ -679,9 +714,8 @@ public class UserverApiClient {
             } else {
                 builder.method(method, requestBody);
             }
-            OkHttpClient transport = path.contains("/third-party/") ? platformHttpClient : httpClient;
-            try (Response response = transport.newCall(builder.build()).execute()) {
-                return UserverResponseDecoder.decode(response, objectMapper, dataType);
+            try (Response response = httpClient.newCall(builder.build()).execute()) {
+                return rawAiResponse ? UserverResponseDecoder.decodeAi(response, objectMapper, dataType) : UserverResponseDecoder.decode(response, objectMapper, dataType);
             }
         } catch (IOException e) {
             LoggerFactory.getLogger(UserverApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);

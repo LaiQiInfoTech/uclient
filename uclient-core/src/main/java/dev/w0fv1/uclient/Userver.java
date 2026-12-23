@@ -24,15 +24,13 @@ import dev.w0fv1.uclient.dto.rss.UserverRssSourceData;
 import dev.w0fv1.uclient.dto.user.CreateUserverUser;
 import dev.w0fv1.uclient.operation.UserverAgentOperation;
 import dev.w0fv1.uclient.operation.UserverApiKeyOperation;
+import dev.w0fv1.uclient.operation.UserverAiOperation;
 import dev.w0fv1.uclient.operation.UserverArticleOperation;
 import dev.w0fv1.uclient.operation.UserverCallbackOperation;
 import dev.w0fv1.uclient.operation.UserverContext;
 import dev.w0fv1.uclient.operation.UserverEventLogOperation;
 import dev.w0fv1.uclient.operation.UserverFileOperation;
 import dev.w0fv1.uclient.operation.UserverHttpContentLogOperation;
-import dev.w0fv1.uclient.operation.UserverIpdeepClient;
-import dev.w0fv1.uclient.operation.UserverIpdeepOperation;
-import dev.w0fv1.uclient.operation.UserverKarvlOperation;
 import dev.w0fv1.uclient.operation.UserverMailOperation;
 import dev.w0fv1.uclient.operation.UserverNotificationOperation;
 import dev.w0fv1.uclient.operation.UserverModerationOperation;
@@ -66,8 +64,6 @@ import dev.w0fv1.uclient.value.UserverWalletTransferRequest;
 import dev.w0fv1.uclient.value.UserverWebsitePayment;
 import dev.w0fv1.uclient.value.eunm.AuthType;
 import dev.w0fv1.uclient.value.eunm.Role;
-import dev.w0fv1.uclient.value.ipdeep.IpdeepCredential;
-import dev.w0fv1.uclient.value.karvl.KarvlLogin;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
@@ -92,19 +88,6 @@ public class Userver {
 
     public byte[] generateQrCode(String content, QrCodeOptions options) {
         return context.userverApiClient().generateQrCode(content, options);
-    }
-
-    public UserverKarvlOperation karvl(KarvlLogin credential) {
-        return new UserverKarvlOperation(context, credential);
-    }
-
-    public UserverIpdeepOperation ipdeep(IpdeepCredential credential) {
-        return new UserverIpdeepOperation(context, credential);
-    }
-
-    public UserverIpdeepClient ipdeep(String key, String secret) {
-        return new UserverIpdeepClient(context,
-                new IpdeepCredential(key, secret));
     }
 
     public UserverWeb web() {
@@ -160,6 +143,7 @@ public class Userver {
     private final UserverArticleOperation articleOperation;
     private final UserverWalletOperation walletOperation;
     private final UserverApiKeyOperation apiKeyOperation;
+    private final UserverAiOperation aiOperation;
     private final UserverShortLinkOperation shortLinkOperation;
 
     public Userver(UserverConfig userverConfig) {
@@ -185,6 +169,7 @@ public class Userver {
         this.articleOperation = new UserverArticleOperation(context);
         this.walletOperation = new UserverWalletOperation(context);
         this.apiKeyOperation = new UserverApiKeyOperation(context);
+        this.aiOperation = new UserverAiOperation(context);
         this.shortLinkOperation = new UserverShortLinkOperation(context);
     }
 
@@ -238,6 +223,10 @@ public class Userver {
 
     public UserverWalletOperation wallet() {
         return walletOperation;
+    }
+
+    public UserverAiOperation ai() {
+        return aiOperation;
     }
 
     public UserverApiKeyOperation keys() {
