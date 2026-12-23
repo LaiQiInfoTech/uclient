@@ -126,12 +126,6 @@ public class UserverApiClient {
         }
     }
 
-    public <T> IResponse<T> platformRequest(Long id, Map<String, String> headers, String path,
-            Object body, tools.jackson.core.type.TypeReference<T> responseType) {
-        JavaType type = objectMapper.getTypeFactory().constructType(responseType);
-        return request("POST", config.getApiwUrl(), "/w/" + id + "/third-party/" + path, headers, body, type);
-    }
-
     public IResponse<QuestionView> createQuestion(Long id, Map<String, String> headers, QuestionInput input) {
         return post(config.getApiwUrl(), "/w/" + id + "/question", headers, input, QuestionView.class);
     }
@@ -167,7 +161,6 @@ public class UserverApiClient {
     }
     private final UserverConfig config;
     private final OkHttpClient httpClient;
-    private final OkHttpClient platformHttpClient;
     private final ObjectMapper objectMapper;
 
     public UserverApiClient(UserverConfig config) {
@@ -177,8 +170,6 @@ public class UserverApiClient {
     public UserverApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
         this.config = config;
         this.httpClient = httpClient;
-        this.platformHttpClient = httpClient.newBuilder().retryOnConnectionFailure(false)
-                .followRedirects(false).followSslRedirects(false).build();
         this.objectMapper = objectMapper;
     }
 
@@ -723,8 +714,7 @@ public class UserverApiClient {
             } else {
                 builder.method(method, requestBody);
             }
-            OkHttpClient transport = path.contains("/third-party/") ? platformHttpClient : httpClient;
-            try (Response response = transport.newCall(builder.build()).execute()) {
+            try (Response response = httpClient.newCall(builder.build()).execute()) {
                 return rawAiResponse ? UserverResponseDecoder.decodeAi(response, objectMapper, dataType) : UserverResponseDecoder.decode(response, objectMapper, dataType);
             }
         } catch (IOException e) {

@@ -1,6 +1,6 @@
 # uclient
 
-uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务，例如 IPDeep 和 Karvl。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
+uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
@@ -65,7 +65,6 @@ dependencies {
 
 Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模块。
 
-Java 第三方服务操作：[Karvl](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverKarvlOperation.java)、[IPDeep](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverIpdeepOperation.java)。凭据隔离与 HTTP 契约验证：[UserverThirdPartyTest](uclient-core/src/test/java/dev/w0fv1/uclient/UserverThirdPartyTest.java)。
 
 站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `Userver.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
 
