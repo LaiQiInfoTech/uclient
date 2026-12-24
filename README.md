@@ -1,13 +1,15 @@
 # uclient
 
+Java SDK 依赖 `cn.firco:base`。在 Nfirco 工作区内 Gradle 直接使用相邻的 `app/_sub/base` 源码。单独构建 SDK 前，在 Nfirco 根目录运行 `./gradlew :base:publishToMavenLocal`。
+
 uclient 是 Userver 面向站点的 SDK。站点 API Key 与站点用户会话按各自的授权访问本站服务。平台 API Key 和酷安、知乎等私有账户操作由 [upclient](https://github.com/LaiQiInfoTech/upclient) 管理。四个站点 SDK 从同一个提交取用。
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
 | Node 服务端 | [`@laiqi/uclient`](uclient-node/README.md) | 站点凭据访问 `/apiw/w/{id}` |
 | 浏览器与 UniApp | [`@laiqi/uclient-js`](uclient-js/README.md) | 站点用户会话 |
-| Java | `dev.w0fv1:uclient-core` | DTO、Value Object、HTTP Client |
-| Spring | `dev.w0fv1:uclient-spring` | `@UserverWebsiteUserAccessControl`、参数解析、站点缓存 |
+| Java | `cn.firco:uclient-core` | DTO、Value Object、HTTP Client |
+| Spring | `cn.firco:uclient-spring` | `@UserverWebsiteUserAccessControl`、参数解析、站点缓存 |
 
 ## 从 GitHub 安装
 
@@ -51,7 +53,7 @@ includeBuild("third_party/uclient")
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("dev.w0fv1:uclient-spring")
+    implementation("cn.firco:uclient-spring")
 }
 ```
 
@@ -68,11 +70,11 @@ Userver 主仓通过复合构建依赖本仓库，不重复编译其中任何模
 
 站点服务端请求使用 `Authorization: Bearer <站点 API Key>`。Java 服务端可用 `Userver.authenticate(authorization, role)` 验证网站用户令牌，复用 HTTP 参数解析器的签名、受众、有效期及角色校验。平台私有操作使用 [upclient](https://github.com/LaiQiInfoTech/upclient)。
 
-站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/dev/w0fv1/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。
+站点 Key 管理入口为 [`Userver.keys()`](uclient-core/src/main/java/cn/firco/uclient/operation/UserverApiKeyOperation.java)。使用平台 API Key 创建站点时，在 [`saveWebsite`](uclient-core/src/main/java/cn/firco/uclient/client/UserverAdminApiClient.java) 提供站点拥有者的 `creatorAccessId`。
 
 ## 短链
 
-站点通过 [`Userver.shortLinks()`](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverShortLinkOperation.java) 创建短链，返回的 `shortUrl` 可直接送达用户。Node 入口见 [`shortLink`](uclient-node/src/resources/short-link.ts)。
+站点通过 [`Userver.shortLinks()`](uclient-core/src/main/java/cn/firco/uclient/operation/UserverShortLinkOperation.java) 创建短链，返回的 `shortUrl` 可直接送达用户。Node 入口见 [`shortLink`](uclient-node/src/resources/short-link.ts)。
 
 ```java
 String shortUrl = userver.shortLinks().create("https://next.firco.cn/manage/magent?view=task&task=...").orThrow(UserverException::new).shortUrl();
@@ -103,7 +105,7 @@ userver.ai().image().listen(completed -> handle(completed));
 userver.ai().image().generate(new AiGenerationRequest("flux-pro", Map.of("prompt", "a cat"), true));
 ```
 
-六种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/dev/w0fv1/uclient/operation/UserverAiOperation.java)。
+六种能力提供便捷调用，见 [UserverAiOperation](uclient-core/src/main/java/cn/firco/uclient/operation/UserverAiOperation.java)。
 
 ## 二维码
 

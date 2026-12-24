@@ -2,7 +2,7 @@ val javaVersion = providers.gradleProperty("javaVersion").get().toInt()
 val springBootVersion = providers.gradleProperty("springBootVersion").get()
 
 subprojects {
-    group = "dev.w0fv1"
+    group = "cn.firco"
     version = providers.gradleProperty("uclientVersion").get()
 
     plugins.withType<JavaLibraryPlugin> {

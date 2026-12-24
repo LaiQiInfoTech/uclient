@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api("cn.firco:base:0.0.1-SNAPSHOT")
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("com.auth0:java-jwt:4.6.0")
     api("tools.jackson.core:jackson-databind")

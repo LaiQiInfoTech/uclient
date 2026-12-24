@@ -1,0 +1,49 @@
+package cn.firco.uclient.value.eunm;
+
+public enum PayType {
+    ALIPAY_PC_WEB_PAY,
+    ALIPAY_PHONE_WEB_PAY,
+
+    WECHAT_JSAPI_PAY,
+    WECHAT_NATIVE_PAY,
+    WECHAT_H5_PAY,
+    WECHAT_MINIAPP_PAY,
+
+    BANK,
+    CASH,
+    POINTS;
+
+    public boolean isAlipay() {
+        return this == ALIPAY_PC_WEB_PAY || this == ALIPAY_PHONE_WEB_PAY;
+    }
+
+    public boolean isWechat() {
+        return this.name().startsWith("WECHAT_");
+    }
+
+    public boolean isWechatJsapi() {
+        return this == WECHAT_JSAPI_PAY;
+    }
+
+    public boolean isWechatNative() {
+        return this == WECHAT_NATIVE_PAY;
+    }
+
+    public boolean isWechatH5() {
+        return this == WECHAT_H5_PAY;
+    }
+
+    public boolean isWechatMiniApp() {
+        return this == WECHAT_MINIAPP_PAY;
+    }
+
+    public boolean isWeb() {
+        return this == ALIPAY_PC_WEB_PAY
+                || this == ALIPAY_PHONE_WEB_PAY
+                || this == WECHAT_H5_PAY;
+    }
+}
+
+
+
+

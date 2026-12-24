@@ -1,0 +1,84 @@
+package cn.firco.uclient.client;
+
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import cn.firco.uclient.UserverConfig;
+import cn.firco.uclient.dto.SaveWebsiteDto;
+import cn.firco.uclient.value.IResponse;
+import cn.firco.uclient.value.MediaTypeEnum;
+import cn.firco.uclient.value.UserverStatsData;
+import cn.firco.uclient.value.WebsiteData;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+public class UserverAdminApiClient {
+    private final UserverConfig config;
+    private final OkHttpClient httpClient;
+    private final ObjectMapper objectMapper;
+
+    public UserverAdminApiClient(UserverConfig config) {
+        this(config, new OkHttpClient.Builder().build(), JsonMapper.shared());
+    }
+
+    public UserverAdminApiClient(UserverConfig config, OkHttpClient httpClient, ObjectMapper objectMapper) {
+        this.config = config;
+        this.httpClient = httpClient;
+        this.objectMapper = objectMapper;
+    }
+
+    public IResponse<WebsiteData> saveWebsite(String authorization, SaveWebsiteDto saveWebsiteDto, String creatorAccessId) {
+        String path = "/userver/website";
+        if (creatorAccessId != null) path += "?creatorAccessId=" + URLEncoder.encode(creatorAccessId, StandardCharsets.UTF_8);
+        return request("POST", path, authorization, saveWebsiteDto, WebsiteData.class);
+    }
+
+    public IResponse<WebsiteData> getWebsite(String authorization, Long id) {
+        return request("GET", "/userver/website/" + id, authorization, null, WebsiteData.class);
+    }
+
+    public IResponse<UserverStatsData> getStats(String authorization) {
+        return request("GET", "/userver/statistic", authorization, null, UserverStatsData.class);
+    }
+
+    private <T> IResponse<T> request(String method, String path, String authorization, Object body, Class<T> dataType) {
+        try {
+            String requestPath = path;
+            if (!requestPath.startsWith("/")) {
+                requestPath = "/" + requestPath;
+            }
+            HttpUrl url = HttpUrl.parse(config.getAdminUrl() + requestPath);
+            if (url == null) {
+                throw new IllegalArgumentException("Invalid userver admin url: " + config.getAdminUrl() + requestPath);
+            }
+            Request.Builder builder = new Request.Builder().url(url);
+            if (authorization != null && !authorization.isBlank()) {
+                builder.header("Authorization", authorization);
+            }
+            RequestBody requestBody = RequestBody.create(new byte[0], MediaTypeEnum.JSON.getMediaType());
+            if (body != null) {
+                requestBody = RequestBody.create(objectMapper.writeValueAsBytes(body), MediaTypeEnum.JSON.getMediaType());
+            }
+            if ("GET".equals(method)) {
+                builder.get();
+            } else {
+                builder.method(method, requestBody);
+            }
+            try (Response response = httpClient.newCall(builder.build()).execute()) {
+                return UserverResponseDecoder.decode(response, objectMapper, objectMapper.getTypeFactory().constructType(dataType));
+            }
+        } catch (IOException e) {
+            LoggerFactory.getLogger(UserverAdminApiClient.class).warn("Userver HTTP 请求失败 method={}", method, e);
+            return IResponse.failWithCause("HTTP_ERROR", e.getMessage(), e);
+        }
+    }
+
+}

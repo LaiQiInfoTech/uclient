@@ -1,0 +1,19 @@
+package cn.firco.uclient.value;
+
+import java.io.Serializable;
+import org.apache.commons.lang3.StringUtils;
+
+public record UserverSiteCredential(UserverWebsiteCredential websiteCredential, String userTokenSecret)
+        implements Serializable {
+    public UserverSiteCredential {
+        userTokenSecret = StringUtils.trimToNull(userTokenSecret);
+        if (websiteCredential == null || !websiteCredential.isValid() || userTokenSecret == null) {
+            throw new IllegalArgumentException("Userver site credentials are incomplete");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "UserverSiteCredential[redacted]";
+    }
+}
