@@ -18,7 +18,7 @@ class UserverApiKeyTest {
     void siteCanManageApiKeysWithOneBearerCredential() throws Exception {
         CopyOnWriteArrayList<String> calls = new CopyOnWriteArrayList<String>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/apiw/w/7/key", exchange -> {
+        server.createContext("/apiw/w/7/apikey", exchange -> {
             calls.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " +
                     exchange.getRequestHeaders().getFirst("Authorization"));
             String key = "{\"uuid\":\"key-1\",\"name\":\"cli\",\"key\":\"new-key\"}";
@@ -42,13 +42,15 @@ class UserverApiKeyTest {
 
             assertThat(keys.list().getData()).singleElement().satisfies(key -> assertThat(key.key()).isEqualTo("new-key"));
             assertThat(keys.create(new CreateApiKeyDto("cli", null)).getData().uuid()).isEqualTo("key-1");
+            assertThat(keys.createUser(42L, new CreateApiKeyDto("delegated", null)).getData().uuid()).isEqualTo("key-1");
             assertThat(keys.rotate("key-1").getData().key()).isEqualTo("new-key");
             assertThat(keys.revoke("key-1").isSuccess()).isTrue();
             assertThat(calls).containsExactly(
-                    "GET /apiw/w/7/key Bearer site-key",
-                    "POST /apiw/w/7/key Bearer site-key",
-                    "POST /apiw/w/7/key/key-1/rotate Bearer site-key",
-                    "DELETE /apiw/w/7/key/key-1 Bearer site-key");
+                    "GET /apiw/w/7/apikey Bearer site-key",
+                    "POST /apiw/w/7/apikey Bearer site-key",
+                    "POST /apiw/w/7/apikey/user/42 Bearer site-key",
+                    "POST /apiw/w/7/apikey/key-1/rotate Bearer site-key",
+                    "DELETE /apiw/w/7/apikey/key-1 Bearer site-key");
         } finally {
             server.stop(0);
         }

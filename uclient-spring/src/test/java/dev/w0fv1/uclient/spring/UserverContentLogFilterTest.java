@@ -149,9 +149,9 @@ class UserverContentLogFilterTest {
 
     @Test
     void excludesUserverInfrastructureEndpoints() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apiw/w/1/http_content_log");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/apiw/w/1/event-log/http-content-log");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(site.web().isContentLogPathExcluded("/apiw/w/1/http_content_log")).thenReturn(true);
+        when(site.web().isContentLogPathExcluded("/apiw/w/1/event-log/http-content-log")).thenReturn(true);
 
         filter.doFilter(request, response, (wrappedRequest, wrappedResponse) -> wrappedResponse.getWriter().write("ok"));
 

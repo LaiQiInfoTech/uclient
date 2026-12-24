@@ -24,6 +24,11 @@ public final class UserverApiKeyOperation {
                 Objects.requireNonNull(input)).requireData("创建站点 API Key");
     }
 
+    public Result<UserverApiKey> createUser(Long userId, CreateApiKeyDto input) {
+        return context.userverApiClient().createUserApiKey(context.websiteCredential().getId(), context.authHeaders(),
+                userId, Objects.requireNonNull(input)).requireData("创建用户 API Key");
+    }
+
     public Result<UserverApiKey> rotate(String uuid) {
         return context.userverApiClient().rotateApiKey(context.websiteCredential().getId(), context.authHeaders(), uuid)
                 .requireData("轮换站点 API Key");

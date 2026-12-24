@@ -8,7 +8,7 @@ export class EventLogResource {
 
   create(log: CreateEventLog): Promise<Result<null>> {
     return this.http
-      .apiw<null>("POST", "/event_log", { body: log })
+      .apiw<null>("POST", "/event-log", { body: log })
       .then((response) => toResult(response, "创建事件日志"));
   }
 }
@@ -18,7 +18,7 @@ export class HttpContentLogResource {
 
   create(log: CreateHttpContentLog): Promise<Result<null>> {
     return this.http
-      .apiw<null>("POST", "/http_content_log", { body: log })
+      .apiw<null>("POST", "/event-log/http-content-log", { body: log })
       .then((response) => toResult(response, "创建HTTP内容日志"));
   }
 }
@@ -28,7 +28,7 @@ export class TrackingResource {
 
   track(key: string): Promise<Result<null>> {
     return this.http
-      .apiw<null>("POST", "/track", { body: { key } })
+      .apiw<null>("POST", "/counter/track", { body: { key } })
       .then((response) => toResult(response, "记录行为"));
   }
 }

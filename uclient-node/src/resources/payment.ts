@@ -46,13 +46,13 @@ export class PaymentResource {
 
   getRefund(requestId: string): Promise<Result<UserverRefund>> {
     return this.http
-      .apiw<UserverRefund>("GET", "/refund/" + encodeURIComponent(requestId))
+      .apiw<UserverRefund>("GET", "/payment/refund/" + encodeURIComponent(requestId))
       .then((response) => requireData(response, "查询退款"));
   }
 
   manualRefund(requestId: string, evidence: ManualRefundEvidence): Promise<Result<UserverRefund>> {
     return this.http
-      .apiw<UserverRefund>("POST", "/refund/" + encodeURIComponent(requestId) + "/manual", { body: evidence })
+      .apiw<UserverRefund>("POST", "/payment/refund/" + encodeURIComponent(requestId) + "/manual", { body: evidence })
       .then((response) => requireData(response, "登记人工退款"));
   }
 

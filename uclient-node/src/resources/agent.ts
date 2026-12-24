@@ -16,7 +16,7 @@ export class AgentResource {
   create(userAccessId: string, request: CreateUserAgent): Promise<Result<CreatedUserAgent>> {
     return this.withUser(userAccessId, (options) =>
       this.http
-        .apiw<CreatedUserAgent>("POST", "/agent", { ...options, body: request })
+        .apiw<CreatedUserAgent>("POST", "/identity/agent", { ...options, body: request })
         .then((response) => requireData(response, "创建 Agent")),
     );
   }
@@ -24,7 +24,7 @@ export class AgentResource {
   list(userAccessId: string): Promise<Result<UserAgentData[]>> {
     return this.withUser(userAccessId, (options) =>
       this.http
-        .apiw<UserAgentData[]>("GET", "/agent", options)
+        .apiw<UserAgentData[]>("GET", "/identity/agent", options)
         .then((response) => requireData(response, "查询 Agent")),
     );
   }
@@ -32,7 +32,7 @@ export class AgentResource {
   authorize(userAccessId: string, uuid: string, request: AuthorizeUserAgent): Promise<Result<CreatedUserAgent>> {
     return this.withUser(userAccessId, (options) =>
       this.http
-        .apiw<CreatedUserAgent>("PUT", "/agent/" + encodeURIComponent(uuid) + "/authorization", {
+        .apiw<CreatedUserAgent>("PUT", "/identity/agent/" + encodeURIComponent(uuid) + "/authorization", {
           ...options,
           body: request,
         })
@@ -43,7 +43,7 @@ export class AgentResource {
   revoke(userAccessId: string, uuid: string): Promise<Result<null>> {
     return this.withUser(userAccessId, (options) =>
       this.http
-        .apiw<null>("DELETE", "/agent/" + encodeURIComponent(uuid), options)
+        .apiw<null>("DELETE", "/identity/agent/" + encodeURIComponent(uuid), options)
         .then((response) => toResult(response, "撤销 Agent 授权")),
     );
   }
@@ -54,7 +54,7 @@ export class AgentResource {
       return Promise.resolve(failure("-1", "认证凭据格式错误"));
     }
     return this.http
-      .apiw<UserAgentIdentity>("POST", "/agent/authenticate", { body: { token } })
+      .apiw<UserAgentIdentity>("POST", "/identity/agent/authenticate", { body: { token } })
       .then((response) => requireData(response, "认证 Agent"));
   }
 

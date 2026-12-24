@@ -216,25 +216,25 @@ public class UserverApiClient {
     }
 
     public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> createAgent(Long id, Map<String, String> headers, dev.w0fv1.uclient.dto.CreateUserAgent request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/agent", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/identity/agent", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
     }
 
     public IResponse<List<dev.w0fv1.uclient.value.UserAgentData>> listAgents(Long id, Map<String, String> headers) {
-        return getList(config.getApiwUrl(), "/w/" + id + "/agent", headers, dev.w0fv1.uclient.value.UserAgentData.class);
+        return getList(config.getApiwUrl(), "/w/" + id + "/identity/agent", headers, dev.w0fv1.uclient.value.UserAgentData.class);
     }
 
     public IResponse<Void> revokeAgent(Long id, Map<String, String> headers, String uuid) {
-        return delete(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
+        return delete(config.getApiwUrl(), "/w/" + id + "/identity/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8), headers, null, Void.class);
     }
 
     public IResponse<dev.w0fv1.uclient.value.CreatedUserAgent> authorizeAgent(Long id, Map<String, String> headers,
             String uuid, dev.w0fv1.uclient.dto.AuthorizeUserAgent request) {
-        return put(config.getApiwUrl(), "/w/" + id + "/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)
+        return put(config.getApiwUrl(), "/w/" + id + "/identity/agent/" + URLEncoder.encode(uuid, StandardCharsets.UTF_8)
                 + "/authorization", headers, request, dev.w0fv1.uclient.value.CreatedUserAgent.class);
     }
 
     public IResponse<dev.w0fv1.uclient.value.UserAgentIdentity> authenticateAgent(Long id, Map<String, String> headers, String token) {
-        return post(config.getApiwUrl(), "/w/" + id + "/agent/authenticate", headers,
+        return post(config.getApiwUrl(), "/w/" + id + "/identity/agent/authenticate", headers,
                 Map.of("token", token), dev.w0fv1.uclient.value.UserAgentIdentity.class);
     }
 
@@ -272,11 +272,15 @@ public class UserverApiClient {
     }
 
     public IResponse<List<UserverApiKey>> listApiKeys(Long id, Map<String, String> headers) {
-        return getList(config.getApiwUrl(), "/w/" + id + "/key", headers, UserverApiKey.class);
+        return getList(config.getApiwUrl(), "/w/" + id + "/apikey", headers, UserverApiKey.class);
     }
 
     public IResponse<UserverApiKey> createApiKey(Long id, Map<String, String> headers, CreateApiKeyDto input) {
-        return post(config.getApiwUrl(), "/w/" + id + "/key", headers, input, UserverApiKey.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/apikey", headers, input, UserverApiKey.class);
+    }
+
+    public IResponse<UserverApiKey> createUserApiKey(Long id, Map<String, String> headers, Long userId, CreateApiKeyDto input) {
+        return post(config.getApiwUrl(), "/w/" + id + "/apikey/user/" + userId, headers, input, UserverApiKey.class);
     }
 
     public IResponse<UserverApiKey> rotateApiKey(Long id, Map<String, String> headers, String uuid) {
@@ -289,7 +293,7 @@ public class UserverApiClient {
 
     private String apiKeyPath(Long id, String uuid) {
         if (uuid == null || !uuid.matches("[A-Za-z0-9_-]{1,256}")) throw new IllegalArgumentException("无效的 API Key 标识");
-        return "/w/" + id + "/key/" + uuid;
+        return "/w/" + id + "/apikey/" + uuid;
     }
 
     public IResponse<Integer> readAllNotifications(Long id, Map<String, String> headers, String accessId, String channel) {
@@ -303,31 +307,31 @@ public class UserverApiClient {
     }
 
     public IResponse<UserverAuthorization> login(Long id, String accessId, Map<String, String> headers) {
-        return get(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/login", headers, UserverAuthorization.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/identity/user/" + accessId + "/login", headers, UserverAuthorization.class);
     }
 
     public IResponse<UserverLoginData> login(Long id, Map<String, String> headers, LoginData login) {
-        return post(config.getApiwUrl(), "/w/" + id + "/login", headers, login, UserverLoginData.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/identity/login", headers, login, UserverLoginData.class);
     }
 
     public IResponse<UserverLoginData> createUser(Long id, Map<String, String> headers, CreateUserverUser create) {
-        return post(config.getApiwUrl(), "/w/" + id + "/user", headers, create, UserverLoginData.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/identity/user", headers, create, UserverLoginData.class);
     }
 
     public IResponse<UserverUserInfo> getUserInfo(Long id, String accessId, Map<String, String> headers) {
-        return get(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/info", headers, UserverUserInfo.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/identity/user/" + accessId + "/info", headers, UserverUserInfo.class);
     }
 
     public IResponse<List<UserverUserInfo>> listUserInfo(Long id, List<String> accessIds, Map<String, String> headers) {
-        return postList(config.getApiwUrl(), "/w/" + id + "/user/info/list", headers, accessIds, UserverUserInfo.class);
+        return postList(config.getApiwUrl(), "/w/" + id + "/identity/user/info/list", headers, accessIds, UserverUserInfo.class);
     }
 
     public IResponse<List<String>> listMutedNotificationAccounts(Long id, List<String> accessIds, Map<String, String> headers) {
-        return postList(config.getApiwUrl(), "/w/" + id + "/user/notification/muted", headers, accessIds, String.class);
+        return postList(config.getApiwUrl(), "/w/" + id + "/identity/user/notification/muted", headers, accessIds, String.class);
     }
 
     public IResponse<UserverUserInfo> getUserByUsername(Long id, String username, Map<String, String> headers) {
-        return get(config.getApiwUrl(), "/w/" + id + "/user/username/" + username, headers, UserverUserInfo.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/identity/user/username/" + username, headers, UserverUserInfo.class);
     }
 
     public IResponse<UserverUploadFileUrl> generateFileUploadUrl(Long id, Map<String, String> headers, GenerateFileUploadUrl upload) {
@@ -343,11 +347,11 @@ public class UserverApiClient {
     }
 
     public IResponse<Void> sendMail(Long id, Map<String, String> headers, PostEmailData emailData) {
-        return post(config.getApiwUrl(), "/w/" + id + "/mail", headers, emailData, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/mail", headers, emailData, Void.class);
     }
 
     public IResponse<PersonalMailSubmission> sendPersonalMail(Long id, Map<String, String> headers, PersonalEmailRequest request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/mail/personal", headers, request, PersonalMailSubmission.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/mailbox/mail/personal", headers, request, PersonalMailSubmission.class);
     }
 
     public IResponse<List<UserverMailboxData>> listMailbox(Long id, Map<String, String> headers) {
@@ -391,7 +395,7 @@ public class UserverApiClient {
         appendQueryParam(query, "mailboxAddress", mailboxAddress);
         appendQueryParam(query, "limit", limit);
         appendQueryParam(query, "since", since);
-        return getList(config.getApiwUrl(), "/w/" + id + "/mail" + query, headers, UserverMailMessageData.class);
+        return getList(config.getApiwUrl(), "/w/" + id + "/mailbox/mail" + query, headers, UserverMailMessageData.class);
     }
 
     public IResponse<List<UserverSmsMessageData>> listSmsMessages(
@@ -407,7 +411,7 @@ public class UserverApiClient {
         appendQueryParam(query, "receiverPhone", receiverPhone);
         appendQueryParam(query, "limit", limit);
         appendQueryParam(query, "since", since);
-        return getList(config.getApiwUrl(), "/w/" + id + "/sms" + query, headers, UserverSmsMessageData.class);
+        return getList(config.getApiwUrl(), "/w/" + id + "/phone/sms" + query, headers, UserverSmsMessageData.class);
     }
 
     public IResponse<UserverMailMicrosoftAuthorizationData> getMailboxMicrosoftAuthorization(Long id, Long mailboxId, Map<String, String> headers) {
@@ -443,40 +447,40 @@ public class UserverApiClient {
     }
 
     public IResponse<dev.w0fv1.uclient.value.UserverRefund> getRefund(Long id, Map<String, String> headers, String requestId) {
-        return get(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId, headers, dev.w0fv1.uclient.value.UserverRefund.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/payment/refund/" + requestId, headers, dev.w0fv1.uclient.value.UserverRefund.class);
     }
 
     public IResponse<dev.w0fv1.uclient.value.UserverRefund> manualRefund(Long id, Map<String, String> headers, String requestId, dev.w0fv1.uclient.dto.ManualRefundEvidence evidence) {
-        return post(config.getApiwUrl(), "/w/" + id + "/refund/" + requestId + "/manual", headers, evidence, dev.w0fv1.uclient.value.UserverRefund.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/refund/" + requestId + "/manual", headers, evidence, dev.w0fv1.uclient.value.UserverRefund.class);
     }
 
     public IResponse<UserverWallet> getWebsiteWallet(Long id, Map<String, String> headers) {
-        return get(config.getApiwUrl(), "/w/" + id + "/wallet", headers, UserverWallet.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/payment/wallet", headers, UserverWallet.class);
     }
 
     public IResponse<UserverWalletTransactionPage> listWebsiteWalletTransactions(Long id, Map<String, String> headers, Long offset, Integer size) {
-        return get(config.getApiwUrl(), "/w/" + id + "/wallet/transaction?offset=" + offset + "&size=" + size, headers, UserverWalletTransactionPage.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/payment/wallet/transaction?offset=" + offset + "&size=" + size, headers, UserverWalletTransactionPage.class);
     }
 
     public IResponse<UserverWalletTransferRequest> createWebsiteUserTransferRequest(
             Long id, Map<String, String> headers, CreateWebsiteUserTransferRequest request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user", headers,
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/wallet/transfer-request/user", headers,
                 request, UserverWalletTransferRequest.class);
     }
 
     public IResponse<UserverWalletTransferRequest> transferWebsiteUserRequestIfSufficient(
             Long id, Map<String, String> headers, String requestUuid) {
-        return post(config.getApiwUrl(), "/w/" + id + "/wallet/transfer-request/user/"
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/wallet/transfer-request/user/"
                 + requestUuid + "/transfer-if-sufficient", headers, null,
                 UserverWalletTransferRequest.class);
     }
 
     public IResponse<UserverCashout> createWebsiteCashout(Long id, Map<String, String> headers, CreateWebsiteCashout request) {
-        return post(config.getApiwUrl(), "/w/" + id + "/wallet/cashout", headers, request, UserverCashout.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/payment/wallet/cashout", headers, request, UserverCashout.class);
     }
 
     public IResponse<UserverCashoutPage> listWebsiteCashouts(Long id, Map<String, String> headers, long offset, int size) {
-        return get(config.getApiwUrl(), "/w/" + id + "/wallet/cashout?offset=" + offset + "&size=" + size, headers, UserverCashoutPage.class);
+        return get(config.getApiwUrl(), "/w/" + id + "/payment/wallet/cashout?offset=" + offset + "&size=" + size, headers, UserverCashoutPage.class);
     }
 
     public IResponse<UThreadPage> listUThread(Long id, Map<String, String> headers, String sectionUuid, Integer page, Integer size) {
@@ -574,15 +578,15 @@ public class UserverApiClient {
     }
 
     public IResponse<Void> createEventLog(Long id, Map<String, String> headers, CreateEventLog createEventLog) {
-        return post(config.getApiwUrl(), "/w/" + id + "/event_log", headers, createEventLog, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/event-log", headers, createEventLog, Void.class);
     }
 
     public IResponse<Void> createHttpContentLog(Long id, Map<String, String> headers, CreateHttpContentLog log) {
-        return post(config.getApiwUrl(), "/w/" + id + "/http_content_log", headers, log, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/event-log/http-content-log", headers, log, Void.class);
     }
 
     public IResponse<Void> track(Long id, Map<String, String> headers, TrackBehavior behavior) {
-        return post(config.getApiwUrl(), "/w/" + id + "/track", headers, behavior, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/counter/track", headers, behavior, Void.class);
     }
 
     public IResponse<ShortLinkView> createShortLink(Map<String, String> headers, CreateShortLink input) {
@@ -645,7 +649,7 @@ public class UserverApiClient {
             Map<String, String> headers,
             WebsiteUserRoleUpdate update
     ) {
-        return post(config.getApiwUrl(), "/w/" + id + "/user/" + accessId + "/role", headers, update, Void.class);
+        return post(config.getApiwUrl(), "/w/" + id + "/identity/user/" + accessId + "/role", headers, update, Void.class);
     }
 
     private static void appendQueryParam(StringBuilder query, String name, Object value) {
