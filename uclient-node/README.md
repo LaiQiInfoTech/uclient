@@ -4,7 +4,7 @@ Node SDK for Userver site APIs. Mirrors the Java `uclient-core` `Userver` facade
 
 - Runtime: Node >= 22 (native `fetch`, `Blob`, `AbortSignal`)
 - Package: ESM, TypeScript declarations, no runtime dependencies
-- Server API source of truth: `src/main/java/dev/w0fv1/userver/apiw`
+- Server API source of truth: `src/main/java/cn/firco/userver/apiw`
 
 ## Install
 
