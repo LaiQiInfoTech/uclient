@@ -7,6 +7,6 @@ export class MailResource {
   constructor(private readonly http: HttpClient) {}
 
   send(email: PostEmailData): Promise<Result<null>> {
-    return this.http.apiw<null>("POST", "/mail", { body: email }).then((response) => toResult(response, "发送邮件"));
+    return this.http.apiw<null>("POST", "/mailbox/mail", { body: email }).then((response) => toResult(response, "发送邮件"));
   }
 }

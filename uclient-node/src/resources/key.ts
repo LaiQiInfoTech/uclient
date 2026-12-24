@@ -6,11 +6,15 @@ export class ApiKeyResource {
   constructor(private readonly http: HttpClient) {}
 
   list() {
-    return this.http.apiw<UserverApiKey[]>("GET", "/key").then(response => requireData(response, "读取站点 API Key"));
+    return this.http.apiw<UserverApiKey[]>("GET", "/apikey").then(response => requireData(response, "读取站点 API Key"));
   }
 
   create(input: CreateApiKey = {}) {
-    return this.http.apiw<UserverApiKey>("POST", "/key", { body: input }).then(response => requireData(response, "创建站点 API Key"));
+    return this.http.apiw<UserverApiKey>("POST", "/apikey", { body: input }).then(response => requireData(response, "创建站点 API Key"));
+  }
+
+  createUser(userId: number, input: CreateApiKey = {}) {
+    return this.http.apiw<UserverApiKey>("POST", "/apikey/user/" + encodeURIComponent(userId), { body: input }).then(response => requireData(response, "创建用户 API Key"));
   }
 
   rotate(uuid: string) {
@@ -24,5 +28,5 @@ export class ApiKeyResource {
 
 function keyPath(uuid: string): string {
   if (typeof uuid !== "string" || !/^[A-Za-z0-9_-]{1,256}$/.test(uuid)) throw new TypeError("无效的 API Key 标识");
-  return "/key/" + uuid;
+  return "/apikey/" + uuid;
 }

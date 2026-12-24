@@ -51,7 +51,7 @@ describe("http transport", () => {
 
     const recorded = server.requests[0]!;
     expect(recorded.method).toBe("POST");
-    expect(recorded.url.pathname).toBe("/apiw/w/7/login");
+    expect(recorded.url.pathname).toBe("/apiw/w/7/identity/login");
     expect(recorded.headers["content-type"]).toBe("application/json; charset=utf-8");
     expect(JSON.parse(recorded.body)).toEqual({ account: "alice", password: "secret", authType: "PASSWORD" });
   });

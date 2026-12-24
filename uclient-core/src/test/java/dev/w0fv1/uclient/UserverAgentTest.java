@@ -19,7 +19,7 @@ class UserverAgentTest {
         AtomicReference<String> request = new AtomicReference<String>();
         AtomicReference<String> authorization = new AtomicReference<String>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/apiw/w/7/agent/authenticate", exchange -> {
+        server.createContext("/apiw/w/7/identity/agent/authenticate", exchange -> {
             authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
             request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] response = """

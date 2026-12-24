@@ -28,6 +28,16 @@ public class UserverFileUploader {
         this(userver, new FileSaver(new OkHttpClient()));
     }
 
+    public static UserverFileUploader fromResult(Supplier<Result<Userver>> connection) {
+        return new UserverFileUploader(() -> {
+            Result<Userver> resolved = connection.get();
+            if (resolved.isFailed()) {
+                throw new IllegalStateException(resolved.getMessage(), resolved.getCause());
+            }
+            return resolved.getData();
+        });
+    }
+
     UserverFileUploader(Supplier<Userver> userver, FileSaver fileSaver) {
         this.userver = userver;
         this.fileSaver = fileSaver;

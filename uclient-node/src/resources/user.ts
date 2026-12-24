@@ -15,25 +15,25 @@ export class UserResource {
 
   getUserInfo(accessId: string): Promise<Result<UserverUserInfo>> {
     return this.http
-      .apiw<UserverUserInfo>("GET", "/user/" + encodeURIComponent(accessId) + "/info")
+      .apiw<UserverUserInfo>("GET", "/identity/user/" + encodeURIComponent(accessId) + "/info")
       .then((response) => requireData(response, "获取用户信息"));
   }
 
   listUserInfo(accessIds: string[]): Promise<Result<UserverUserInfo[]>> {
     return this.http
-      .apiw<UserverUserInfo[]>("POST", "/user/info/list", { body: accessIds })
+      .apiw<UserverUserInfo[]>("POST", "/identity/user/info/list", { body: accessIds })
       .then((response) => requireData(response, "批量获取用户信息"));
   }
 
   authorize(accessId: string): Promise<Result<UserverAuthorization>> {
     return this.http
-      .apiw<UserverAuthorization>("GET", "/user/" + encodeURIComponent(accessId) + "/login")
+      .apiw<UserverAuthorization>("GET", "/identity/user/" + encodeURIComponent(accessId) + "/login")
       .then((response) => requireData(response, "站点用户授权"));
   }
 
   login(login: LoginData): Promise<Result<UserverLoginData>> {
     return this.http
-      .apiw<UserverLoginData>("POST", "/login", { body: login })
+      .apiw<UserverLoginData>("POST", "/identity/login", { body: login })
       .then((response) => requireData(response, "登录"));
   }
 
@@ -75,19 +75,19 @@ export class UserResource {
 
   createUser(create: CreateUserverUser): Promise<Result<UserverLoginData>> {
     return this.http
-      .apiw<UserverLoginData>("POST", "/user", { body: create })
+      .apiw<UserverLoginData>("POST", "/identity/user", { body: create })
       .then((response) => requireData(response, "创建用户"));
   }
 
   getUserByUsername(username: string): Promise<Result<UserverUserInfo>> {
     return this.http
-      .apiw<UserverUserInfo>("GET", "/user/username/" + encodeURIComponent(username))
+      .apiw<UserverUserInfo>("GET", "/identity/user/username/" + encodeURIComponent(username))
       .then((response) => requireData(response, "读取用户"));
   }
 
   updateUserRoles(accessId: string, roles: Role[]): Promise<Result<null>> {
     return this.http
-      .apiw<null>("POST", "/user/" + encodeURIComponent(accessId) + "/role", { body: { roles } })
+      .apiw<null>("POST", "/identity/user/" + encodeURIComponent(accessId) + "/role", { body: { roles } })
       .then((response) => toResult(response, "设置网站用户角色"));
   }
 }
