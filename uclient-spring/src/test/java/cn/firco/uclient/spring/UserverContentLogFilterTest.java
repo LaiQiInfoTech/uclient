@@ -29,7 +29,7 @@ class UserverContentLogFilterTest {
 
     @Test
     void excludesTrackingRequestBeforeCapturingContent() throws Exception {
-        for (String path : new String[]{"/api/userver/track", "/api/bounty/userver/track", "/api/custom/bounty/userver/track"}) {
+        for (String path : new String[]{"/api/userver/track", "/api/site-c/userver/track", "/api/custom/site-c/userver/track"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
             MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -161,7 +161,7 @@ class UserverContentLogFilterTest {
 
     @Test
     void excludesPageAndStaticResourceRequests() throws Exception {
-        for (String path : new String[]{"/manage/", "/page/index", "/uauth/assets/index.css"}) {
+        for (String path : new String[]{"/manage/", "/page/index", "/assets/index.css"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
             MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -190,7 +190,7 @@ class UserverContentLogFilterTest {
 
     @Test
     void excludesApplicationConfiguredContentLogPaths() throws Exception {
-        String path = "/api/clash/node/0123456789abcdef0123456789abcdef/authorization";
+        String path = "/api/nodes/0123456789abcdef0123456789abcdef/authorization";
         MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
         MockHttpServletResponse response = new MockHttpServletResponse();
         when(site.web().isContentLogPathExcluded(path)).thenReturn(true);

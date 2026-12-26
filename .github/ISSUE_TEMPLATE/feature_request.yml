@@ -1,0 +1,23 @@
+name: Feature request
+description: 建议新的 SDK 能力或改进
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景
+      description: 当前遇到的问题或希望覆盖的服务能力
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 期望的 API、运行时覆盖与兼容性考虑
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 已考虑的其他实现方式

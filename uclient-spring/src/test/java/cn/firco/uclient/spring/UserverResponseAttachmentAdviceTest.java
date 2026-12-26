@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserverResponseAttachmentAdviceTest {
-    private static final String SECRET = "regen-secret";
+    private static final String SECRET = "site-b-secret";
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private final Userver site = site();
     private final MockMvc mvc = MockMvcBuilders
@@ -106,12 +106,12 @@ class UserverResponseAttachmentAdviceTest {
     private Userver site() {
         UserverConfig config = UserverConfig.builder()
                 .baseUrl("accounts.example.com")
-                .websiteCredential(new UserverWebsiteCredential(1L, "regen-uuid", "regen-secret"))
+                .websiteCredential(new UserverWebsiteCredential(1L, "site-b-uuid", "site-b-secret"))
                 .userTokenSecret(SECRET)
                 .accessTokenValidity(Duration.ofHours(48))
                 .accessTokenRenewalWindow(Duration.ofHours(2))
                 .build();
-        Userver site = spy(new cn.firco.uclient.spring.SpringWebsiteBuilder("regen", config, new ConcurrentMapCacheManager()).build());
+        Userver site = spy(new cn.firco.uclient.spring.SpringWebsiteBuilder("site-b", config, new ConcurrentMapCacheManager()).build());
         doReturn(Result.success(new UserverAuthorization(
                 null,
                 new UserverAccessToken(new Role[]{Role.USER}, "renewed-token", 1L)
@@ -121,7 +121,7 @@ class UserverResponseAttachmentAdviceTest {
 
     private String token(Instant expiresAt) {
         return JWT.create()
-                .withAudience(UserverTokenAudience.website("regen-uuid"))
+                .withAudience(UserverTokenAudience.website("site-b-uuid"))
                 .withExpiresAt(Date.from(expiresAt))
                 .withClaim("accessId", "user-1")
                 .withArrayClaim("roles", new String[]{Role.USER.name()})
@@ -132,13 +132,13 @@ class UserverResponseAttachmentAdviceTest {
     private static final class Fixture {
         @GetMapping("/fixture")
         IResponse<String> fixture(
-                @UserverWebsiteUserAccessControl(site = "regen", role = Role.USER) AccessAuth auth) {
+                @UserverWebsiteUserAccessControl(site = "site-b", role = Role.USER) AccessAuth auth) {
             return IResponse.success(auth.getAccessId());
         }
 
         @GetMapping("/anonymous")
         IResponse<String> anonymous(
-                @UserverWebsiteUserAccessControl(site = "regen", role = Role.ANONYMOUS) AccessAuth auth) {
+                @UserverWebsiteUserAccessControl(site = "site-b", role = Role.ANONYMOUS) AccessAuth auth) {
             return IResponse.success(auth.getAccessId());
         }
     }

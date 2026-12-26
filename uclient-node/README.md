@@ -25,7 +25,7 @@ onlyBuiltDependencies:
 `<commit>` 填写完整提交 hash，git 依赖不跟随上游分支。工作区内引用可使用：
 
 ```json
-{ "dependencies": { "@laiqi/uclient": "file:app/uclient/uclient-node" } }
+{ "dependencies": { "@laiqi/uclient": "file:path/to/uclient/uclient-node" } }
 ```
 
 ## 快速开始

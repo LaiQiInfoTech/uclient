@@ -5,7 +5,7 @@ function setup() {
     const host = new EventTarget()
     const storage = new Map<string, string>()
     const bridge = {
-        callbackScheme: 'webshell.cn.firco.mfirco',
+        callbackScheme: 'webshell.example.app',
         returnedSession: vi.fn<() => string | null>().mockReturnValue(null),
         openBrowser: vi.fn().mockResolvedValue(undefined),
         cancel: vi.fn(),
@@ -14,7 +14,7 @@ function setup() {
     const reportError = vi.fn()
     Object.assign(host, {
         crypto: globalThis.crypto,
-        location: { href: 'https://mfirco.laiqi.club/#/login', replace },
+        location: { href: 'https://app.example.test/#/login', replace },
         localStorage: {
             getItem: (key: string) => storage.get(key) ?? null,
             setItem: (key: string, value: string) => storage.set(key, value),
@@ -33,8 +33,8 @@ describe('Web Shell browser login', () => {
     it('redeems only the matching callback, including after a cold restart', async () => {
         const { bridge, connect, consumeLoginSession, createLoginSession, replace, storage } = setup()
         const login = connect()
-        const returnTo = 'https://mfirco.laiqi.club/#/order/order-1'
-        await login.open('https://next.firco.cn/login?id=52', returnTo)
+        const returnTo = 'https://app.example.test/#/order/order-1'
+        await login.open('https://accounts.example.test/login?id=52', returnTo)
         const [url, sessionId] = bridge.openBrowser.mock.calls[0]
         expect(new URL(url).searchParams.get('shellSession')).toBe('session-1')
         expect(new URL(url).searchParams.get('shellScheme')).toBe(bridge.callbackScheme)
@@ -57,8 +57,8 @@ describe('Web Shell browser login', () => {
     it('clears an expired or rejected handoff and rejects a cross-origin return', async () => {
         const { bridge, connect, consumeLoginSession, storage } = setup()
         const login = connect()
-        const endpoint = 'https://next.firco.cn/login?id=52'
-        const returnTo = 'https://mfirco.laiqi.club/#/'
+        const endpoint = 'https://accounts.example.test/login?id=52'
+        const returnTo = 'https://app.example.test/#/'
         await expect(login.open(endpoint, 'https://unrelated.example/')).rejects.toThrow()
         bridge.openBrowser.mockRejectedValueOnce(new Error('cannot open'))
         await expect(login.open(endpoint, returnTo)).rejects.toThrow('cannot open')

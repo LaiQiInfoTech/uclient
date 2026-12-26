@@ -8,10 +8,10 @@ it("uses the same lifecycle for a server session transport and disposes listener
   const transport = vi.fn().mockResolvedValue(undefined);
   const binding = createNotificationBinding({
     root: Object.assign(events, { web_shell: { jiguang: { getState: async () => ({ installationId: "i", registrationId: "t", privacyConsent: "granted", notificationPermission: "granted", enabled: true }) } } }),
-    application: "magent", channels: ["magent"], credentials: () => ({ owner: "alice" }), transport,
+    application: "demo-app", channels: ["demo-app"], credentials: () => ({ owner: "alice" }), transport,
   });
   await binding.sync();
-  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "magent", installation: "i", token: "t", enabled: true, channels: ["magent"] });
+  expect(transport).toHaveBeenCalledWith("PUT", { owner: "alice" }, { application: "demo-app", installation: "i", token: "t", enabled: true, channels: ["demo-app"] });
   binding.dispose();
   events.dispatchEvent(new Event("focus"));
   await binding.sync();
@@ -26,7 +26,7 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
   const native = { getState: async () => state };
   const binding = createNotificationBinding({
     root: Object.assign(events, { web_shell: { jiguang: native } }),
-    path: "/device", application: "android", channels: ["regen"], tokenHeader: "Access-Authorization",
+    path: "/device", application: "android", channels: ["site-b"], tokenHeader: "Access-Authorization",
     credentials: () => token && { token, owner: token },
     fetch: async (_url: string, init: any) => {
       requests.push({ method: init.method, token: init.headers["Access-Authorization"], body: init.body && JSON.parse(init.body) });
@@ -41,7 +41,7 @@ it("binds after login, follows delayed tokens and serializes logout after bindin
   await binding.sync();
   await binding.sync();
   expect(requests).toHaveLength(1);
-  expect(requests[0].body).toMatchObject({ token: "push-token", channels: ["regen"] });
+  expect(requests[0].body).toMatchObject({ token: "push-token", channels: ["site-b"] });
   token = "bob";
   await binding.sync();
   expect(requests.map(r => [r.method, r.token])).toEqual([["PUT", "alice"], ["PUT", "bob"]]);

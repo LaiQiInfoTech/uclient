@@ -34,7 +34,7 @@ class UserverAiTest {
             if (exchange.getRequestURI().getPath().endsWith("/connection")) {
                 data = """
                         {"baseUrl":"https://example.com/api/ai/v1","apiKey":"secret-ai-key",
-                        "models":["deepseek-flash","deepseek-pro"]}
+                        "models":["text-model-a","text-model-b"]}
                         """;
             }
             byte[] response = ("{\"code\":\"1\",\"isf\":false,\"data\":" + data + "}").getBytes(StandardCharsets.UTF_8);
@@ -53,7 +53,7 @@ class UserverAiTest {
             UserverAiConnection connection = userver.ai().text().connection().getData();
             assertThat(connection.baseUrl()).isEqualTo("https://example.com/api/ai/v1");
             assertThat(connection.apiKey()).isEqualTo("secret-ai-key");
-            assertThat(connection.models()).containsExactly("deepseek-flash", "deepseek-pro");
+            assertThat(connection.models()).containsExactly("text-model-a", "text-model-b");
             assertThat(connection.toString()).doesNotContain("secret-ai-key");
 
             assertThat(userver.ai().text().usage().getData()).satisfies(usage -> {

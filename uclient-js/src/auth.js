@@ -29,10 +29,7 @@ export async function connectUserverAuth(input) {
       "afterLogout", runtime.origin,
     );
     const bootstrapPath =
-      settings.bootstrapPath ||
-      (site === "nfirco"
-        ? "/api/userver/auth-bootstrap"
-        : "/api/" + encodeURIComponent(site) + "/userver/auth-bootstrap");
+      settings.bootstrapPath || "/api/" + encodeURIComponent(site) + "/userver/auth-bootstrap";
     let fetcher = runtime.fetch;
     if (settings.checkResponse) {
       fetcher = async (request, init) => {
@@ -776,6 +773,7 @@ export async function autoConnectUserverAuth(script) {
     current.pathname + current.search + current.hash;
   const connection = await connectUserverAuth({
     site: script.dataset.userverSite,
+    bootstrapPath: script.dataset.bootstrapPath,
     appBasePath: appBasePath,
     afterLogin: afterLogin,
     afterLogout: appBasePath,

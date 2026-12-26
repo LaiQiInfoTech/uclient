@@ -29,20 +29,20 @@ class UserverSiteCacheTest {
     @Test
     void isolatesPendingAttachmentsBySiteAndAccessId() {
         ConcurrentMapCacheManager cacheManager = new ConcurrentMapCacheManager();
-        Userver regen = site("regen", cacheManager);
-        Userver nfirco = site("nfirco", cacheManager);
-        ResponseAttachment attachment = ResponseAttachment.event("regen-event");
+        Userver siteB = site("site-b", cacheManager);
+        Userver siteA = site("site-a", cacheManager);
+        ResponseAttachment attachment = ResponseAttachment.event("site-b-event");
 
-        regen.web().addAtt("same-access-id", attachment);
+        siteB.web().addAtt("same-access-id", attachment);
 
-        assertThat(nfirco.web().takeAtt("same-access-id")).isEmpty();
-        assertThat(regen.web().takeAtt("same-access-id")).containsExactly(attachment);
-        assertThat(regen.web().takeAtt("same-access-id")).isEmpty();
+        assertThat(siteA.web().takeAtt("same-access-id")).isEmpty();
+        assertThat(siteB.web().takeAtt("same-access-id")).containsExactly(attachment);
+        assertThat(siteB.web().takeAtt("same-access-id")).isEmpty();
     }
 
     @Test
     void appendsAttachmentsForTheSameUser() {
-        Userver site = site("regen", new ConcurrentMapCacheManager());
+        Userver site = site("site-b", new ConcurrentMapCacheManager());
         ResponseAttachment first = ResponseAttachment.event("first");
         ResponseAttachment second = ResponseAttachment.event("second");
 
@@ -60,8 +60,8 @@ class UserverSiteCacheTest {
         when(client.getUserInfo(anyLong(), anyString(), anyMap()))
                 .thenReturn(IResponse.success(userInfo));
         ConcurrentMapCacheManager cacheManager = new ConcurrentMapCacheManager();
-        UserverConfig config = config("regen");
-        Userver site = new cn.firco.uclient.spring.SpringWebsiteBuilder("regen", config, cacheManager)
+        UserverConfig config = config("site-b");
+        Userver site = new cn.firco.uclient.spring.SpringWebsiteBuilder("site-b", config, cacheManager)
                 .apiClient(client)
                 .build();
         AccessAuth auth = new AccessAuth(

@@ -54,7 +54,7 @@ describe("Userver browser auth SDK", () => {
       }
     });
     const client = await connectUserverAuth({
-      site: "nfirco",
+      site: "site-a",
       appBasePath: "/m",
       baseUrl: "https://store.example.test",
       fetch: fetcher,
@@ -62,7 +62,7 @@ describe("Userver browser auth SDK", () => {
     });
 
     await expect(client.auth.createLoginSession()).rejects.toMatchObject({ message: "unavailable gateway", cause: "service-specific failure" });
-    expect(checkResponse).toHaveBeenNthCalledWith(1, 200, "/api/userver/auth-bootstrap", expect.any(Response));
+    expect(checkResponse).toHaveBeenNthCalledWith(1, 200, "/api/site-a/userver/auth-bootstrap", expect.any(Response));
     expect(checkResponse).toHaveBeenNthCalledWith(2, 503, "https://accounts.example.test/api/w/2/user-session", gateway);
     expect(gateway.json).toHaveBeenCalledTimes(1);
     client.auth.dispose();
@@ -74,14 +74,14 @@ describe("Userver browser auth SDK", () => {
       data: { websiteId: 2, userverOrigin: "https://accounts.example.test", trackPath: "/track" },
     })).mockResolvedValueOnce(Response.json({ isf: true, msg: "service-specific failure" }, { status: 503 }));
     const client = await connectUserverAuth({
-      site: "nfirco", appBasePath: "/m", baseUrl: "https://store.example.test", fetch: fetcher,
+      site: "site-a", appBasePath: "/m", baseUrl: "https://store.example.test", fetch: fetcher,
     });
 
     await expect(client.auth.createLoginSession()).rejects.toThrow("service-specific failure");
     client.auth.dispose();
   });
   it("opens an article through a one-time session without putting the access token in its URL", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
     browser.localStorage.setItem("userver:2:access_token", token);
     const auth = loadFactory(browser)({ ...config(2), fetch: async (url: string) => new Response(JSON.stringify({ code: "1", isf: false, data: url.endsWith('/user-session') ? { sessionId: "one-time" } : { user: { accessId: "alice" }, accessToken: { accessToken: token } } })) });
@@ -92,25 +92,25 @@ describe("Userver browser auth SDK", () => {
     expect(target.toString()).not.toContain(token);
   });
   it("keeps site credentials and response attachments scoped to the configured origin", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
     browser.localStorage.setItem("userver:1:access_token", token);
     const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ att: [{ type: "ACCESS_TOKEN", value: "foreign-token" }] }), { headers: { "content-type": "application/json" } }));
-    const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost", redirect: "/app/regen/", fetch: fetcher });
+    const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost", redirect: "/app/site-b/", fetch: fetcher });
     await auth.fetch("https://other.example/api");
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("access-authorization")).toBeNull();
     expect(browser.localStorage.getItem("userver:1:access_token")).toBe(token);
   });
   it("automatically binds the native device after a login callback and detaches before logout", async () => {
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
-    const browser = createBrowser("http://localhost/app/regen/?access_token=" + token);
+    const browser = createBrowser("http://localhost/app/site-b/?access_token=" + token);
     Object.assign(browser, { web_shell: { jiguang: { getState: async () => ({
       enabled: true, privacyConsent: "granted", notificationPermission: "granted",
       installationId: "install", registrationId: "push",
     }) } } });
     const fetcher = vi.fn(async () => new Response('{"isf":false}'));
     const auth = loadFactory(browser)({ websiteId: 1, userverOrigin: "http://localhost",
-      redirect: "/app/regen/", notificationDevicePath: "/api/regen/userver/notification/device",
+      redirect: "/app/site-b/", notificationDevicePath: "/api/site-b/userver/notification/device",
       notificationApplication: "android", notificationChannels: ["frontend"], fetch: fetcher });
     await auth.handleCallback();
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
@@ -128,7 +128,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("exposes the factory and high-level connector in script mode", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
 
     loadFactory(browser);
 
@@ -148,7 +148,7 @@ describe("Userver browser auth SDK", () => {
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 3600 });
     browser.localStorage.setItem("userver:52:access_token", token);
     browser.document.currentScript = {
-      dataset: { userverSite: "nfirco", appBasePath: "/", authRequired: "false" },
+      dataset: { userverSite: "site-a", appBasePath: "/", authRequired: "false" },
     };
     const png = Uint8Array.of(137, 80, 78, 71).buffer;
     const nativeFetch = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
@@ -192,7 +192,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("keeps script authentication available when device storage is blocked", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.getItem = () => {
       throw new Error("blocked storage");
     };
@@ -209,7 +209,7 @@ describe("Userver browser auth SDK", () => {
   it("auto-connects Mustache pages and owns same-origin fetch authentication", async () => {
     const browser = createBrowser("http://localhost/page/index");
     const nativeFetch = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) === "/api/userver/auth-bootstrap") {
+      if (String(input) === "/api/site-a/userver/auth-bootstrap") {
         return new Response(JSON.stringify({
           isf: false,
           data: {
@@ -228,7 +228,7 @@ describe("Userver browser auth SDK", () => {
     browser.fetch = nativeFetch as typeof fetch;
     browser.document.currentScript = {
       dataset: {
-        userverSite: "nfirco",
+        userverSite: "site-a",
         appBasePath: "/",
         authRequired: "false",
       },
@@ -244,14 +244,14 @@ describe("Userver browser auth SDK", () => {
     await expect(response.json()).resolves.toMatchObject({ data: "ok" });
     expect(nativeFetch).toHaveBeenNthCalledWith(
       1,
-      "/api/userver/auth-bootstrap",
+      "/api/site-a/userver/auth-bootstrap",
       { headers: { Accept: "application/json" } },
     );
     expect(nativeFetch).toHaveBeenCalledTimes(2);
   });
 
   it("adds the optional browser device id to anonymous business requests", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ isf: false }), {
       headers: { "Content-Type": "application/json" },
     }));
@@ -260,7 +260,7 @@ describe("Userver browser auth SDK", () => {
       fetch: request,
     });
 
-    await auth.fetch("/api/regen/report/report-1");
+    await auth.fetch("/api/site-b/report/report-1");
 
     const init = request.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).get("Userver-Device-Id")).toBe("browser-device-id");
@@ -268,7 +268,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("keeps business requests usable when the optional device id is unavailable", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const readStorage = browser.localStorage.getItem.bind(browser.localStorage);
     browser.localStorage.getItem = key => {
       if (key === "userver:device-identity") {
@@ -284,7 +284,7 @@ describe("Userver browser auth SDK", () => {
       fetch: request,
     });
 
-    await expect(auth.fetch("/api/regen/report/report-1")).resolves.toBeInstanceOf(Response);
+    await expect(auth.fetch("/api/site-b/report/report-1")).resolves.toBeInstanceOf(Response);
 
     const init = request.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).has("Userver-Device-Id")).toBe(false);
@@ -293,7 +293,7 @@ describe("Userver browser auth SDK", () => {
   it("accepts a login callback directly on a protected server-rendered page", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "nfirco-user",
+      accessId: "site-a-user",
     });
     const browser = createBrowser(
       `http://localhost/create_zone_request?access_token=${token}`,
@@ -310,7 +310,7 @@ describe("Userver browser auth SDK", () => {
     })) as typeof fetch;
     browser.document.currentScript = {
       dataset: {
-        userverSite: "nfirco",
+        userverSite: "site-a",
         appBasePath: "/",
         authRequired: "true",
       },
@@ -333,7 +333,7 @@ describe("Userver browser auth SDK", () => {
       data: { websiteId: 52, userverOrigin: "http://localhost", trackPath: "/api/userver/track" },
     })) as typeof fetch;
     browser.document.currentScript = {
-      dataset: { userverSite: "nfirco", appBasePath: "/", authRequired: "true" },
+      dataset: { userverSite: "site-a", appBasePath: "/", authRequired: "true" },
     };
 
     loadSdk(browser);
@@ -348,7 +348,7 @@ describe("Userver browser auth SDK", () => {
 
   it("cleans callback credentials without restoring a stale SPA route or history state", async () => {
     const token = jwt({ accessId: "alice", exp: Math.floor(Date.now() / 1000) + 86400 });
-    const browser = createBrowser(`http://localhost/app/mfirco/?access_token=${token}#/page/entry/index?view=me`);
+    const browser = createBrowser(`http://localhost/app/app-b/?access_token=${token}#/page/entry/index?view=me`);
     const sdk = loadSdk(browser);
     const replacement = vi.spyOn(browser.history, "replaceState");
     const fetcher = async () => {
@@ -359,17 +359,17 @@ describe("Userver browser auth SDK", () => {
         websiteId: 52, userverOrigin: "http://localhost", trackPath: "/api/userver/track",
       } }), { headers: { "Content-Type": "application/json" } });
     };
-    const connection = await sdk.connect({ site: "nfirco", appBasePath: "/app/mfirco", fetch: fetcher });
+    const connection = await sdk.connect({ site: "site-a", appBasePath: "/app/app-b", fetch: fetcher });
     expect(connection.auth.getState().status).toBe("valid");
-    expect(browser.location.href).toBe("http://localhost/app/mfirco/#/?view=me");
-    expect(replacement).toHaveBeenLastCalledWith(browser.history.state, "", "http://localhost/app/mfirco/#/?view=me");
+    expect(browser.location.href).toBe("http://localhost/app/app-b/#/?view=me");
+    expect(replacement).toHaveBeenLastCalledWith(browser.history.state, "", "http://localhost/app/app-b/#/?view=me");
   });
 
   it("connects a site with derived bootstrap and callback paths", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const sdk = loadSdk(browser);
     const fetcher = async (path: string) => {
-      expect(path).toBe("/api/regen/userver/auth-bootstrap");
+      expect(path).toBe("/api/site-b/userver/auth-bootstrap");
       return {
         ok: true,
         async json() {
@@ -378,7 +378,7 @@ describe("Userver browser auth SDK", () => {
             data: {
               websiteId: 103,
               userverOrigin: "http://localhost:9999",
-              trackPath: "/api/regen/userver/track",
+              trackPath: "/api/site-b/userver/track",
             },
           };
         },
@@ -386,34 +386,34 @@ describe("Userver browser auth SDK", () => {
     };
 
     const connection = await sdk.connect({
-      site: "regen",
-      appBasePath: "/app/regen",
-      afterLogin: "/app/regen/i",
+      site: "site-b",
+      appBasePath: "/app/site-b",
+      afterLogin: "/app/site-b/i",
       fetch: fetcher,
     });
 
     expect(connection.bootstrap.websiteId).toBe(103);
     expect(connection.auth.getState().status).toBe("unauthenticated");
     expect(connection.auth.login()).toContain(
-      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2F%3Fredirect%3D%252Fapp%252Fregen%252Fi",
+      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fsite-b%2F%3Fredirect%3D%252Fapp%252Fsite-b%252Fi",
     );
   });
 
   it("tracks behavior through the same-origin site proxy", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const sdk = loadSdk(browser);
     const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === "/api/regen/userver/auth-bootstrap") {
+      if (path === "/api/site-b/userver/auth-bootstrap") {
         return new Response(JSON.stringify({
           isf: false,
           data: {
             websiteId: 103,
             userverOrigin: "http://localhost:9999",
-            trackPath: "/api/regen/userver/track",
+            trackPath: "/api/site-b/userver/track",
           },
         }), { headers: { "Content-Type": "application/json" } });
       }
-      expect(path).toBe("/api/regen/userver/track");
+      expect(path).toBe("/api/site-b/userver/track");
       expect(init).toMatchObject({
         method: "POST",
         keepalive: true,
@@ -425,8 +425,8 @@ describe("Userver browser auth SDK", () => {
       });
     });
     const connection = await sdk.connect({
-      site: "regen",
-      appBasePath: "/app/regen",
+      site: "site-b",
+      appBasePath: "/app/site-b",
       fetch: fetcher,
     });
 
@@ -435,44 +435,44 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("builds a site-scoped account center link that returns to the host app", () => {
-    const browser = createBrowser("http://localhost/app/regen/i");
+    const browser = createBrowser("http://localhost/app/site-b/i");
     const auth = loadFactory(browser)(config(103));
 
-    const accountUrl = new URL(auth.buildAccountLink("/app/regen/i"));
+    const accountUrl = new URL(auth.buildAccountLink("/app/site-b/i"));
 
     expect(accountUrl.origin).toBe("http://localhost:9999");
     expect(accountUrl.pathname).toBe("/login");
     expect(accountUrl.searchParams.get("id")).toBe("103");
-    expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/regen/i");
+    expect(accountUrl.searchParams.get("redirect")).toBe("http://localhost/app/site-b/i");
     expect(accountUrl.searchParams.get("view")).toBe("home");
     expect([...accountUrl.searchParams.keys()].sort()).toEqual(["id", "redirect", "view"]);
   });
 
   it("builds a site-scoped wallet link", () => {
-    const browser = createBrowser("http://localhost/app/bounty/");
+    const browser = createBrowser("http://localhost/app/site-c/");
     const auth = loadFactory(browser)(config(12));
 
-    const walletUrl = new URL(auth.buildWalletLink("/app/bounty/"));
+    const walletUrl = new URL(auth.buildWalletLink("/app/site-c/"));
 
     expect(walletUrl.searchParams.get("id")).toBe("12");
-    expect(walletUrl.searchParams.get("redirect")).toBe("http://localhost/app/bounty/");
+    expect(walletUrl.searchParams.get("redirect")).toBe("http://localhost/app/site-c/");
     expect(walletUrl.searchParams.get("view")).toBe("wallet");
   });
 
   it("cleans callback credentials when redirect validation fails", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
     const browser = createBrowser(
-      `http://localhost/app/regen/?access_token=${token}&redirect=${encodeURIComponent("https://example.com/")}`,
+      `http://localhost/app/site-b/?access_token=${token}&redirect=${encodeURIComponent("https://example.com/")}`,
     );
     const sdk = loadSdk(browser);
 
     await expect(
       sdk.connect({
-        site: "regen",
-        appBasePath: "/app/regen",
+        site: "site-b",
+        appBasePath: "/app/site-b",
         fetch: async () => ({
           ok: true,
           async json() {
@@ -481,68 +481,68 @@ describe("Userver browser auth SDK", () => {
               data: {
                 websiteId: 103,
                 userverOrigin: "http://localhost:9999",
-                trackPath: "/api/regen/userver/track",
+                trackPath: "/api/site-b/userver/track",
               },
             };
           },
         }),
       }),
-    ).rejects.toThrow("callback redirect does not belong to /app/regen");
-    expect(browser.location.href).toBe("http://localhost/app/regen/");
+    ).rejects.toThrow("callback redirect does not belong to /app/site-b");
+    expect(browser.location.href).toBe("http://localhost/app/site-b/");
   });
 
   it("isolates storage by site and always reads current storage", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
     const info = base64Url(
-      JSON.stringify({ accessId: "regen-user", nickname: "Regen" }),
+      JSON.stringify({ accessId: "site-b-user", nickname: "Example" }),
     );
     const browser = createBrowser(
-      `http://localhost/app/regen/?access_token=${token}&user_info=${info}`,
+      `http://localhost/app/site-b/?access_token=${token}&user_info=${info}`,
     );
     const factory = loadFactory(browser);
-    const regen = factory(config(2));
-    const nfirco = factory(config(1));
+    const siteB = factory(config(2));
+    const siteA = factory(config(1));
 
-    const callback = await regen.handleCallback();
+    const callback = await siteB.handleCallback();
 
     expect(callback.redirect).toBeNull();
-    expect(regen.getState().status).toBe("valid");
-    expect(regen.getUserInfo()?.nickname).toBe("Regen");
-    expect(nfirco.getState().status).toBe("unauthenticated");
+    expect(siteB.getState().status).toBe("valid");
+    expect(siteB.getUserInfo()?.nickname).toBe("Example");
+    expect(siteA.getState().status).toBe("unauthenticated");
     browser.localStorage.setItem("userver:2:access_token", "externally-updated");
-    expect(regen.getState().status).toBe("invalid");
+    expect(siteB.getState().status).toBe("invalid");
   });
 
   it("returns callback navigation to the host application", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const redirect = "http://localhost/app/regen/i";
+    const redirect = "http://localhost/app/site-b/i";
     const browser = createBrowser(
-      `http://localhost/app/regen/?access_token=${token}&redirect=${encodeURIComponent(redirect)}`,
+      `http://localhost/app/site-b/?access_token=${token}&redirect=${encodeURIComponent(redirect)}`,
     );
     const auth = loadFactory(browser)(config(2));
 
     const result = await auth.handleCallback();
 
     expect(result).toMatchObject({ handled: true, redirect });
-    expect(result.cleanUrl).toBe("http://localhost/app/regen/");
+    expect(result.cleanUrl).toBe("http://localhost/app/site-b/");
     expect(browser.location.href).toContain("access_token=");
   });
 
   it("clears only the current site when Userver returns a logout callback", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/i?ref=dashboard&logout=1");
+    const browser = createBrowser("http://localhost/app/site-b/i?ref=dashboard&logout=1");
     browser.localStorage.setItem("userver:103:access_token", token);
-    browser.localStorage.setItem("userver:103:info", JSON.stringify({ accessId: "regen-user" }));
-    browser.localStorage.setItem("userver:1:access_token", "nfirco-token");
+    browser.localStorage.setItem("userver:103:info", JSON.stringify({ accessId: "site-b-user" }));
+    browser.localStorage.setItem("userver:1:access_token", "site-a-token");
     const auth = loadFactory(browser)(config(103));
 
     const result = await auth.handleCallback();
@@ -550,16 +550,16 @@ describe("Userver browser auth SDK", () => {
     expect(result).toMatchObject({
       handled: true,
       redirect: null,
-      cleanUrl: "http://localhost/app/regen/i?ref=dashboard",
+      cleanUrl: "http://localhost/app/site-b/i?ref=dashboard",
     });
     expect(auth.getState().status).toBe("unauthenticated");
     expect(browser.localStorage.getItem("userver:103:info")).toBeNull();
-    expect(browser.localStorage.getItem("userver:1:access_token")).toBe("nfirco-token");
+    expect(browser.localStorage.getItem("userver:1:access_token")).toBe("site-a-token");
   });
 
   it("clears the site when notification detachment fails during a logout callback", async () => {
-    const browser = createBrowser("http://localhost/app/regen/i?logout=1");
-    const token = jwt({ accessId: "regen-user", exp: Math.floor(Date.now() / 1000) + 3600 });
+    const browser = createBrowser("http://localhost/app/site-b/i?logout=1");
+    const token = jwt({ accessId: "site-b-user", exp: Math.floor(Date.now() / 1000) + 3600 });
     browser.localStorage.setItem("userver:103:access_token", token);
     const reportError = vi.fn();
     Object.assign(browser, { reportError, web_shell: { jiguang: {
@@ -567,7 +567,7 @@ describe("Userver browser auth SDK", () => {
     } } });
     const fetcher = vi.fn(async () => Response.json({ msg: "Device binding failed" }, { status: 401 }));
     const auth = loadFactory(browser)({
-      ...config(103), notificationDevicePath: "/api/regen/userver/notification/device",
+      ...config(103), notificationDevicePath: "/api/site-b/userver/notification/device",
       notificationApplication: "android", notificationChannels: ["frontend"], fetch: fetcher,
     });
 
@@ -578,7 +578,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("does not read legacy unscoped credentials", () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("access_token", "legacy");
     const auth = loadFactory(browser)(config(2));
 
@@ -588,13 +588,13 @@ describe("Userver browser auth SDK", () => {
   it("accepts a renewed access token from an IResponse attachment without consuming the response", async () => {
     const current = jwt({
       exp: Math.floor(Date.now() / 1000) + 60,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
     const renewed = jwt({
       exp: Math.floor(Date.now() / 1000) + 48 * 60 * 60,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", current);
     const auth = loadFactory(browser)({
       ...config(2),
@@ -618,13 +618,13 @@ describe("Userver browser auth SDK", () => {
   it("does not replace a newer access token with an older concurrent response", async () => {
     const newer = jwt({
       exp: Math.floor(Date.now() / 1000) + 48 * 60 * 60,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
     const older = jwt({
       exp: Math.floor(Date.now() / 1000) + 47 * 60 * 60,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", newer);
     const auth = loadFactory(browser)({
       ...config(2),
@@ -644,9 +644,9 @@ describe("Userver browser auth SDK", () => {
   it("emits response events from authenticated requests without consuming the response", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", token);
     const auth = loadFactory(browser)({
       ...config(2),
@@ -678,9 +678,9 @@ describe("Userver browser auth SDK", () => {
   it("emits NDJSON response events before yielding the attached line", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", token);
     const encoder = new TextEncoder();
     const firstPart = '{"code":"usage_limit_exceeded","msg":"额度已用完","isf":true,';
@@ -700,7 +700,7 @@ describe("Userver browser auth SDK", () => {
     const events: unknown[] = [];
     auth.on("event", event => events.push(event));
 
-    const response = await auth.fetch("/api/regen/healing/chat");
+    const response = await auth.fetch("/api/site-b/healing/chat");
     const reader = response.body?.getReader();
     const firstRead = await reader?.read();
 
@@ -709,7 +709,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("emits safe NDJSON events for a request that remains anonymous", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const injectedToken = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
       accessId: "injected-user",
@@ -729,7 +729,7 @@ describe("Userver browser auth SDK", () => {
     const events: unknown[] = [];
     auth.on("event", event => events.push(event));
 
-    const response = await auth.fetch("/api/regen/healing/chat");
+    const response = await auth.fetch("/api/site-b/healing/chat");
     await response.text();
 
     expect(events).toEqual(["subscription-required"]);
@@ -737,7 +737,7 @@ describe("Userver browser auth SDK", () => {
   });
 
   it("suppresses an anonymous stream event after a user signs in", async () => {
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     const auth = loadFactory(browser)({
       ...config(2),
       fetch: async () => new Response(
@@ -748,7 +748,7 @@ describe("Userver browser auth SDK", () => {
     const events: unknown[] = [];
     auth.on("event", event => events.push(event));
 
-    const response = await auth.fetch("/api/regen/healing/chat");
+    const response = await auth.fetch("/api/site-b/healing/chat");
     browser.localStorage.setItem("userver:2:access_token", jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
       accessId: "new-user",
@@ -761,9 +761,9 @@ describe("Userver browser auth SDK", () => {
   it("does not fail authenticated requests when an event listener throws", async () => {
     const token = jwt({
       exp: Math.floor(Date.now() / 1000) + 3 * 3600,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", token);
     const auth = loadFactory(browser)({
       ...config(2),
@@ -794,7 +794,7 @@ describe("Userver browser auth SDK", () => {
       accessId: "second-user",
     });
     let resolveResponse!: (response: Response) => void;
-    const browser = createBrowser("http://localhost/app/regen/");
+    const browser = createBrowser("http://localhost/app/site-b/");
     browser.localStorage.setItem("userver:2:access_token", firstUserToken);
     const auth = loadFactory(browser)({
       ...config(2),
@@ -822,9 +822,9 @@ describe("Userver browser auth SDK", () => {
   it("rejects repeated purchases with expired credentials without sending anonymous requests", async () => {
     const expired = jwt({
       exp: Math.floor(Date.now() / 1000) - 60,
-      accessId: "regen-user",
+      accessId: "site-b-user",
     });
-    const browser = createBrowser("http://localhost/app/regen/i");
+    const browser = createBrowser("http://localhost/app/site-b/i");
     browser.localStorage.setItem("userver:2:access_token", expired);
     const transport = vi.fn();
     const auth = loadFactory(browser)({
@@ -839,7 +839,7 @@ describe("Userver browser auth SDK", () => {
     expect(browser.localStorage.getItem("userver:2:access_token")).toBe(expired);
     expect(browser.location.href).toContain("http://localhost:9999/login?");
     expect(browser.location.href).toContain(
-      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fregen%2Fi",
+      "redirect=http%3A%2F%2Flocalhost%2Fapp%2Fsite-b%2Fi",
     );
   });
 
@@ -847,7 +847,7 @@ describe("Userver browser auth SDK", () => {
     return {
       websiteId,
       userverOrigin: "http://localhost:9999",
-      redirect: "http://localhost/app/regen/?redirect=/app/regen/i",
+      redirect: "http://localhost/app/site-b/?redirect=/app/site-b/i",
     };
   }
 });
@@ -906,7 +906,7 @@ function createBrowser(href: string) {
       },
     },
     document: {
-      title: "Regen",
+      title: "Example",
       currentScript: null as { dataset: Record<string, string> } | null,
     },
     fetch: globalThis.fetch.bind(globalThis),

@@ -14,7 +14,7 @@ pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclien
 
 ## 快速开始
 
-网站服务端需要按站点提供一个 bootstrap 接口，SDK 默认请求 `/api/{site}/userver/auth-bootstrap`，返回 `websiteId`、`userverOrigin`、`trackPath` 与 `notificationDevicePath`；Java Spring 的 `uclient-spring` 自动提供该路由，Node 服务端可按相同结构提供。
+网站服务端需要按站点提供一个 bootstrap 接口，SDK 默认请求 `/api/{site}/userver/auth-bootstrap`，返回 `websiteId`、`userverOrigin`、`trackPath` 与 `notificationDevicePath`；可通过 `bootstrapPath` 覆盖默认路径。Java Spring 的 `uclient-spring` 自动提供该路由，Node 服务端可按相同结构提供。脚本标签模式下使用 `data-bootstrap-path` 配置自定义路径。
 
 ```ts
 import { connectUserverAuth } from '@laiqi/uclient-js'
@@ -57,7 +57,7 @@ const wallet = await response.json()
 - 用户摘要保存于 `userver:{websiteId}:info`
 - Userver 自己的令牌只在 Userver 域保存和使用，不发送到网站域
 
-`connectUserverAuth` 还返回 `track(key)` 行为追踪方法与 bootstrap 配置。可选配置包括 `afterLogout`、`bootstrapPath`、`tokenHeader`、`expirationWindow`、`webShellBrowserLogin`、`notificationApplication`、`notificationChannels`、`fetch` 与 `checkResponse`。回调地址中的 `access_token`、`user_info` 与 `redirect` 参数会在处理后从地址栏移除。
+`connectUserverAuth` 还返回 `track(key)` 行为追踪方法与 bootstrap 配置。可选配置包括 `afterLogout`、`bootstrapPath`、`tokenHeader`、`expirationWindow`、`webShellBrowserLogin`、`notificationApplication`、`notificationChannels`、`fetch` 与 `checkResponse`。回调地址中的 `access_token`、`user_info` 与 `redirect` 参数会在处理后从地址栏移除。脚本标签模式支持 `data-userver-site`、`data-app-base-path`、`data-after-login`、`data-bootstrap-path` 与 `data-auth-required`。
 
 ## 文章阅读
 
