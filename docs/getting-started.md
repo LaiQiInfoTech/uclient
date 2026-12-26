@@ -9,7 +9,7 @@
 
 ## 2. 安装 SDK
 
-#### Node 服务端
+### Node 服务端
 
 ```bash
 pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclient-node"
@@ -25,7 +25,7 @@ onlyBuiltDependencies:
 
 运行时要求 Node >= 26，包为 ESM，自带 TypeScript 类型，无运行时依赖。
 
-#### 浏览器与 UniApp
+### 浏览器与 UniApp
 
 ```bash
 pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclient-js"
@@ -33,7 +33,7 @@ pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclien
 
 各入口直接指向 `src`，安装后无需构建。
 
-#### Java 与 Spring
+### Java 与 Spring
 
 以子模块或源码目录引入消费项目：
 
@@ -58,7 +58,7 @@ dependencies {
 
 ## 3. 发起第一个服务端请求
 
-#### Node
+### Node
 
 ```ts
 import { Userver } from '@laiqi/uclient'
@@ -77,7 +77,7 @@ if (articles.isf) throw new Error(articles.msg)
 console.log(articles.data)
 ```
 
-#### Java
+### Java
 
 ```java
 var config = UserverConfig.builder()
@@ -95,7 +95,7 @@ if (result.isFailed()) {
 System.out.println(result.getData());
 ```
 
-#### Spring
+### Spring
 
 ```java
 @Bean
