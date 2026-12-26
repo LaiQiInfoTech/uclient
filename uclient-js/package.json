@@ -1,7 +1,23 @@
 {
   "name": "@laiqi/uclient-js",
-  "private": true,
   "version": "1.0.0",
+  "description": "Browser and UniApp SDK for Userver site authentication",
+  "license": "MIT",
+  "homepage": "https://github.com/LaiQiInfoTech/uclient#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LaiQiInfoTech/uclient.git",
+    "directory": "uclient-js"
+  },
+  "bugs": {
+    "url": "https://github.com/LaiQiInfoTech/uclient/issues"
+  },
+  "keywords": [
+    "userver",
+    "sdk",
+    "browser",
+    "uniapp"
+  ],
   "type": "module",
   "engines": {
     "node": ">=26"

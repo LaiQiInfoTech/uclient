@@ -41,7 +41,7 @@ class UserverFactoryTest {
 
     @Test
     void appliesExplicitRoutes() {
-        Userver site = factory.site("nfirco", "/api/userver", "/userver/callback", credential, "token-secret");
+        Userver site = factory.site("site-a", "/api/userver", "/userver/callback", credential, "token-secret");
 
         assertThat(site.web().apiPrefix()).isEqualTo("/api/userver");
         assertThat(site.web().callbackPathPrefix()).isEqualTo("/userver/callback");
@@ -54,7 +54,7 @@ class UserverFactoryTest {
             registrations.incrementAndGet();
             return new UserverSiteCredential(credential, "token-secret");
         }).build();
-        Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
+        Userver site = new SpringWebsiteBuilder("site-a", config, new ConcurrentMapCacheManager())
                 .apiPrefix("/api/userver")
                 .callbackPathPrefix("/userver/callback")
                 .build();
@@ -76,7 +76,7 @@ class UserverFactoryTest {
             }
             return new UserverSiteCredential(credential, "token-secret");
         }).build();
-        Userver site = new SpringWebsiteBuilder("nfirco", config, new ConcurrentMapCacheManager())
+        Userver site = new SpringWebsiteBuilder("site-a", config, new ConcurrentMapCacheManager())
                 .apiPrefix("/api/userver")
                 .callbackPathPrefix("/userver/callback")
                 .build();
@@ -90,15 +90,15 @@ class UserverFactoryTest {
 
     @Test
     void excludesContentLogPathsWithSpringPathPatterns() {
-        Userver site = factory.site("nfirco", "/api/userver", "/userver/callback", credential, "token-secret");
-        site.web().addExcludeContentLogPath("/api/clash/node/{nodeKey}/authorization")
+        Userver site = factory.site("site-a", "/api/userver", "/userver/callback", credential, "token-secret");
+        site.web().addExcludeContentLogPath("/api/nodes/{nodeKey}/authorization")
                 .addExcludeContentLogPath("/internal/**");
 
         assertThat(site.web().isContentLogPathExcluded(
-                "/api/clash/node/0123456789abcdef0123456789abcdef/authorization")).isTrue();
+                "/api/nodes/0123456789abcdef0123456789abcdef/authorization")).isTrue();
         assertThat(site.web().isContentLogPathExcluded("/internal/jobs/nightly/run")).isTrue();
-        assertThat(site.web().isContentLogPathExcluded("/api/clash/node/key/subscription")).isFalse();
-        assertThatThrownBy(() -> site.web().addExcludeContentLogPath("api/clash/**"))
+        assertThat(site.web().isContentLogPathExcluded("/api/nodes/key/subscription")).isFalse();
+        assertThatThrownBy(() -> site.web().addExcludeContentLogPath("api/nodes/**"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

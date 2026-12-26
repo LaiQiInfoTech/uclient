@@ -197,14 +197,14 @@ class UserverSiteRouteRegistryTest {
 
         UriComponents account = UriComponentsBuilder.fromUriString(site.web().buildAccountLink(
                 "https://fallback.example.com",
-                "https://app.example.com/manage/nfirco/order?status=paid")).build();
+                "https://app.example.com/manage/site-a/order?status=paid")).build();
 
         assertThat(account.toString()).startsWith("https://accounts.example.com/login?");
         assertThat(account.getQueryParams().getFirst("id")).isEqualTo("11");
         assertThat(UriUtils.decode(
                         account.getQueryParams().getFirst("redirect"),
                         StandardCharsets.UTF_8))
-                .isEqualTo("https://app.example.com/manage/nfirco/order?status=paid");
+                .isEqualTo("https://app.example.com/manage/site-a/order?status=paid");
         assertThat(account.getQueryParams().getFirst("view")).isEqualTo("home");
     }
 
@@ -218,7 +218,7 @@ class UserverSiteRouteRegistryTest {
 
         URI account = URI.create(site.web().buildAccountLink(
                 "http://127.0.0.1:9999",
-                "http://127.0.0.1:9999/manage/nfirco"));
+                "http://127.0.0.1:9999/manage/site-a"));
 
         assertThat(account.getScheme()).isEqualTo("http");
         assertThat(account.getHost()).isEqualTo("127.0.0.1");
@@ -240,7 +240,7 @@ class UserverSiteRouteRegistryTest {
 
         URI login = URI.create(site.web().buildLoginLink(
                 "https://fallback.example.com",
-                "https://app.example.com/manage/nfirco"));
+                "https://app.example.com/manage/site-a"));
 
         assertThat(login.getPath()).isEqualTo("/identity/login");
     }

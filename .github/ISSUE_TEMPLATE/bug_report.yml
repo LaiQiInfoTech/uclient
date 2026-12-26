@@ -1,0 +1,37 @@
+name: Bug report
+description: 报告可复现的问题
+labels: [bug]
+body:
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Node (@laiqi/uclient)
+        - Browser / UniApp (@laiqi/uclient-js)
+        - Java (uclient-core)
+        - Spring (uclient-spring)
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 实际行为与预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 最小代码示例或仓库链接，请移除真实凭据
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交
+      placeholder: 例如 Node >= 26 / commit hash / Java 25
+    validations:
+      required: true

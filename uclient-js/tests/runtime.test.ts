@@ -64,7 +64,7 @@ describe('UniApp runtime through the shared SDK entry', () => {
       setStorageSync: (key: string, value: string) => storage.set(key, value),
       removeStorageSync: (key: string) => storage.delete(key),
     })
-    const { auth } = await connectUserverAuth({ site: 'nfirco', appBasePath: '/m', baseUrl: 'https://example.com', loginPage: '/page/account/index' })
+    const { auth } = await connectUserverAuth({ site: 'site-a', appBasePath: '/m', baseUrl: 'https://example.com', loginPage: '/page/account/index' })
     expect(await auth.createLoginSession()).toBe('one-time-session')
     await auth.consumeLoginSession('one-time-session')
     expect(auth.getUserInfo()?.accessId).toBe('alice')
