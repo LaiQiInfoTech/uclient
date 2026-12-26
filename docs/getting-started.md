@@ -54,7 +54,7 @@ dependencies {
 }
 ```
 
-坐标为 `cn.firco:uclient-core` 与 `cn.firco:uclient-spring`，Gradle 用源码构建替换同名模块，消费方无需声明版本。Java 版本与 Spring Boot BOM 见 [gradle.properties](gradle.properties)，需与消费方运行时一致。
+坐标为 `cn.firco:uclient-core` 与 `cn.firco:uclient-spring`，Gradle 用源码构建替换同名模块，消费方无需声明版本。Java 版本与 Spring Boot BOM 见 [gradle.properties](https://github.com/LaiQiInfoTech/uclient/blob/main/gradle.properties)，需与消费方运行时一致。
 
 ## 3. 发起第一个服务端请求
 

@@ -11,6 +11,7 @@
 ## 本地验证
 
 ```bash
+pnpm docs:build
 pnpm --dir uclient-node verify
 pnpm --dir uclient-js verify
 ./gradlew build
