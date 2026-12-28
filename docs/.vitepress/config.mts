@@ -5,7 +5,6 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'uclient',
   description: 'Userver 面向接入站点的多运行时官方 SDK',
-  base: '/uclient/',
   lastUpdated: true,
   cleanUrls: false,
   head: [

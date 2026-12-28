@@ -4,10 +4,10 @@
 ![Node](https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white)
 ![Java](https://img.shields.io/badge/java-25-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white)
-[![Docs](https://img.shields.io/badge/docs-laiqiinfotech.github.io%2Fuclient-3451b2.svg)](https://laiqiinfotech.github.io/uclient/)
+[![Docs](https://img.shields.io/badge/docs-docs.userver.laiqi.club-3451b2.svg)](https://docs.userver.laiqi.club/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-在线文档：[https://laiqiinfotech.github.io/uclient/](https://laiqiinfotech.github.io/uclient/)
+在线文档：[https://docs.userver.laiqi.club/](https://docs.userver.laiqi.club/)
 
 Userver 面向接入站点的多运行时官方 SDK：网站服务端使用站点 API Key 调用账户、支付、AI、文件、消息和内容服务；浏览器使用站点用户登录态与 accessToken，不持有站点密钥。平台 API Key 与平台私有账户操作不在本仓库范围内。
 
@@ -136,7 +136,7 @@ const response = await client.auth.fetch('/api/wallet')
 const wallet = await response.json()
 ```
 
-安装、Spring 配置、令牌校验与错误处理见 [快速开始](docs/getting-started.md)。按用途查找接口、示例和操作步骤，请打开 [服务目录](https://laiqiinfotech.github.io/uclient/services.html)。
+安装、Spring 配置、令牌校验与错误处理见 [快速开始](docs/getting-started.md)。按用途查找接口、示例和操作步骤，请打开 [服务目录](https://docs.userver.laiqi.club/services.html)。
 
 ## Services
 
@@ -166,10 +166,10 @@ const wallet = await response.json()
 
 | 文档 | 内容 |
 | --- | --- |
-| [快速开始](https://laiqiinfotech.github.io/uclient/getting-started.html) | 站点准备、各运行时安装、Spring 配置、第一个请求、令牌校验、结果与错误 |
-| [服务目录](https://laiqiinfotech.github.io/uclient/services.html) | 按服务查找接入条件、接口、SDK 示例与验证方法 |
-| [Node SDK](https://laiqiinfotech.github.io/uclient/node.html) | `@laiqi/uclient` 配置、完整资源 API、回调与开发命令 |
-| [浏览器与 UniApp SDK](https://laiqiinfotech.github.io/uclient/browser.html) | `@laiqi/uclient-js` 登录态、请求拦截、通知绑定、设备身份、实时主题与二维码 |
+| [快速开始](https://docs.userver.laiqi.club/getting-started.html) | 站点准备、各运行时安装、Spring 配置、第一个请求、令牌校验、结果与错误 |
+| [服务目录](https://docs.userver.laiqi.club/services.html) | 按服务查找接入条件、接口、SDK 示例与验证方法 |
+| [Node SDK](https://docs.userver.laiqi.club/node.html) | `@laiqi/uclient` 配置、完整资源 API、回调与开发命令 |
+| [浏览器与 UniApp SDK](https://docs.userver.laiqi.club/browser.html) | `@laiqi/uclient-js` 登录态、请求拦截、通知绑定、设备身份、实时主题与二维码 |
 | [Java 服务端入口](uclient-core/src/main/java/cn/firco/uclient/Userver.java) | `Userver` 门面与全部操作入口 |
 | [Spring 自动配置](uclient-spring/src/main/java/cn/firco/uclient/spring/UserverSpringAutoConfiguration.java) | 访问控制注解、参数解析、站点缓存、回调路由与内容日志过滤 |
 
