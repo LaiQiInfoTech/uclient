@@ -9,6 +9,7 @@ export interface UserverApiKey {
   usedPoints: number;
   status: string;
   createdTime: string;
+  lastUsedTime: string | null;
   administratorUserId: number | null;
 }
 
