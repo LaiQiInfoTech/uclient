@@ -1,3 +1,7 @@
+---
+description: 向 Userver 提交可访问的 HTTPS 音频直链，读取中文转写文本、时长和 SRT 字幕，排查文件读取与转写错误。
+---
+
 # 音频转文本
 
 在站点控制台开通「音频转文本」，按[快速开始](/getting-started)准备环境变量。下列请求在网站服务端执行。`USERVER_BASE_URL` 末尾不加斜杠，`WEBSITE_ID` 填数字站点 ID，`API_KEY` 使用该站点的 API Key。此接口无需 `WEBSITE_UUID`。
@@ -12,7 +16,7 @@ curl --fail-with-body \
   -H 'Content-Type: application/json' \
   --data '{"url":"https://media.example.org/interview.m4a"}' \
   "${USERVER_BASE_URL}/apiw/w/${WEBSITE_ID}/audio-transcription"
-```
+
 
 `url` 必须以 `https://` 开头，最多 2048 个字符，不能包含用户名、密码或片段。文件必须能通过链接直接读取。使用签名链接时，确保链接在读取完成前有效。
 

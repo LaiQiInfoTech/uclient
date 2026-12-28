@@ -1,3 +1,7 @@
+---
+description: 用 Userver 问答接口提交问题并取得专属回答链接，将链接发给答题人后，按问题 UUID 查询答复。
+---
+
 # 问答
 
 提交问题后，把专属回答链接交给答题人，再用问题 UUID 查询答复。先按 [快速开始](/getting-started) 初始化服务端 `userver`。以下路径以 `/apiw/w/{id}` 为前缀，`id` 是数字站点 ID，请求使用 [站点 API Key](/services/apikey)。
@@ -16,7 +20,7 @@ console.log(question.data.answerUrl)
 const detail = await userver.question.get(question.data.uuid)
 if (detail.isf || !detail.data) throw new Error(detail.msg)
 console.log(detail.data.answer ?? "等待答复")
-```
+
 
 ### Java
 
@@ -25,7 +29,7 @@ Result<QuestionView> question = userver.question().create("如何接入 Userver�
 System.out.println(question.orThrow(UserverException::new).answerUrl());
 
 Result<QuestionView> detail = userver.question().get(question.orThrow(UserverException::new).uuid());
-```
+
 
 ## 读取或代为提交答复
 

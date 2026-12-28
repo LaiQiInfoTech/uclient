@@ -1,3 +1,7 @@
+---
+description: 通过 Userver 站点 API 管理文章分类和 Markdown 正文，保存草稿、发布文章并按 UUID 读取内容。
+---
+
 # 文章
 
 在站点中维护 Markdown 文档。先按 [快速开始](/getting-started) 初始化服务端 `userver`。以下路径以 `/apiw/w/{id}` 为前缀，`id` 是数字站点 ID，请求使用 [站点 API Key](/services/apikey)。
@@ -29,7 +33,7 @@ console.log(article.data.readingUrl)
 
 const workspace = await userver.article.list()
 if (workspace.isf) throw new Error(workspace.msg)
-```
+
 
 ### Java
 
@@ -42,7 +46,7 @@ Result<ArticleView> article = userver.article().save(null, new ArticleInput(
 System.out.println(article.orThrow(UserverException::new).readingUrl());
 Result<ArticleWorkspace> workspace = userver.article().list();
 
-```
+
 
 ## 修改与验证
 

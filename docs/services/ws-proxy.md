@@ -1,3 +1,7 @@
+---
+description: 在 Userver 配置 WebSocket 上游代理，选择连接器、创建代理地址并验证客户端到上游服务的连接。
+---
+
 # WS 上游代理
 
 WS 上游代理将客户端的 WebSocket 连接接到一个已配置的上游服务。进入当前站点的 **WS 上游代理**，点击 **创建代理**，填写名称并选择连接器。
@@ -10,7 +14,7 @@ WS 上游代理将客户端的 WebSocket 连接接到一个已配置的上游服
   "AppID": "cli_your_app_id",
   "AppSecret": "your_app_secret"
 }
-```
+
 
 保存启用后，点击列表中的 **连接地址** 复制。将客户端原先使用的 WebSocket 地址换成该地址即可验证。连接地址形如 `wss://<Userver 域名>/ws/proxy/<代理 UUID>`。
 
@@ -23,7 +27,7 @@ const socket = new WebSocket('wss://your-userver.example/ws/proxy/your-proxy-uui
 socket.addEventListener('message', (event) => console.log(event.data))
 socket.addEventListener('close', (event) => console.log(event.code, event.reason))
 socket.addEventListener('open', () => socket.send('ping'))
-```
+
 
 确认上游收到消息，并且返回的文本出现在控制台。上游自己的消息格式和凭据仍由上游协议决定。代理会将客户端 URL 的查询参数追加到上游地址，并转交可透传的握手请求头，请仅发送上游需要的凭据。
 

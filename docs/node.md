@@ -1,4 +1,8 @@
-# @laiqi/uclient
+---
+description: 在 Node.js 服务端配置 Userver 的 @laiqi/uclient SDK，校验用户身份、调用站点接口并处理业务错误。
+---
+
+# @laiqi/uclien
 
 首次接入请先 [验证站点凭据](/getting-started)，再按 [服务目录](/services) 选择接口。
 
@@ -14,7 +18,7 @@ Userver 站点 API 的 Node 服务端 SDK，与 Java `uclient-core` 的 `Userver
 
 ```bash
 pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclient-node"
-```
+
 
 `dist/` 不入库，安装时由 `prepack` 构建，使用方需放行构建脚本：
 
@@ -22,13 +26,13 @@ pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclien
 # pnpm-workspace.yaml
 onlyBuiltDependencies:
   - "@laiqi/uclient"
-```
+
 
 `<commit>` 填写完整提交 hash，git 依赖不跟随上游分支。工作区内引用可使用：
 
 ```json
 { "dependencies": { "@laiqi/uclient": "file:path/to/uclient/uclient-node" } }
-```
+
 
 ## 快速开始
 
@@ -65,7 +69,7 @@ const mail = await userver.mail.send({
   content: '...',
 })
 if (mail.isf) throw new Error(mail.msg)
-```
+
 
 ## 配置
 
@@ -93,7 +97,7 @@ interface Result<T> {
   data: T | null
   isf: boolean
 }
-```
+
 
 - `isf === false` 表示成功，`data` 包含方法返回的数据。
 - 业务失败保留 Userver 错误码，`msg` 带操作名前缀，与 Java `IResponse.requireData` 一致。
@@ -132,7 +136,7 @@ interface Result<T> {
 const publicClient = new Userver({ baseUrl: 'https://userver.example.com' })
 const imageUrl = publicClient.qrCodeUrl('Hello', { style: 'a2', background: 'transparent' })
 const png = await publicClient.generateQrCode('Hello', { style: 'a1' })
-```
+
 
 `qrCodeUrl` 返回可用于展示的图片地址；`generateQrCode` 返回 PNG 的 `Uint8Array`，使用配置的 fetch 与超时。两者都要求内容非空；请求失败或返回非 PNG 时抛出异常。
 
@@ -149,7 +153,7 @@ const auth = verifyAccessToken(token, {
 })
 
 if (authorizeAccess(auth, Role.USER) !== 'PASS') throw new Error('unauthorized')
-```
+
 
 ## 站点业务消息
 
@@ -169,15 +173,15 @@ const stop = userver.moderation.listen('MEDIUM', {
   onPass(event, item) {},
   onFailure(event, item) {},
 })
-```
+
 
 ## 开发
 
 ```bash
 pnpm typecheck
-pnpm test
+pnpm tes
 pnpm build
 pnpm verify
-```
+
 
 测试启动本地真实 HTTP 服务，校验每个接口的方法、路径、查询参数与请求体，以及文件上传、结果语义和令牌校验。

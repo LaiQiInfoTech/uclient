@@ -1,3 +1,7 @@
+---
+description: 使用 Userver 审核文本和图片，按场景选择同步检查或异步提交，通过任务 ID 关联审核结果。
+---
+
 # 内容审核
 
 先按 [快速开始](/getting-started) 初始化服务端 `userver`。以下路径以 `/apiw/w/{id}` 为前缀，`id` 是数字站点 ID，请求使用 [站点 API Key](/services/apikey)。
@@ -23,7 +27,7 @@ const stop = userver.moderation.listen('MEDIUM', {
 const job = await userver.moderation.push('TEXT', ['hello'], 'post-1')
 if (job.isf) throw new Error(job.msg)
 console.log(job.data)
-```
+
 
 ### Java
 
@@ -37,6 +41,6 @@ AutoCloseable listener = userver.moderation().listen(
         (event, item) -> {});
 Result<UUID> jobId = userver.moderation().push(
         ModerationKind.TEXT, List.of("hello"), "post-1");
-```
+
 
 示例将 `MEDIUM` 和 `HIGH` 交给违规处理，`NONE` 与 `LOW` 交给通过处理。查看 `labels` 了解具体风险。`error` 有值或缺少 `riskLevel` 表示审核失败，应重试或交给人工。结束监听时调用 `stop()` 或 `listener.close()`。

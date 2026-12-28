@@ -1,3 +1,7 @@
+---
+description: 使用 Userver 站点接口创建讨论主题、回复和私聊，按主题与消息 UUID 加载历史、点赞并更新已读位置。
+---
+
 # 讨论主题与私聊
 
 站点可以创建主题、回复和分区，也可以为指定成员创建私聊。业务系统保存主题 UUID 和消息 UUID，用于加载历史、处理点赞和更新已读位置。
@@ -48,7 +52,7 @@ const directMessage = await userver.thread.createMessage(direct.data.uuid, {
 })
 if (directMessage.isf || !directMessage.data) throw new Error(directMessage.msg)
 await userver.thread.markReadThrough(direct.data.uuid, accessId, directMessage.data.uuid)
-```
+
 
 ### Java
 
@@ -88,7 +92,7 @@ UThreadMessageData directMessageData = userver.threads()
         .orThrow(UserverException::new);
 userver.threads().markUThreadReadThrough(
         directThread.getUuid(), accessId, directMessageData.getUuid()).orThrow(UserverException::new);
-```
+
 
 ## 分区、阅读和重试
 

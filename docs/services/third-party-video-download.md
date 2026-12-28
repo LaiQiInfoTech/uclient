@@ -1,3 +1,7 @@
+---
+description: 用 Userver 平台媒体下载服务解析作品分享链接，选择媒体资源并下载文件，了解链接和下载请求的使用条件。
+---
+
 # 平台媒体下载
 
 在站点控制台开通「平台媒体下载」，按[快速开始](/getting-started)准备环境变量。下列请求在网站服务端执行。`USERVER_BASE_URL` 末尾不加斜杠，`WEBSITE_ID` 填数字站点 ID，`API_KEY` 使用该站点的 API Key。此接口无需 `WEBSITE_UUID`。
@@ -14,7 +18,7 @@ curl --fail \
   --dump-header download-headers.txt \
   --output media.mp4 \
   "${USERVER_BASE_URL}/apiw/w/${WEBSITE_ID}/third-party-video-download/download"
-```
+
 
 请求体的 `url` 必填，可填写公开作品链接、包含链接的分享文案，或 B 站 BV 号。`mode` 默认 `auto`，自动选择可用渠道，也可指定 `direct` 或 `api`。`format` 默认 `video`，B 站还支持 `audio` 输出 M4A。保存文件时以响应的 `Content-Type` 为准。
 
@@ -39,7 +43,7 @@ curl --fail-with-body \
   -H 'Content-Type: application/json' \
   --data '{"platform":"bilibili","query":"海上风电","count":5,"page":1}' \
   "${USERVER_BASE_URL}/apiw/w/${WEBSITE_ID}/third-party-video-download/search"
-```
+
 
 `platform` 和 `query` 必填，当前可用的检索平台是 `bilibili`。关键词最多 200 字符。可选 `count` 默认 10、上限 20，`page` 从 1 起算、上限 50，`order` 可用 `totalrank`（默认）、`click`、`pubdate`、`dm`、`stow`。
 

@@ -1,10 +1,14 @@
+---
+description: 在 Userver 控制台创建站点 API Key，区分站点、管理员与个人委派密钥的权限，验证凭据并完成轮换或撤销。
+---
+
 # API Key
 
 ## 从控制台获取密钥 {#create}
 
-1. 登录 Userver 控制台，选择站点，打开 **站点 API Key**。也可以从 **AI 网关 → API Key** 进入同一页面。
+1. 登录 [Userver 控制台](https://next.firco.cn/app/userver/console/website)，选择要接入的站点并打开 **站点 API Key**。尚未创建站点时，先[申请新站点](https://next.firco.cn/app/userver/console/website/new)。
 2. 输入密钥名称，点击 **创建 API Key**。把返回的密钥复制到服务端的密钥配置。
-3. 按 [快速开始](/getting-started) 保存 `USERVER_BASE_URL`、数字 `WEBSITE_ID`、`WEBSITE_UUID` 和 `API_KEY`。基础地址不带尾斜杠。SDK 的站点 `secret` 配置使用这里的 `API_KEY`。
+3. 接入 HTTP 或 SDK 时，回到[准备接入信息](/getting-started#credentials)配置环境变量并验证。为 Agent 创建的密钥可以直接用于[连接站点 MCP](/agents#mcp)。
 
 控制台列表显示密钥前缀。创建或轮换时请保存新值。更新服务器配置后，再验证站点接口是否可访问。应用服务端使用密钥调用 Userver，日志和浏览器代码里不要包含完整值。
 
@@ -30,17 +34,12 @@
 | `POST /apiw/w/{id}/apikey/{uuid}/rotate` | 轮换该站点的业务 Key，返回新凭据 |
 | `DELETE /apiw/w/{id}/apikey/{uuid}` | 撤销该站点的业务 Key |
 
-创建请求可带 `name` 和 `maxPoints`。名称最多 128 个字符，`maxPoints` 为非负算力上限。可选 `externalKey` 是外部系统用于关联的标识，最多 255 个字符。个人委派的创建还受站点配置的每日和每月数量限制。站点 Key 管理接口的轮换和撤销只处理本身可管理的站点 Key。站点用户可用自己的登录态在 `GET /api/w/{id}/apikey` 列出为自己签发的站点委派 Key，并通过 `DELETE /api/w/{id}/apikey/{uuid}` 撤销。
+创建请求可带
+ame` 和 `maxPoints`。名称最多 128 个字符，`maxPoints` 为非负算力上限。可选 `externalKey` 是外部系统用于关联的标识，最多 255 个字符。个人委派的创建还受站点配置的每日和每月数量限制。站点 Key 管理接口的轮换和撤销只处理本身可管理的站点 Key。站点用户可用自己的登录态在 `GET /api/w/{id}/apikey` 列出为自己签发的站点委派 Key，并通过 `DELETE /api/w/{id}/apikey/{uuid}` 撤销。
 
 ## 验证凭据 {#verify}
 
-```bash
-curl --fail-with-body "$USERVER_BASE_URL/apiw/w/$WEBSITE_ID/apikey" \
-  -H "Authorization: Bearer $API_KEY" \
-  | jq '{code, msg, isf, count: (.data // [] | length)}'
-```
-
-响应的 `isf` 为 `false` 表示成功。即使 HTTP 状态为 200，也要检查 `isf`，例如服务未开通时响应会带业务错误。遇到 401 时核对密钥归属、有效状态和数字站点 ID。排查 AI 网关调用时可直接 [验证 AI 连接](/services/ai#connection)。
+不要用列出密钥的接口作为首次验证。`GET /apiw/w/{id}/apikey` 的响应包含密钥值，只适合在受控的密钥管理流程中调用。请先按[快速开始](/getting-started#verify)使用只读的模型目录或站点 MCP 概览验证凭据，再回到本页执行创建、轮换和撤销。
 
 ## SDK 示例 {#sdk}
 
@@ -53,7 +52,7 @@ if (keys.isf) throw new Error(keys.msg)
 const created = await userver.key.create({ name: '订单服务', maxPoints: 100 })
 if (created.isf || !created.data) throw new Error(created.msg)
 const { uuid, key } = created.data
-```
+
 
 ```java
 var keys = userver.keys().list().orThrow(UserverException::new);
@@ -61,7 +60,7 @@ var created = userver.keys().create(new CreateApiKeyDto("订单服务", new BigD
         .orThrow(UserverException::new);
 String uuid = created.uuid();
 String apiKey = created.key();
-```
+
 
 Node 用 `userver.key.createUser(userId, input)` 创建个人委派 Key，Java 用 `userver.keys().createUser(userId, input)`。
 
@@ -71,11 +70,11 @@ Node 用 `userver.key.createUser(userId, input)` 创建个人委派 Key，Java �
 const rotated = await userver.key.rotate(uuid)
 if (rotated.isf || !rotated.data) throw new Error(rotated.msg)
 const { key: replacementKey } = rotated.data
-```
+
 
 ```java
 var rotated = userver.keys().rotate(uuid).orThrow(UserverException::new);
 String replacementKey = rotated.key();
-```
+
 
 需要撤销已停用的业务凭据时，Node 使用 `userver.key.revoke(uuid)`，Java 使用 `userver.keys().revoke(uuid)`。用于鉴权的站点接入 Key 如受保护，会要求走轮换流程。

@@ -1,3 +1,7 @@
+---
+description: 用 Userver 通知中心向指定用户发送消息，登记接收设备，查询用户收件箱并更新已读状态。
+---
+
 # 通知中心
 
 站点服务端可以向指定用户发送业务通知。应用登记接收设备后，用户可接收相应渠道的消息，并在收件箱查阅、标记已读。
@@ -30,7 +34,7 @@ if (!inbox.isf && inbox.data?.[0]) {
   await userver.notification.read(accessId, 'site', inbox.data[0].id)
 }
 await userver.notification.readAll(accessId, 'site')
-```
+
 
 ### Java
 
@@ -44,7 +48,7 @@ long unread = inbox.unread();
 List<UserverNotification> notifications = inbox.list(0, 20);
 if (!notifications.isEmpty()) inbox.read(notifications.get(0).id());
 inbox.readAll();
-```
+
 
 `eventId` 使用稳定的业务事件标识，同一业务事件重试时继续使用原值。`application` 和 `installation` 标识设备安装实例，`token` 由应用的推送集成取得。应用退出登录或设备停用时，使用 `disable` 或 Java 的 `disableNotificationDevice` 停用绑定。
 
