@@ -1,3 +1,25 @@
+export const guideGroups = [
+  {
+    text: '开始使用',
+    items: [
+      { key: 'index', text: '介绍', task: '了解 Userver、站点和 uclient SDK' },
+      { key: 'getting-started', text: '快速开始', task: '申请站点、创建密钥并验证第一个请求' },
+      { key: 'agents', text: 'Agent 与 MCP', task: '使用文档索引，连接站点 MCP 并验证权限' },
+    ],
+  },
+  {
+    text: 'SDK',
+    items: [
+      { key: 'node', text: 'Node 服务端', task: '安装和配置 Node SDK' },
+      { key: 'browser', text: '浏览器与 UniApp', task: '接入登录态和用户会话' },
+    ],
+  },
+  {
+    text: '服务',
+    items: [{ key: 'services', text: '服务目录', task: '按用途查找接入文档' }],
+  },
+]
+
 export const serviceGroups = [
   {
     text: '站点与身份',
@@ -5,7 +27,7 @@ export const serviceGroups = [
       { key: 'apikey', text: '站点 API Key', task: '创建、轮换和撤销服务端密钥' },
       { key: 'user', text: '团队与成员', task: '邀请协作者并管理站点权限' },
       { key: 'identity', text: '身份认证', task: '登录、读取用户和校验身份' },
-      { key: 'agent', text: 'Agent 授权', task: '让应用以用户授予的权限访问站点' },
+      { key: 'agent', text: '用户向 Agent 授权', task: '让应用以用户授予的权限访问站点' },
       { key: 'admin', text: '站点管理', task: '使用平台凭据创建站点和读取统计' },
     ],
   },
@@ -58,4 +80,13 @@ export const serviceGroups = [
       { key: 'ws-relay', text: 'WS 连接中继', task: '检查中继连接和状态' },
     ],
   },
+]
+
+export const docGroups = [
+  ...guideGroups,
+  ...serviceGroups.map(group => ({
+    ...group,
+    collapsed: true,
+    items: group.items.map(item => ({ ...item, key: 'services/' + item.key })),
+  })),
 ]

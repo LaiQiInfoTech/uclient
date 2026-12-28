@@ -1,10 +1,11 @@
 ---
 layout: page
-title: 服务目录
+pageClass: directory-page
 ---
 
-<script setup>
-import ServiceDirectory from './.vitepress/ServiceDirectory.vue'
-</script>
+# 服务目录
 
-<ServiceDirectory />
+- [快速开始](/getting-started)
+- [Agent 与 MCP](/agents)
+- [站点 API Key](/services/apikey)
+- [AI 网关](/services/ai)

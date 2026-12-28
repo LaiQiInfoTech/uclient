@@ -2,9 +2,9 @@
 
 ## 从控制台获取密钥 {#create}
 
-1. 登录 Userver 控制台，选择站点，打开 **站点 API Key**。也可以从 **AI 网关 → API Key** 进入同一页面。
+1. 登录 [Userver 控制台](https://next.firco.cn/app/userver/console/website)，选择要接入的站点并打开 **站点 API Key**。尚未创建站点时，先[申请新站点](https://next.firco.cn/app/userver/console/website/new)。
 2. 输入密钥名称，点击 **创建 API Key**。把返回的密钥复制到服务端的密钥配置。
-3. 按 [快速开始](/getting-started) 保存 `USERVER_BASE_URL`、数字 `WEBSITE_ID`、`WEBSITE_UUID` 和 `API_KEY`。基础地址不带尾斜杠。SDK 的站点 `secret` 配置使用这里的 `API_KEY`。
+3. 接入 HTTP 或 SDK 时，回到[准备接入信息](/getting-started#credentials)配置环境变量并验证。为 Agent 创建的密钥可以直接用于[连接站点 MCP](/agents#mcp)。
 
 控制台列表显示密钥前缀。创建或轮换时请保存新值。更新服务器配置后，再验证站点接口是否可访问。应用服务端使用密钥调用 Userver，日志和浏览器代码里不要包含完整值。
 

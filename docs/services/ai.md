@@ -1,6 +1,6 @@
 # AI 网关
 
-在 Userver 站点控制台开通 **AI 网关**，从 [API Key](/services/apikey) 页面创建站点密钥。先按 [快速开始](/getting-started) 准备服务端环境变量 `USERVER_BASE_URL`、`WEBSITE_ID`、`WEBSITE_UUID` 和 `API_KEY`。基础地址不带尾斜杠，`WEBSITE_ID` 是数字 ID，`WEBSITE_UUID` 用于指定网关调用的站点。
+进入 [Userver 控制台](https://next.firco.cn/app/userver/console/website)，选择站点并在「服务中心」确认 **AI 网关** 已开通。准备好[站点 API Key](/services/apikey#create) 后，按[快速开始](/getting-started#credentials)配置服务地址、站点 UUID 和密钥。只查询模型列表时无需数字站点 ID。
 
 ## 验证连接 {#connection}
 

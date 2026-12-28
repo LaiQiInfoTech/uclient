@@ -1,4 +1,6 @@
-# Agent 授权
+# 用户向 Agent 授权
+
+这里介绍如何让程序使用某一用户授予的权限。要让编程助手阅读文档或通过站点密钥查询数据，请看 [Agent 与 MCP](/agents)。
 
 用户可将访问能力授予自动化程序。先按 [快速开始](/getting-started) 初始化服务端 `userver`。以下路径以 `/apiw/w/{id}` 为前缀，`id` 是数字站点 ID，请求使用 [站点 API Key](/services/apikey)。
 

@@ -39,9 +39,9 @@ Node 包当前通过 GitHub 分发，未发布到 npm registry；Java 与 Spring
 
 ### 准备站点凭据
 
-1. 登录 Userver 控制台，选择订阅套餐并创建或开通站点。
-2. 在站点控制台确认站点已开通所需服务，并创建站点 API Key。
-3. 记录站点 ID、站点 UUID 与站点 API Key。站点 API Key 只配置在网站服务端，不写入浏览器代码。
+1. 登录 [Userver 控制台](https://next.firco.cn/app/userver/console/website) 选择站点。首次使用可先[查看套餐](https://next.firco.cn/app/userver/pricing)，再[申请新站点](https://next.firco.cn/app/userver/console/website/new)。
+2. 在站点的服务中心确认可用服务，按需[管理订阅](https://next.firco.cn/app/userver/console/subscription)，再[创建站点 API Key](https://docs.userver.laiqi.club/services/apikey.html#create)。
+3. 按[快速开始](https://docs.userver.laiqi.club/getting-started.html#credentials)完成接入信息配置和连接验证。编程助手接入见 [Agent 与 MCP](https://docs.userver.laiqi.club/agents.html) 和 [llms.txt](https://docs.userver.laiqi.club/llms.txt)。
 
 ### 安装
 
