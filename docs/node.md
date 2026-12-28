@@ -1,6 +1,6 @@
 # @laiqi/uclient
 
-在线文档：[https://laiqiinfotech.github.io/uclient/node.html](https://laiqiinfotech.github.io/uclient/node.html)
+首次接入请先 [验证站点凭据](/getting-started)，再按 [服务目录](/services) 选择接口。
 
 Userver 站点 API 的 Node 服务端 SDK，与 Java `uclient-core` 的 `Userver` 门面保持同一套契约：使用站点凭据访问 `/apiw/w/{id}`，返回 `{ code, msg, data, isf }` 结果信封。
 

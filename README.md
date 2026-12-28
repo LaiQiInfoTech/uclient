@@ -136,7 +136,7 @@ const response = await client.auth.fetch('/api/wallet')
 const wallet = await response.json()
 ```
 
-完整的安装、Spring 配置、令牌校验与错误处理见 [快速开始](docs/getting-started.md)；各服务的完整 Node 与 Java 示例见 [服务示例](docs/services.md)。
+安装、Spring 配置、令牌校验与错误处理见 [快速开始](docs/getting-started.md)。按用途查找接口、示例和操作步骤，请打开 [服务目录](https://laiqiinfotech.github.io/uclient/services.html)。
 
 ## Services
 
@@ -167,7 +167,7 @@ const wallet = await response.json()
 | 文档 | 内容 |
 | --- | --- |
 | [快速开始](https://laiqiinfotech.github.io/uclient/getting-started.html) | 站点准备、各运行时安装、Spring 配置、第一个请求、令牌校验、结果与错误 |
-| [服务示例](https://laiqiinfotech.github.io/uclient/services.html) | 全部服务的 Node 与 Java 示例，包含回调与实时事件、二维码和站点管理 |
+| [服务目录](https://laiqiinfotech.github.io/uclient/services.html) | 按服务查找接入条件、接口、SDK 示例与验证方法 |
 | [Node SDK](https://laiqiinfotech.github.io/uclient/node.html) | `@laiqi/uclient` 配置、完整资源 API、回调与开发命令 |
 | [浏览器与 UniApp SDK](https://laiqiinfotech.github.io/uclient/browser.html) | `@laiqi/uclient-js` 登录态、请求拦截、通知绑定、设备身份、实时主题与二维码 |
 | [Java 服务端入口](uclient-core/src/main/java/cn/firco/uclient/Userver.java) | `Userver` 门面与全部操作入口 |
