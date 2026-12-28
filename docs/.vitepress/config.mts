@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitepress'
+import { serviceGroups } from './services.mts'
 
 export default defineConfig({
   lang: 'zh-CN',
   title: 'uclient',
   description: 'Userver 面向接入站点的多运行时官方 SDK',
-  base: '/uclient/',
   lastUpdated: true,
   cleanUrls: false,
   head: [
@@ -13,9 +13,13 @@ export default defineConfig({
     ['meta', { property: 'og:site_name', content: 'uclient' }],
   ],
   themeConfig: {
+    sidebarMenuLabel: '目录',
+    returnToTopLabel: '返回顶部',
+    darkModeSwitchLabel: '外观',
+    lastUpdated: { text: '最近更新' },
     nav: [
       { text: '指南', link: '/getting-started' },
-      { text: '服务示例', link: '/services' },
+      { text: '服务目录', link: '/services' },
       { text: 'Node SDK', link: '/node' },
       { text: '浏览器 SDK', link: '/browser' },
       {
@@ -39,11 +43,14 @@ export default defineConfig({
         ],
       },
       {
-        text: '参考',
-        items: [
-          { text: '服务示例', link: '/services' },
-        ],
+        text: '服务',
+        items: [{ text: '全部服务', link: '/services' }],
       },
+      ...serviceGroups.map(group => ({
+        text: group.text,
+        collapsed: true,
+        items: group.items.map(item => ({ text: item.text, link: '/services/' + item.key })),
+      })),
       {
         text: '项目',
         items: [
@@ -70,6 +77,16 @@ export default defineConfig({
     },
     search: {
       provider: 'local',
+      options: {
+        translations: {
+          button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+          modal: {
+            noResultsText: '未找到相关文档',
+            resetButtonTitle: '清空搜索',
+            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' },
+          },
+        },
+      },
     },
     footer: {
       message: '基于 MIT License 发布',

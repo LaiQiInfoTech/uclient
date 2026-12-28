@@ -1,6 +1,6 @@
 # @laiqi/uclient-js
 
-在线文档：[https://laiqiinfotech.github.io/uclient/browser.html](https://laiqiinfotech.github.io/uclient/browser.html)
+从 [身份认证](/services/identity) 了解服务端如何读取站点用户，其他功能见 [服务目录](/services)。
 
 Userver 浏览器与 UniApp SDK。面向站点用户会话，不持有站点 API Key：负责登录态、带身份的站点请求、文章阅读、设备身份、通知设备绑定、行为追踪、实时主题与问答二维码。运行环境适配见 [src/runtime.js](https://github.com/LaiQiInfoTech/uclient/blob/main/uclient-js/src/runtime.js)，公开类型以 [src/auth.d.ts](https://github.com/LaiQiInfoTech/uclient/blob/main/uclient-js/src/auth.d.ts) 为准。
 

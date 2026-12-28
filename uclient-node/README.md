@@ -1,6 +1,6 @@
 # @laiqi/uclient
 
-在线文档：[https://laiqiinfotech.github.io/uclient/node.html](https://laiqiinfotech.github.io/uclient/node.html)
+在线文档：[https://docs.userver.laiqi.club/node.html](https://docs.userver.laiqi.club/node.html)
 
 Userver 站点 API 的 Node 服务端 SDK，与 Java `uclient-core` 的 `Userver` 门面保持同一套契约：使用站点凭据访问 `/apiw/w/{id}`，返回 `{ code, msg, data, isf }` 结果信封。
 
