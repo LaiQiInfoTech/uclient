@@ -2,8 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { SiteConfig, UserConfig } from 'vitepress'
 import { docGroups, guideGroups } from './services.mts'
+import { canonical, origin } from './site.mts'
 
-const origin = 'https://docs.userver.laiqi.club'
 const pages = docGroups.flatMap(group => group.items.map(item => item.key + '.md'))
 
 function markdown(srcDir: string, file: string) {
@@ -13,8 +13,8 @@ function markdown(srcDir: string, file: string) {
   return content.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/gm).map((block, index) => {
     if (index % 2) return block.replace(/^(```\w+) \[[^\n]+\]/, '$1')
     return block
-      .replace(/^:::(?: code-group)?\n/gm, '')
-      .replace(/^(#{1,6} .+) \{#[\w-]+\}$/gm, '$1')
+      .replace(/^:::(?: code-group)?\s*$/gm, '')
+      .replace(/^(#{1,6} .+) \{#[\w-]+\}\s*$/gm, '$1')
       .replace(/\]\(([/#][^\s)]*)\)/g, (_, href: string) => {
         const link = new URL(href, origin + '/' + file)
         if (link.pathname === '/') link.pathname = '/index'
@@ -36,9 +36,10 @@ function documents(srcDir: string) {
   const directory = groups.slice(guideGroups.length).join('\n\n')
   files.set('services.md', files.get('services.md') + '\n\n' + directory)
   files.set('index.md', intro + '\n\n[按用途查找服务](' + origin + '/services.md)')
-  files.set('llms-full.txt', Array.from(files, ([file, body]) =>
-    '来源 ' + origin + '/' + file + '\n\n' + body
-  ).join('\n\n---\n\n'))
+  for (const [file, body] of files) {
+    files.set(file, body + '\n\n[在 Userver 开发文档中阅读](' + canonical(file) + ')')
+  }
+  files.set('llms-full.txt', [...files.values()].join('\n\n---\n\n'))
   files.set('llms.txt', [
     '# Userver', '> ' + summary, ...groups, '## Optional\n\n- [完整文档](' + origin + '/llms-full.txt)',
   ].join('\n\n'))
@@ -46,10 +47,11 @@ function documents(srcDir: string) {
 }
 
 export function agentFiles({ srcDir, outDir }: SiteConfig) {
+  writeFileSync(join(outDir, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: ' + origin + '/sitemap.xml\n')
   for (const [file, content] of documents(srcDir)) {
     const path = join(outDir, file)
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, content + '\n')
+    writeFileSync(path, content.replace(/^:::(?: code-group)?\s*$/gm, '').replace(/^(#{1,6} .+) \{#[\w-]+\}\s*$/gm, '$1') + '\n')
   }
 }
 

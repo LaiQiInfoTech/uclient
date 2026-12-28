@@ -1,4 +1,5 @@
 ---
+description: 按业务场景查找 Userver 站点服务的接入指南、鉴权要求和请求示例，覆盖身份认证、AI、文件、消息、支付及 WebSocket。
 layout: page
 pageClass: directory-page
 ---

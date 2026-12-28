@@ -1,3 +1,7 @@
+---
+description: 配置 Userver 站点的登录回跳来源和服务协议，使用站点 API 查询用户资料、读取角色并验证用户登录身份。
+---
+
 # 身份认证
 
 站点用户登录后，服务端使用 `accessId` 查找当前站点的用户资料，或读取其站点角色。控制台的 **身份认证 → 登录配置** 用于维护允许回跳的来源和服务协议地址，成员邀请见 [团队与成员](/services/user)。
@@ -25,7 +29,7 @@ const info = await userver.user.getUserInfo(accessId)
 if (info.isf) throw new Error(info.msg)
 const byName = await userver.user.getUserByUsername('alice')
 const authorized = await userver.user.authorize(accessId)
-```
+
 
 ### Java
 
@@ -43,7 +47,7 @@ Result<UserverLoginData> created = userver.createUser(create);
 if (created.isFailed()) throw new IllegalStateException(created.getMessage());
 
 Result<UserverUserInfo> info = userver.getUserByUsername("alice");
-```
+
 
 ## 校验身份与权限
 

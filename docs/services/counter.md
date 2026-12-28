@@ -1,3 +1,7 @@
+---
+description: 使用 Userver 计数器按站点和行为标识累计次数，了解标识格式、首次创建和重试对计数结果的影响。
+---
+
 # 计数器
 
 在业务发生时上报一个稳定的行为标识，例如注册按钮点击。Userver 按站点和标识累计次数，首次上报会自动创建对应计数器。
@@ -12,7 +16,7 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $API_KEY" \
   -H 'Content-Type: application/json' \
   --data '{"key":"button.signup.click"}'
-```
+
 
 响应中的 `isf: false` 表示上报成功，`data` 无需读取。打开控制台 **计数器** 查看 `button.signup.click` 的累计次数。站点统计页可查看行为统计概览。
 
@@ -21,11 +25,11 @@ curl --fail-with-body --silent --show-error \
 ```ts
 const result = await userver.tracking.track('button.signup.click')
 if (result.isf) throw new Error(result.msg)
-```
+
 
 ```java
 Result<Void> result = userver.tracking().track("button.signup.click");
-```
+
 
 ## 标识与重试
 

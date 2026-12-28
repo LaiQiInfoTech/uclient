@@ -1,3 +1,7 @@
+---
+description: 通过 llms.txt 和 Markdown 让 Agent 读取 Userver 文档。配置 Codex 或其他 MCP 客户端，用站点 API Key 核对服务权限并查询记录。
+---
+
 # Agent 与 MCP
 
 让 Agent 帮你写接入代码时，先把[文档索引](/llms.txt)交给它。要查询你自己的站点、已开通服务或调用记录，再[连接站点 MCP](#mcp)。阅读公开文档无需登录或提供密钥。
@@ -6,12 +10,12 @@
 
 复制这段话给能访问网页的编程助手，把第一行换成你自己的需求。
 
-```text
+```tex
 我要在 Node.js 项目里接入 Userver 的 AI 网关。
 请先读 https://docs.userver.laiqi.club/llms.txt ，再按索引读取快速开始、API Key 和 AI 网关的 Markdown。
 先列出所需环境变量，再写一个只查询模型列表的示例，说明怎样判断鉴权成功。
 只使用环境变量名，不要索要或输出真实密钥，不要发起计费生成。
-```
+
 
 | 需要的资料 | 给 Agent 的入口 |
 | --- | --- |
@@ -36,7 +40,7 @@ MCP（Model Context Protocol）让 Agent 通过客户端发现并调用工具。
 url = "https://next.firco.cn/apiw/mcp"
 bearer_token_env_var = "USERVER_API_KEY"
 enabled_tools = ["userver_site_overview"]
-```
+
 
 安装 Codex CLI 后，在终端里运行以下命令，按提示粘贴密钥原值，无需加 `Bearer`。如果使用桌面客户端，请确保启动客户端的进程能读取 `USERVER_API_KEY`。
 
@@ -47,12 +51,12 @@ read -rsp "站点 API Key " USERVER_API_KEY
 echo
 export USERVER_API_KEY
 codex
-```
+
 
 ```powershell [PowerShell 7]
-$env:USERVER_API_KEY = Read-Host '站点 API Key' -MaskInput
+$env:USERVER_API_KEY = Read-Host '站点 API Key' -MaskInpu
 codex
-```
+
 
 :::
 
@@ -64,10 +68,10 @@ codex
 
 让客户端重新加载工具列表，然后发出这条请求。
 
-```text
+```tex
 请只调用 Userver 的 userver_site_overview，参数为 {}。
 告诉我站点名称、域名和已开通的服务，确认是否有 AI 网关。不要调用其他工具。
-```
+
 
 核对返回的 `title`、`domain` 和 `services` 与控制台一致。若站点不对，先断开连接并更换密钥。`tools/list` 表示服务器提供哪些工具，当前站点能使用哪些服务以概览为准。
 

@@ -1,3 +1,7 @@
+---
+description: 在服务端接收 Userver 的 HTTP 回调或 WebSocket 事件，以支付通知为例处理重复投递并核对结果。
+---
+
 # 回调与实时事件
 
 按 [快速开始](/getting-started) 配置服务端凭据。以 [订单支付](/services/payment#order) 为例，业务系统应当用订单号和事件 ID 去重，重复投递时返回成功。
@@ -12,7 +16,7 @@ const stop = userver.on<{ orderId: string; paymentStatus: string }>('payment', a
 })
 
 const response = await userver.callback.handle('payment', request)
-```
+
 
 ## Spring 注册回调
 
@@ -34,7 +38,7 @@ UserverCallbackContributor userverCallbacks(OrderService orders) {
         callbacks.event("order-shipped", OrderShipped.class, event -> Result.success());
     });
 }
-```
+
 
 内容审核与 AI 生成完成监听器分别由 `moderation().listen(...)`、`ai().<capability>().listen(...)` 注册。浏览器实时主题监听使用 `@laiqi/uclient-js/thread` 的 `UserverThreadClient`，Agent 读取使用 `@laiqi/uclient-js/agent` 的 `UserverAgentClient`。
 

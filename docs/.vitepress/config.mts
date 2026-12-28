@@ -1,27 +1,46 @@
 import { defineConfig } from 'vitepress'
 import { docGroups } from './services.mts'
 import { agentFiles, agentFilesDev } from './agent-files.mts'
+import { describePage, language, origin, siteTitle } from './site.mts'
 
 export default defineConfig({
-  lang: 'zh-CN',
-  title: 'Userver 开发文档',
+  lang: language,
+  title: siteTitle,
   description: '了解 Userver 站点服务，使用 HTTP、uclient SDK 或 MCP 接入身份认证、支付、AI 等功能。',
   buildEnd: agentFiles,
   vite: agentFilesDev,
-  transformPageData(pageData) {
-    if (pageData.isNotFound) return
-    pageData.frontmatter.head = [
-      ...pageData.frontmatter.head ?? [],
-      ['link', { rel: 'alternate', type: 'text/markdown', href: '/' + pageData.relativePath }],
-    ]
+  sitemap: { hostname: origin },
+  transformPageData: describePage,
+  transformHead({ pageData }) {
+    if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]
   },
   lastUpdated: true,
   cleanUrls: false,
+  markdown: {
+    anchor: {
+      slugify: (text) => ({
+        '验证连接': 'connection',
+        '语言大模型': 'text',
+        '图片生成': 'image',
+        '视频生成': 'video',
+        '语音与音色': 'speech',
+        '联网搜索': 'search',
+        '任务状态与结果文件': 'tasks',
+        '用量与调用记录': 'usage',
+        '算力与流水': 'credit',
+        '失败排查': 'troubleshooting',
+        '支付订单': 'order',
+        '钱包': 'wallet',
+        '提现': 'cashout',
+      }[text] ?? text.trim().toLowerCase().replace(/\s+/g, '-')),
+    },
+  },
   head: [
     ['link', { rel: 'describedby', href: '/llms.txt' }],
     ['meta', { name: 'theme-color', content: '#3451b2' }],
-    ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:site_name', content: 'Userver 开发文档' }],
+    ['meta', { property: 'og:site_name', content: siteTitle }],
+    ['meta', { property: 'og:locale', content: 'zh_CN' }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
   ],
   themeConfig: {
     sidebarMenuLabel: '目录',

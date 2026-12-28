@@ -1,3 +1,7 @@
+---
+description: 在 Userver 创建 WebSocket 连接中继，使用配对的 Client 和 Server 地址连接设备与接收端，验证双向消息。
+---
+
 # WS 连接中继
 
 连接中继将一个 **Client** 连接与一个或多个 **Server** 连接配对，转发双方发送的 WebSocket 文本或二进制消息。
@@ -28,7 +32,7 @@ await Promise.all([receiver, device].map((socket) => new Promise((resolve, rejec
   }
 })))
 device.send('ping')
-```
+
 
 ## 排查和部署
 

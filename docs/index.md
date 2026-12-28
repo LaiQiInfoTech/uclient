@@ -1,4 +1,5 @@
 ---
+description: Userver 是面向网站和应用的后端服务平台。了解站点、服务和密钥，选择 HTTP、uclient SDK 或 MCP 接入登录、支付、通知和 AI 网关。
 layout: page
 pageClass: directory-page
 ---

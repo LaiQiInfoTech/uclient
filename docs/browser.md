@@ -1,3 +1,7 @@
+---
+description: 在浏览器和 UniApp 中接入 Userver 用户登录，用 @laiqi/uclient-js 管理站点会话、刷新令牌和发送带身份的请求。
+---
+
 # @laiqi/uclient-js
 
 从 [身份认证](/services/identity) 了解服务端如何读取站点用户，其他功能见 [服务目录](/services)。
@@ -10,7 +14,7 @@ Userver 浏览器与 UniApp SDK。面向站点用户会话，不持有站点 API
 
 ```bash
 pnpm add "git+https://github.com/LaiQiInfoTech/uclient.git#<commit>&path:/uclient-js"
-```
+
 
 `<commit>` 填写完整提交 hash。`main` 与各子路径直接指向 `src`，安装后无需构建。工作区内引用可使用 `file:` 路径。
 
@@ -31,7 +35,7 @@ const client = await connectUserverAuth({
 
 const response = await client.auth.fetch('/api/wallet')
 const wallet = await response.json()
-```
+
 
 浏览器同源接入可省略 `baseUrl`；UniApp 需要提供后端绝对地址及本地登录页路径。`client.auth.fetch` 为同源请求附加站点用户令牌与设备标识，跨域请求保持原样。
 
@@ -55,8 +59,8 @@ const wallet = await response.json()
 
 登录态按站点隔离：
 
-- accessToken 保存于 `userver:{websiteId}:access_token`
-- 用户摘要保存于 `userver:{websiteId}:info`
+- accessToken 保存于 `userver:{websiteId}:access_token
+- 用户摘要保存于 `userver:{websiteId}:info
 - Userver 自己的令牌只在 Userver 域保存和使用，不发送到网站域
 
 `connectUserverAuth` 还返回 `track(key)` 行为追踪方法与 bootstrap 配置。可选配置包括 `afterLogout`、`bootstrapPath`、`tokenHeader`、`expirationWindow`、`webShellBrowserLogin`、`notificationApplication`、`notificationChannels`、`fetch` 与 `checkResponse`。回调地址中的 `access_token`、`user_info` 与 `redirect` 参数会在处理后从地址栏移除。脚本标签模式支持 `data-userver-site`、`data-app-base-path`、`data-after-login`、`data-bootstrap-path` 与 `data-auth-required`。
@@ -85,11 +89,11 @@ const wallet = await response.json()
 ```ts
 const client = await connectUserverAuth({ /* ... */ })
 await client.track('page.home.view')
-```
+
 
 也可单独创建 `createUserverTracker({ trackPath, baseUrl?, transport?, fetch? })`。行为键为稳定的小写点分名称，由站点 bootstrap 返回的 `trackPath` 转发到 Userver 计数器。
 
-## 实时主题与 Agent
+## 实时主题与 Agen
 
 `UserverThreadClient` 为 Agent 提供带断线重连、游标持久化与过载保护的只读事件监听：
 
@@ -114,7 +118,7 @@ await client.listen({
   },
   signal: abortController.signal,
 })
-```
+
 
 省略 `threadUuid` 接收站点全部可访问主题，填写 UUID 只接收指定主题。`onConnected` 在连接建立后调用，`onError` 接收异常；事件按 `cursor` 去重并从上次游标续传。类型契约见 [thread.d.ts](https://github.com/LaiQiInfoTech/uclient/blob/main/uclient-js/src/thread.d.ts)。
 
@@ -130,7 +134,7 @@ import { createUserverQrCode } from '@laiqi/uclient-js'
 const qr = createUserverQrCode({ baseUrl: 'https://userver.example.com' })
 const imageUrl = qr.qrCodeUrl('https://userver.example.com/')
 const png = await qr.generateQrCode('https://userver.example.com/', { background: 'transparent' })
-```
+
 
 `qrCodeUrl` 返回可用于图片组件的绝对地址；`generateQrCode` 在浏览器和 UniApp 都返回 PNG 的 `ArrayBuffer`，支持传入 `AbortSignal`。浏览器同源请求可省略 `baseUrl`，UniApp 需提供服务端绝对地址。使用传统 auth.js 脚本时可通过 `window.createUserverQrCode` 创建客户端；二维码请求使用浏览器原生 fetch，省略凭据。
 
@@ -138,9 +142,9 @@ const png = await qr.generateQrCode('https://userver.example.com/', { background
 
 ```bash
 pnpm type-check
-pnpm test
+pnpm tes
 pnpm build
 pnpm verify
-```
+
 
 测试覆盖运行时适配、认证、令牌存储、通知绑定、主题重连与二维码。

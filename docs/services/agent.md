@@ -1,3 +1,7 @@
+---
+description: 通过 Userver 用户委派流程让 Agent 代表一名用户访问站点，了解授权凭据与站点 MCP 使用的 API Key 有何区别。
+---
+
 # 用户向 Agent 授权
 
 这里介绍如何让程序使用某一用户授予的权限。要让编程助手阅读文档或通过站点密钥查询数据，请看 [Agent 与 MCP](/agents)。
@@ -27,7 +31,7 @@ if (created.isf || !created.data) throw new Error(created.msg)
 const agents = await userver.agent.list(accessId)
 const identity = await userver.agent.authenticate(`Bearer ${created.data.secret}`)
 if (identity.isf) throw new Error(identity.msg)
-```
+
 
 ### Java
 
@@ -38,7 +42,7 @@ Result<List<UserAgentData>> agents = userver.agents().list(accessId);
 Result<UserAgentIdentity> identity = userver.agents().authenticate(
         "Bearer " + created.orThrow(UserverException::new).secret());
 identity.orThrow(UserverException::new);
-```
+
 
 ## 变更权限
 

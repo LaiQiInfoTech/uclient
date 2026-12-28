@@ -1,3 +1,7 @@
+---
+description: 通过 Userver 新闻搜索接口按关键词、语言和时间范围查询报道，了解请求参数、返回字段及常见错误。
+---
+
 # 新闻搜索
 
 在站点控制台开通「新闻搜索」，按[快速开始](/getting-started)准备环境变量。下列请求在网站服务端执行。`USERVER_BASE_URL` 末尾不加斜杠，`WEBSITE_ID` 填数字站点 ID，`API_KEY` 使用该站点的 API Key。此接口无需 `WEBSITE_UUID`。
@@ -13,7 +17,7 @@ curl --fail-with-body --get \
   --data-urlencode 'language=zh' \
   --data-urlencode 'limit=10' \
   "${USERVER_BASE_URL}/apiw/w/${WEBSITE_ID}/gnews"
-```
+
 
 | 参数 | 用法 |
 | --- | --- |

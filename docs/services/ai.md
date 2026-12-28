@@ -1,6 +1,10 @@
+---
+description: 用站点 API Key 连接 Userver AI 网关，查询模型和输入参数，调用语言大模型、图像、视频、语音和联网搜索，核对调用记录与算力。
+---
+
 # AI 网关
 
-进入 [Userver 控制台](https://next.firco.cn/app/userver/console/website)，选择站点并在「服务中心」确认 **AI 网关** 已开通。准备好[站点 API Key](/services/apikey#create) 后，按[快速开始](/getting-started#credentials)配置服务地址、站点 UUID 和密钥。只查询模型列表时无需数字站点 ID。
+在 Userver 站点控制台开通 **AI 网关**，从 [API Key](/services/apikey) 页面创建站点密钥。先按 [快速开始](/getting-started) 准备服务端环境变量 `USERVER_BASE_URL`、`WEBSITE_ID`、`WEBSITE_UUID` 和 `API_KEY`。基础地址不带尾斜杠，`WEBSITE_ID` 是数字 ID，`WEBSITE_UUID` 用于指定网关调用的站点。
 
 ## 验证连接 {#connection}
 
@@ -14,7 +18,7 @@ curl --fail-with-body "$USERVER_BASE_URL/api/ai/v1/models" \
 
 从响应的 `data` 找到对应能力的模型，使用 `id` 作为请求中的 `model`。`type` 表示能力，`capability` 表示协议，`input_schema` 给出统一生成接口的输入字段。图片、视频、语音和搜索应选择 `pricing_configured` 为 `true` 的模型。
 
-以下 Node 示例使用原生 `fetch`。先将这段初始化代码保存为 `demo.mjs`，再追加需要的功能示例，在已设置环境变量的终端运行 `node demo.mjs`。生成与搜索会消耗算力。Java 示例使用已初始化的 `userver`，示例中的模型标识来自目录或站点配置。
+以下 Node 示例使用原生 `fetch`。先将这段初始化代码保存为 `demo.mjs`，再追加需要的功能示例，在已设置环境变量的终端运行 `node demo.mjs`。请求按所选模型的配置结算。Java 示例使用已初始化的 `userver`，示例中的模型标识来自目录或站点配置。
 
 ```js
 const { USERVER_BASE_URL, WEBSITE_UUID, API_KEY } = process.env

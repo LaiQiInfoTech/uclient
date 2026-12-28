@@ -1,3 +1,7 @@
+---
+description: 接入 Userver 手机号服务，核对站点登记的接收号码，配置设备心跳、上报短信并按号码查询消息。
+---
+
 # 手机号
 
 手机号服务用于接收设备上报的短信和心跳，也可由站点服务端查询最近收到的短信。在控制台打开 **手机号**，核对登记号码、设备名称和最后心跳。如果名单里没有需要接入的号码，请联系平台管理员登记到当前站点。远程配置还需要为该号码关联有效的站点 API Key。
@@ -10,7 +14,7 @@
 curl --fail-with-body --silent --show-error \
   "$USERVER_BASE_URL/apiw/w/$WEBSITE_ID/phone/sms/$PHONE_NUMBER" \
   -H "Authorization: Bearer $API_KEY"
-```
+
 
 返回纯文本 `ok` 后，可在控制台刷新并核对 **最后心跳时间**。用数字站点 ID，号码需属于该站点。
 
@@ -24,7 +28,7 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $API_KEY" \
   -H 'Content-Type: application/json' \
   --data '{"senderPhone":"10086","msg":"设备接入测试短信"}'
-```
+
 
 成功响应是纯文本 `ok`。在 **手机号 → 短信** 查询，或从服务端读取最近收到的短信。
 
@@ -34,7 +38,7 @@ curl --fail-with-body --silent --show-error --get \
   -H "Authorization: Bearer $API_KEY" \
   --data-urlencode "receiverPhone=$PHONE_NUMBER" \
   --data-urlencode 'limit=20'
-```
+
 
 从成功响应的 `data` 数组读取 `receiverPhone`、`senderPhone`、`content` 和 `createdTime`。`limit` 默认 20、最大 100。还可用数字 `phoneId` 或带时区的 ISO 8601 `since` 筛选，记录按接收时间倒序返回。
 

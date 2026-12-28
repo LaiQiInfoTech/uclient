@@ -1,3 +1,7 @@
+---
+description: 为 Userver 站点配置 RSS 订阅源，通过站点 API 读取订阅列表、文章摘要和正文，核对抓取结果。
+---
+
 # RSS
 
 在控制台的 RSS 服务中添加订阅源并等待首次抓取。先按 [快速开始](/getting-started) 初始化服务端 `userver`。以下路径以 `/apiw/w/{id}` 为前缀，`id` 是数字站点 ID，请求使用 [站点 API Key](/services/apikey)。
@@ -24,7 +28,7 @@ if (!article) throw new Error('该来源暂无文章')
 const detail = await userver.rss.getArticle({ articleUuid: article.uuid, format: 'text' })
 if (detail.isf || !detail.data) throw new Error(detail.msg)
 console.log(detail.data.textContent ?? detail.data.link)
-```
+
 
 ### Java
 
@@ -39,7 +43,7 @@ for (var source : sources) {
     System.out.println(detail.textContent());
     break;
 }
-```
+
 
 ## 排查空结果
 
