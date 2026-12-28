@@ -16,12 +16,21 @@ public record UserverApiKey(
         OffsetDateTime createdTime,
         Long administratorUserId,
         String externalKey,
-        OffsetDateTime updatedTime) {
+        OffsetDateTime updatedTime,
+        OffsetDateTime lastUsedTime) {
     public UserverApiKey(String uuid, String name, String key, String keyPrefix, String ownerType,
                          String scopeWebsiteUuid, BigDecimal maxPoints, BigDecimal usedPoints, String status,
                          OffsetDateTime createdTime, Long administratorUserId) {
         this(uuid, name, key, keyPrefix, ownerType, scopeWebsiteUuid, maxPoints, usedPoints, status,
-                createdTime, administratorUserId, null, null);
+                createdTime, administratorUserId, null, null, null);
+    }
+
+    public UserverApiKey(String uuid, String name, String key, String keyPrefix, String ownerType,
+                         String scopeWebsiteUuid, BigDecimal maxPoints, BigDecimal usedPoints, String status,
+                         OffsetDateTime createdTime, Long administratorUserId, String externalKey,
+                         OffsetDateTime updatedTime) {
+        this(uuid, name, key, keyPrefix, ownerType, scopeWebsiteUuid, maxPoints, usedPoints, status,
+                createdTime, administratorUserId, externalKey, updatedTime, null);
     }
 
     @Override
