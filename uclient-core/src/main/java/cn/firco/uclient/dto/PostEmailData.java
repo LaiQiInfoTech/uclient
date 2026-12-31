@@ -1,49 +1,46 @@
 package cn.firco.uclient.dto;
 
-import lombok.AllArgsConstructor;
+import cn.firco.uclient.value.MailPriority;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-
+import java.util.Arrays;
+import java.util.Objects;
 
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class PostEmailData {
+    private String[] to;
+    private String subject;
+    private String content;
+    private String htmlContent;
+    private MailPriority priority = MailPriority.NORMAL;
 
-    public PostEmailData(String subject, String content, String[] tos) {
-        this.to = new String[tos.length];
-        System.arraycopy(tos, 0, this.to, 0, tos.length);
-
+    public PostEmailData(String[] to, String subject, String content, String htmlContent) {
+        this.to = to;
         this.subject = subject;
         this.content = content;
+        this.htmlContent = htmlContent;
+    }
+
+    public PostEmailData(String subject, String content, String[] to) {
+        this(to.clone(), subject, content, null);
     }
 
     public PostEmailData(String subject, String content, String to) {
         this(subject, content, new String[]{to});
     }
 
-
-    public void addTo(String to) {
-        if (this.to == null) {
-            this.to = new String[]{to};
-            return;
-        }
-        String[] newTo = new String[this.to.length + 1];
-        System.arraycopy(this.to, 0, newTo, 0, this.to.length);
-        newTo[this.to.length] = to;
-        this.to = newTo;
+    public void setPriority(MailPriority priority) {
+        this.priority = Objects.requireNonNullElse(priority, MailPriority.NORMAL);
     }
 
-
-    private String[] to;
-
-    private String subject;
-
-    private String content;
-    private String htmlContent;
-
+    public void addTo(String recipient) {
+        if (to == null) {
+            to = new String[]{recipient};
+            return;
+        }
+        to = Arrays.copyOf(to, to.length + 1);
+        to[to.length - 1] = recipient;
+    }
 }
-
-
-
