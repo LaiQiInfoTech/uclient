@@ -1,7 +1,7 @@
 package cn.firco.uclient.value;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

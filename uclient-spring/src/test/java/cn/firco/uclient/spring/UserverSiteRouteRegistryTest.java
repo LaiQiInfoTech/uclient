@@ -1,5 +1,6 @@
 package cn.firco.uclient.spring;
 
+import cn.firco.base.Status;
 import cn.firco.base.Result;
 import cn.firco.uclient.Userver;
 
@@ -369,7 +370,7 @@ class UserverSiteRouteRegistryTest {
                 cn.firco.uclient.value.eunm.Role.USER,
                 cn.firco.uclient.value.eunm.Role.ADMIN);
         assertThat(handled.get().websiteUserStatus())
-                .isEqualTo(cn.firco.uclient.value.eunm.Status.PREVIEW);
+                .isEqualTo(Status.PREVIEW);
     }
 
     @Test

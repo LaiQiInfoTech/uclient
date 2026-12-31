@@ -1,5 +1,6 @@
 package cn.firco.uclient.dto;
 
+import cn.firco.base.Status;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -14,7 +15,7 @@ public class CreateUThread {
     private String key;
 
     @NotNull
-    private cn.firco.uclient.value.eunm.Status status = cn.firco.uclient.value.eunm.Status.HIDDEN;
+    private Status status = Status.HIDDEN;
 
     @NotNull
     private UThreadAttachmentAccess attachmentAccess = UThreadAttachmentAccess.THREAD;

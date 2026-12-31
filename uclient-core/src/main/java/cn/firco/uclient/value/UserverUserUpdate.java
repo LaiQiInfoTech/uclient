@@ -1,7 +1,7 @@
 package cn.firco.uclient.value;
 
 import cn.firco.uclient.value.eunm.Role;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 
 import java.io.Serializable;
 import java.time.OffsetDateTime;

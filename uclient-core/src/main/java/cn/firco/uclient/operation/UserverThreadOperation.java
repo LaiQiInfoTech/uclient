@@ -18,7 +18,7 @@ import cn.firco.uclient.value.UThreadPage;
 import cn.firco.uclient.value.UThreadSectionData;
 import cn.firco.uclient.value.UThreadSectionPage;
 import cn.firco.uclient.value.UserverWebsiteCredential;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 
 import java.util.List;
 import java.util.Objects;
