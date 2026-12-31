@@ -45,6 +45,7 @@ import cn.firco.uclient.operation.UserverUserOperation;
 import cn.firco.uclient.operation.UserverWalletOperation;
 import cn.firco.uclient.value.LoginData;
 import cn.firco.uclient.value.QrCodeOptions;
+import cn.firco.uclient.value.ExchangeRateQuote;
 import cn.firco.uclient.value.UserverWebsiteCredential;
 import cn.firco.uclient.value.ShortLinkView;
 import cn.firco.uclient.value.UserverAuthorization;
@@ -67,6 +68,7 @@ import cn.firco.uclient.value.eunm.AuthType;
 import cn.firco.uclient.value.eunm.Role;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Currency;
 import java.util.Set;
 import java.util.UUID;
 
@@ -89,6 +91,10 @@ public class Userver {
 
     public byte[] generateQrCode(String content, QrCodeOptions options) {
         return context.userverApiClient().generateQrCode(content, options);
+    }
+
+    public Result<ExchangeRateQuote> exchangeRate(Currency base, Currency quote) {
+        return context.userverApiClient().exchangeRate(base, quote).requireData("查询汇率");
     }
 
     public Result<List<String>> decodeQrCode(byte[] image) {

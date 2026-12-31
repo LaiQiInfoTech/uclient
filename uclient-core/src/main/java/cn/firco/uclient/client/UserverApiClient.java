@@ -78,6 +78,7 @@ import cn.firco.uclient.value.UserverCashout;
 import cn.firco.uclient.value.UserverCashoutPage;
 import cn.firco.base.Status;
 import cn.firco.uclient.value.QrCodeOptions;
+import cn.firco.uclient.value.ExchangeRateQuote;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -96,9 +97,15 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Currency;
 import java.util.Map;
 
 public class UserverApiClient {
+    public IResponse<ExchangeRateQuote> exchangeRate(Currency base, Currency quote) {
+        String path = "/exchange-rate?base=" + base.getCurrencyCode() + "&quote=" + quote.getCurrencyCode();
+        return get(config.getApiUrl(), path, Map.of(), ExchangeRateQuote.class);
+    }
+
     public HttpUrl qrCodeUrl(String content, QrCodeOptions options) {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("QR code content is required");
