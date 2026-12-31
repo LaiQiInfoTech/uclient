@@ -76,10 +76,11 @@ import cn.firco.uclient.value.UserverWalletTransactionPage;
 import cn.firco.uclient.value.UserverWalletTransferRequest;
 import cn.firco.uclient.value.UserverCashout;
 import cn.firco.uclient.value.UserverCashoutPage;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 import cn.firco.uclient.value.QrCodeOptions;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.ResponseBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -95,7 +96,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class UserverApiClient {
@@ -103,10 +103,15 @@ public class UserverApiClient {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("QR code content is required");
         }
-        return HttpUrl.get(config.getApiUrl()).newBuilder().addPathSegment("qrcode.png")
+        HttpUrl.Builder url = HttpUrl.get(config.getApiUrl()).newBuilder().addPathSegment("qrcode.png")
                 .addQueryParameter("content", content)
-                .addQueryParameter("style", options.style().name().toLowerCase(Locale.ROOT))
-                .addQueryParameter("background", options.background().name().toLowerCase(Locale.ROOT)).build();
+                .addQueryParameter("style", options.style().apiValue())
+                .addQueryParameter("background", options.backgroundRgb() == null
+                        ? options.background().apiValue() : options.backgroundRgb());
+        if (options.foregroundRgb() != null) {
+            url.addQueryParameter("foreground", options.foregroundRgb());
+        }
+        return url.build();
     }
 
     public byte[] generateQrCode(String content, QrCodeOptions options) {
@@ -123,6 +128,23 @@ public class UserverApiClient {
             return body.bytes();
         } catch (IOException failure) {
             throw new java.io.UncheckedIOException("Cannot download QR code", failure);
+        }
+    }
+
+    public IResponse<List<String>> decodeQrCode(Long websiteId, Map<String, String> headers, byte[] image) {
+        HttpUrl url = HttpUrl.get(config.getApiwUrl()).newBuilder()
+                .addPathSegments("w/" + websiteId + "/file/qrcode/decode").build();
+        RequestBody file = RequestBody.create(image, MediaType.get("application/octet-stream"));
+        RequestBody multipart = new MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("image", "qrcode-image", file).build();
+        Request.Builder request = new Request.Builder().url(url).post(multipart);
+        headers.forEach(request::header);
+        try (Response response = httpClient.newCall(request.build()).execute()) {
+            JavaType dataType = objectMapper.getTypeFactory().constructCollectionType(List.class, String.class);
+            return UserverResponseDecoder.decode(response, objectMapper, dataType);
+        } catch (IOException failure) {
+            LoggerFactory.getLogger(UserverApiClient.class).warn("Userver 二维码识别请求失败", failure);
+            return IResponse.failWithCause("HTTP_ERROR", "暂时无法识别二维码，请稍后重试", failure);
         }
     }
 

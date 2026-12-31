@@ -1,6 +1,6 @@
 package cn.firco.uclient.value;
 
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 import cn.firco.uclient.value.eunm.UThreadSectionAccessMode;
 import lombok.Data;
 

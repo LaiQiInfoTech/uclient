@@ -3,7 +3,7 @@ package cn.firco.uclient;
 import cn.firco.uclient.operation.UserverThreadOperation;
 import cn.firco.uclient.value.UThreadMessageData;
 import cn.firco.uclient.value.UThreadMessageLikeState;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 
 public final class UthreadMessage {
     private final UserverThreadOperation threads;

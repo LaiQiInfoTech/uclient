@@ -1,7 +1,7 @@
 package cn.firco.uclient.dto;
 
 import cn.firco.uclient.value.WebsitePushMode;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;

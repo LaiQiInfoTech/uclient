@@ -3,7 +3,7 @@ package cn.firco.uclient.dto;
 import cn.firco.uclient.value.MailboxAuthType;
 import cn.firco.uclient.value.MailboxProviderPreset;
 import cn.firco.uclient.value.MailboxProviderPresetAware;
-import cn.firco.uclient.value.eunm.Status;
+import cn.firco.base.Status;
 import lombok.Data;
 
 @Data

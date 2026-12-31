@@ -45,6 +45,7 @@ import cn.firco.uclient.operation.UserverUserOperation;
 import cn.firco.uclient.operation.UserverWalletOperation;
 import cn.firco.uclient.value.LoginData;
 import cn.firco.uclient.value.QrCodeOptions;
+import cn.firco.uclient.value.UserverWebsiteCredential;
 import cn.firco.uclient.value.ShortLinkView;
 import cn.firco.uclient.value.UserverAuthorization;
 import cn.firco.uclient.value.UserverFileData;
@@ -88,6 +89,12 @@ public class Userver {
 
     public byte[] generateQrCode(String content, QrCodeOptions options) {
         return context.userverApiClient().generateQrCode(content, options);
+    }
+
+    public Result<List<String>> decodeQrCode(byte[] image) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().decodeQrCode(credential.getId(), context.authHeaders(), image)
+                .requireData("识别二维码");
     }
 
     public UserverWeb web() {
