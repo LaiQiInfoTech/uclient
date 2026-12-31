@@ -4,6 +4,7 @@ import cn.firco.uclient.value.IResponse;
 import okhttp3.Response;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -27,7 +28,7 @@ final class UserverResponseDecoder {
         IResponse<T> parsed;
         JsonNode envelope;
         try {
-            envelope = mapper.readTree(body);
+            envelope = mapper.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readTree(body);
             if (envelope == null || !envelope.isObject()) return invalid(response.code(), body, null);
             parsed = mapper.readerFor(responseType).readValue(envelope);
         } catch (JacksonException failure) {
