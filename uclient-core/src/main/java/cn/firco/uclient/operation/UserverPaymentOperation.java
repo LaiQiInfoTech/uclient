@@ -30,6 +30,12 @@ public class UserverPaymentOperation {
                 credential.getId(), context.authHeaders(), paymentUuid).requireData("查询支付单");
     }
 
+    public Result<String> findPaymentUuidByOrderId(String orderId) {
+        UserverWebsiteCredential credential = context.websiteCredential();
+        return context.userverApiClient().findPaymentUuidByOrderId(
+                credential.getId(), context.authHeaders(), orderId).requireData("查询订单关联支付单");
+    }
+
     public Result<cn.firco.uclient.value.UserverRefund> refundPayment(CreateRefund createRefund) {
         UserverWebsiteCredential credential = context.websiteCredential();
         if (createRefund == null || createRefund.getPaymentUuid() == null || createRefund.getPaymentUuid().isBlank()) {

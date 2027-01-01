@@ -488,6 +488,10 @@ public class Userver {
         return paymentOperation.getPaymentResult(paymentUuid);
     }
 
+    public Result<String> findPaymentUuidByOrderId(String orderId) {
+        return paymentOperation.findPaymentUuidByOrderId(orderId);
+    }
+
     public Result<UserverRefund> refundPayment(CreateRefund createRefund) {
         return paymentOperation.refundPayment(createRefund);
     }

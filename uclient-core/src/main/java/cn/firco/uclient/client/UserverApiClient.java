@@ -471,6 +471,11 @@ public class UserverApiClient {
         return get(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/verify", headers, UserverWebsitePayment.class);
     }
 
+    public IResponse<String> findPaymentUuidByOrderId(Long id, Map<String, String> headers, String orderId) {
+        String path = "/w/" + id + "/payment?orderId=" + URLEncoder.encode(orderId, StandardCharsets.UTF_8);
+        return get(config.getApiwUrl(), path, headers, String.class);
+    }
+
     public IResponse<cn.firco.uclient.value.UserverRefund> refundPayment(Long id, Map<String, String> headers, String uuid, CreateRefund createRefund) {
         return post(config.getApiwUrl(), "/w/" + id + "/payment/" + uuid + "/refund", headers, createRefund, cn.firco.uclient.value.UserverRefund.class);
     }
